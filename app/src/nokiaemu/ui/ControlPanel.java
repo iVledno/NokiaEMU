@@ -1,0 +1,319 @@
+package nokiaemu.ui;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JSlider;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.Timer;
+
+import nokiaemu.profile.PhoneProfile;
+import nokiaemu.util.Settings;
+import nokiaemu.util.SmsPdu;
+
+/**
+ * The phone's surroundings: battery and charger, SIM card, incoming text messages, sound, clock
+ * and slide. Live controls act at once; the ones the phone only reads when it starts say so and
+ * are applied with "Restart phone".
+ */
+final class ControlPanel extends JDialog {
+    private final PhoneFrame phone;
+    private final Settings settings;
+    private final JLabel status = Theme.muted(" ");
+    private final JLabel restartNote = new JLabel(" ");
+    private final JButton restart = Theme.button("Restart phone to apply", true);
+    private Timer statusTimer;
+
+    ControlPanel(PhoneFrame phone, PhoneProfile profile, Settings settings) {
+        super(phone, profile.name + " controls", false);
+        this.phone = phone;
+        this.settings = settings;
+
+        JPanel root = new JPanel();
+        root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
+        root.setBorder(Theme.pad(16, 16, 12, 16));
+        Theme.opaqueBackground(root);
+
+        JLabel title = new JLabel("Controls");
+        title.setFont(Theme.TITLE);
+        title.setForeground(Theme.TEXT);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        root.add(title);
+        JLabel sub = Theme.muted("What is around the phone. Changes marked ↻ need the phone to restart.");
+        sub.setAlignmentX(Component.LEFT_ALIGNMENT);
+        root.add(sub);
+        root.add(Box.createVerticalStrut(12));
+
+        root.add(section(battery()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(sim()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(message()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(soundAndClock()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(slide(profile)));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(notYet()));
+        root.add(Box.createVerticalStrut(12));
+
+        JPanel foot = new JPanel(new BorderLayout(10, 0));
+        foot.setOpaque(false);
+        foot.setAlignmentX(Component.LEFT_ALIGNMENT);
+        restartNote.setFont(Theme.SMALL);
+        restartNote.setForeground(Theme.WARN);
+        JPanel notes = new JPanel();
+        notes.setOpaque(false);
+        notes.setLayout(new BoxLayout(notes, BoxLayout.Y_AXIS));
+        notes.add(restartNote);
+        notes.add(status);
+        foot.add(notes, BorderLayout.CENTER);
+        restart.setEnabled(false);
+        restart.addActionListener(e -> {
+            restart.setEnabled(false);
+            restartNote.setText(" ");
+            phone.restartPhone();
+        });
+        foot.add(restart, BorderLayout.EAST);
+        root.add(foot);
+
+        JScrollPane scroll = new JScrollPane(root, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getViewport().setBackground(Theme.BG);
+        setContentPane(scroll);
+        pack();
+        int maxH = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height - 40;
+        setSize(Math.max(getWidth(), 440) + 18, Math.min(getHeight(), maxH));
+    }
+
+    private static JPanel section(JPanel content) {
+        JPanel card = Theme.card();
+        card.setLayout(new BorderLayout());
+        card.add(content, BorderLayout.CENTER);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+        return card;
+    }
+
+    private static JPanel column() {
+        JPanel p = new JPanel(new GridBagLayout());
+        p.setOpaque(false);
+        return p;
+    }
+
+    private static GridBagConstraints at(int x, int y) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = x;
+        c.gridy = y;
+        c.anchor = GridBagConstraints.WEST;
+        c.insets = new Insets(3, 0, 3, 8);
+        return c;
+    }
+
+    private static GridBagConstraints wide(int y) {
+        GridBagConstraints c = at(0, y);
+        c.gridwidth = 3;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        return c;
+    }
+
+    // ------------------------------------------------------------------ sections
+
+    private JPanel battery() {
+        JPanel p = column();
+        p.add(Theme.heading("Battery"), wide(0));
+        int level = settings.getInt("battery", 80);
+        JSlider slider = new JSlider(0, 100, level);
+        slider.setOpaque(false);
+        slider.setFocusable(false);
+        JLabel pct = Theme.label(level + " %");
+        pct.setPreferredSize(new Dimension(48, 20));
+        JCheckBox charger = Theme.check("Charger connected");
+        charger.setSelected(settings.getBool("charger", false));
+        Runnable apply = () -> {
+            pct.setText(slider.getValue() + " %");
+            if (slider.getValueIsAdjusting()) return;
+            settings.set("battery", slider.getValue());
+            settings.set("charger", charger.isSelected());
+            report(phone.setBattery(slider.getValue(), charger.isSelected()), "Battery " + slider.getValue() + " %"
+                    + (charger.isSelected() ? ", charging" : "") + " – the phone updates within a few seconds");
+        };
+        slider.addChangeListener(e -> apply.run());
+        charger.addActionListener(e -> apply.run());
+        GridBagConstraints c = at(0, 1);
+        c.gridwidth = 2;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(slider, c);
+        p.add(pct, at(2, 1));
+        p.add(charger, wide(2));
+        return p;
+    }
+
+    private JPanel sim() {
+        JPanel p = column();
+        p.add(Theme.heading("SIM card  ↻"), wide(0));
+        JCheckBox in = Theme.check("SIM card inserted");
+        in.setSelected(settings.getBool("sim", true));
+        JTextField operator = Theme.field(settings.get("operator", "Nokia"), 14);
+        JLabel note = Theme.muted("Without a SIM the phone starts in Offline mode.");
+        Runnable changed = () -> {
+            String name = operator.getText().replaceAll("[^A-Za-z0-9 ]", "").strip();
+            settings.set("sim", in.isSelected());
+            settings.set("operator", name.isEmpty() ? "Nokia" : name.substring(0, Math.min(16, name.length())));
+            operator.setEnabled(in.isSelected());
+            needsRestart();
+        };
+        in.addActionListener(e -> changed.run());
+        operator.addActionListener(e -> changed.run());
+        operator.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) {
+                if (!operator.getText().equals(settings.get("operator", "Nokia"))) changed.run();
+            }
+        });
+        operator.setEnabled(in.isSelected());
+        p.add(in, wide(1));
+        p.add(Theme.label("Network name"), at(0, 2));
+        GridBagConstraints c = at(1, 2);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(operator, c);
+        p.add(note, wide(3));
+        return p;
+    }
+
+    private JPanel message() {
+        JPanel p = column();
+        p.add(Theme.heading("Incoming text message"), wide(0));
+        JTextField from = Theme.field(settings.get("smsFrom", "+40722123456"), 14);
+        JTextArea text = new JTextArea(settings.get("smsText", "Hello from the PC"), 3, 20);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        Theme.style(text);
+        JButton send = Theme.button("Send to phone", false);
+        send.addActionListener(e -> {
+            String pdu;
+            try {
+                pdu = SmsPdu.deliver(from.getText(), text.getText());
+            } catch (IllegalArgumentException ex) {
+                say(capital(ex.getMessage()) + ".", Theme.WARN);
+                return;
+            }
+            if (!settings.getBool("sim", true)) {
+                say("The phone has no SIM card, so it cannot receive messages.", Theme.WARN);
+                return;
+            }
+            settings.set("smsFrom", from.getText().strip());
+            settings.set("smsText", text.getText());
+            report(phone.deliverSms(pdu), "Message sent to the phone");
+        });
+        p.add(Theme.label("From"), at(0, 1));
+        GridBagConstraints c = at(1, 1);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(from, c);
+        p.add(text, wide(2));
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        row.setOpaque(false);
+        row.add(send);
+        p.add(row, wide(3));
+        return p;
+    }
+
+    private JPanel soundAndClock() {
+        JPanel p = column();
+        p.add(Theme.heading("Sound and clock  ↻"), wide(0));
+        JCheckBox sound = Theme.check("Play the phone's sound on this PC");
+        sound.setSelected(settings.getBool("sound", true));
+        sound.addActionListener(e -> {
+            settings.set("sound", sound.isSelected());
+            needsRestart();
+        });
+        JButton clock = Theme.button("Set the phone's clock to the PC's", false);
+        clock.addActionListener(e -> {
+            settings.set("clockNow", true);
+            needsRestart();
+        });
+        p.add(sound, wide(1));
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        row.setOpaque(false);
+        row.add(clock);
+        p.add(row, wide(2));
+        return p;
+    }
+
+    private JPanel slide(PhoneProfile profile) {
+        JPanel p = column();
+        p.add(Theme.heading("Slide"), wide(0));
+        ButtonGroup g = new ButtonGroup();
+        int y = 1;
+        for (PhoneProfile.State s : profile.states) {
+            JRadioButton r = new JRadioButton(s.label(), s == phone.currentState());
+            r.setFont(Theme.BODY);
+            r.setForeground(Theme.TEXT);
+            r.setOpaque(false);
+            r.setFocusPainted(false);
+            r.addActionListener(e -> phone.showState(s.name()));
+            g.add(r);
+            p.add(r, wide(y++));
+        }
+        return p;
+    }
+
+    private JPanel notYet() {
+        JPanel p = column();
+        p.add(Theme.heading("Not available yet"), wide(0));
+        JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
+                + "incoming and outgoing calls · camera · microphone · Bluetooth · WLAN · GPS · USB ·<br>"
+                + "taking the SIM out while the phone is on (it needs a restart) \u00b7 unlocking locked keys<br>"
+                + "(never press the left soft key and then *; if the keys are locked, use<br>the menu's \"Go back to saved state\")</html>");
+        p.add(l, wide(1));
+        return p;
+    }
+
+    // ------------------------------------------------------------------ feedback
+
+    private void needsRestart() {
+        restartNote.setText("Changes are waiting for a restart of the phone.");
+        restart.setEnabled(true);
+    }
+
+    /** error == null means the phone took it. */
+    private void report(String error, String okText) {
+        if (error == null) say(okText + ".", Theme.OK);
+        else say(error, Theme.WARN);
+    }
+
+    private void say(String text, Color colour) {
+        status.setForeground(colour);
+        status.setText(text);
+        if (statusTimer != null) statusTimer.stop();
+        statusTimer = new Timer(6000, e -> status.setText(" "));
+        statusTimer.setRepeats(false);
+        statusTimer.start();
+    }
+
+    private static String capital(String s) {
+        return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+}

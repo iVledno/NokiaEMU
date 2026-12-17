@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="308" height="716" viewBox="0 0 308 716">
+<defs>
+  <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a3b40"/><stop offset="0.09" stop-color="#2c2d31"/>
+    <stop offset="0.16" stop-color="#1a1a1d"/><stop offset="0.7" stop-color="#0d0d0f"/><stop offset="1" stop-color="#121214"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#000" stop-opacity="0.75"/><stop offset="0.035" stop-color="#000" stop-opacity="0"/>
+    <stop offset="0.965" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.75"/>
+  </linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.4" stop-color="#fff" stop-opacity="0.015"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e9e2d3"/><stop offset="0.3" stop-color="#c4b9a3"/>
+    <stop offset="0.7" stop-color="#a59a84"/><stop offset="1" stop-color="#7d7361"/>
+  </linearGradient>
+  <linearGradient id="silverLow" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#bdb29c"/><stop offset="0.6" stop-color="#a99e88"/><stop offset="1" stop-color="#6f6656"/>
+  </linearGradient>
+  <linearGradient id="facetT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3eee4"/><stop offset="1" stop-color="#cdc3b0"/></linearGradient>
+  <linearGradient id="facetB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3a892"/><stop offset="1" stop-color="#d9d0bf"/></linearGradient>
+  <linearGradient id="facetL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dcd3c2"/><stop offset="1" stop-color="#b9ae99"/></linearGradient>
+  <linearGradient id="facetR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a99e89"/><stop offset="1" stop-color="#cbc1ad"/></linearGradient>
+  <linearGradient id="blackKey" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2d2e33"/><stop offset="0.32" stop-color="#0e0e10"/><stop offset="1" stop-color="#050506"/>
+  </linearGradient>
+  <linearGradient id="keyGloss" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="slide" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#060607"/><stop offset="0.2" stop-color="#17171a"/><stop offset="1" stop-color="#0c0c0e"/>
+  </linearGradient>
+  <linearGradient id="rail" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#2b2c30"/><stop offset="0.5" stop-color="#141416"/><stop offset="1" stop-color="#1d1e21"/>
+  </linearGradient>
+  <linearGradient id="padKey" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#26272b"/><stop offset="0.45" stop-color="#101012"/><stop offset="1" stop-color="#060607"/>
+  </linearGradient>
+  <linearGradient id="earpiece" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8e9096"/><stop offset="0.5" stop-color="#d9dbdf"/><stop offset="1" stop-color="#7c7e84"/>
+  </linearGradient>
+  <radialGradient id="sensor" cx="0.5" cy="0.5" r="0.6">
+    <stop offset="0" stop-color="#f3e3c2"/><stop offset="0.55" stop-color="#c9b38c"/><stop offset="1" stop-color="#7e6d52"/>
+  </radialGradient>
+  <radialGradient id="lens" cx="0.42" cy="0.4" r="0.6">
+    <stop offset="0" stop-color="#3d4350"/><stop offset="0.35" stop-color="#14161b"/><stop offset="1" stop-color="#020203"/>
+  </radialGradient>
+  <linearGradient id="camBody" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#2f3035"/><stop offset="0.5" stop-color="#0c0c0e"/><stop offset="1" stop-color="#1b1b1e"/>
+  </linearGradient>
+  <linearGradient id="sideKey" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#77797f"/><stop offset="1" stop-color="#e4e6ea"/></linearGradient>
+  <filter id="blur1"><feGaussianBlur stdDeviation="0.7"/></filter>
+  <filter id="blur2"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="glow"><feGaussianBlur stdDeviation="1.1"/></filter>
+  <clipPath id="bodyClip"><path d="M17 11 H204 C208 11 209 8 213 8 H246 C250 8 251 11 255 11 H291 a7 7 0 0 1 7 7 V520 C298 534 290 542 276 542 H32 C18 542 10 534 10 520 V18 a7 7 0 0 1 7 -7z"/></clipPath>
+</defs>
+  
+  
+  <!-- side keys peeking out on the right edge -->
+  <rect x="296.5" y="164" width="4" height="34" rx="1.6" fill="url(#sideKey)"/>
+  <rect x="296.5" y="306" width="4" height="22" rx="1.6" fill="url(#sideKey)"/>
+  <rect x="296.5" y="414" width="4" height="38" rx="1.6" fill="url(#sideKey)"/>
+
+  <path d="M17 11 H204 C208 11 209 8 213 8 H246 C250 8 251 11 255 11 H291 a7 7 0 0 1 7 7 V520 C298 534 290 542 276 542 H32 C18 542 10 534 10 520 V18 a7 7 0 0 1 7 -7z" fill="url(#face)"/>
+  <g clip-path="url(#bodyClip)">
+    <rect x="10" y="8" width="288" height="536" fill="url(#edge)"/>
+    <rect x="10" y="8" width="288" height="536" fill="url(#sheen)"/>
+    <!-- the lighter band across the top, as on the real phone -->
+    <path d="M10 8 H298 V50 C230 60 80 60 10 50z" fill="#fff" opacity="0.035"/>
+    <path d="M10 11.6 H298" stroke="#6a6c72" stroke-width="1" opacity="0.7"/>
+    <!-- lower lip: the front half ends in a shallow curve, the back half shows under it -->
+    <path d="M10 519 C60 532 248 532 298 519 V544 H10z" fill="#070708"/>
+    <path d="M10 519 C60 532 248 532 298 519" fill="none" stroke="#4a4b50" stroke-width="1.1"/>
+    <path d="M10 521.5 C60 534.5 248 534.5 298 521.5" fill="none" stroke="#000" stroke-width="1.4" opacity="0.8"/>
+    <path d="M14 536 C70 541 238 541 294 536" fill="none" stroke="#2a2b2f" stroke-width="0.9"/>
+  </g>
+  <g clip-path="url(#bodyClip)"><path d="M17 11 H204 C208 11 209 8 213 8 H246 C250 8 251 11 255 11 H291 a7 7 0 0 1 7 7 V520 C298 534 290 542 276 542 H32 C18 542 10 534 10 520 V18 a7 7 0 0 1 7 -7z" fill="none" stroke="#55575d" stroke-width="2.2" opacity="0.55"/>
+  <path d="M17 11 H204 C208 11 209 8 213 8 H246 C250 8 251 11 255 11 H291 a7 7 0 0 1 7 7 V520 C298 534 290 542 276 542 H32 C18 542 10 534 10 520 V18 a7 7 0 0 1 7 -7z" fill="none" stroke="#000" stroke-width="1" opacity="0.9"/></g>
+
+  <!-- model mark -->
+  <text x="29.5" y="38.6" font-family="'Segoe UI','Arial',sans-serif" font-size="9.6" font-weight="600" fill="#84868c" letter-spacing="-0.25">N95 8GB</text>
+
+  <!-- earpiece -->
+  <rect x="130.5" y="23.5" width="45" height="19" rx="9.5" fill="#09090a" stroke="#4b4c51" stroke-width="0.9"/>
+  <rect x="135.5" y="28" width="35" height="10" rx="5" fill="url(#earpiece)"/>
+  <path d="M141 33 H165" stroke="#5c5e64" stroke-width="2.6" stroke-dasharray="1.1 1.5" opacity="0.75"/>
+  <rect x="135.5" y="28" width="35" height="10" rx="5" fill="none" stroke="#000" stroke-opacity="0.5" stroke-width="0.7"/>
+
+  <!-- light sensor -->
+  <rect x="185.5" y="25.5" width="17" height="17" rx="3" fill="#18181a" stroke="#000" stroke-width="0.8"/>
+  <rect x="187.5" y="27.5" width="13" height="13" rx="2.2" fill="url(#sensor)"/>
+  <circle cx="194" cy="34" r="3.6" fill="#fff3d6" opacity="0.55" filter="url(#blur1)"/>
+
+  <!-- front camera housing -->
+  <rect x="208" y="12.5" width="44" height="41" rx="9" fill="#050506"/>
+  <rect x="210" y="14" width="40" height="37.5" rx="8" fill="url(#camBody)" stroke="#3c3d42" stroke-width="0.8"/>
+  <rect x="214.5" y="18" width="31" height="29.5" rx="6.5" fill="#08080a" stroke="#000" stroke-width="0.8"/>
+  <circle cx="230" cy="33" r="8.6" fill="url(#lens)" stroke="#25262a" stroke-width="1"/>
+  <circle cx="230" cy="33" r="4.2" fill="#050608" stroke="#2f323a" stroke-width="0.8"/>
+  <circle cx="230" cy="33" r="1.5" fill="#1b2230"/>
+  <circle cx="227.6" cy="30.6" r="1" fill="#cfd6e4" opacity="0.8"/>
+  <circle cx="232.2" cy="35" r="0.6" fill="#9aa6bd" opacity="0.7"/>
+
+  <!-- glossy screen window; the app paints the live screen on the inner rectangle -->
+  <rect x="25" y="58.5" width="254" height="335" rx="5" fill="#040405" stroke="#27282c" stroke-width="0.9"/>
+  <rect x="30.5" y="64.5" width="243" height="323" rx="2" fill="#000"/>
+  <rect x="32" y="66" width="240" height="320" fill="#050507"/>
+
+  <!-- wordmark -->
+  <clipPath id="wm"><rect x="117" y="406.5" width="72" height="11.5"/></clipPath>
+  <g clip-path="url(#wm)"><g transform="translate(118,406.5)">
+    <path d="M1.85 12 V-1.2 L11.15 12.7 V-0.5" fill="none" stroke="#e4e5e8" stroke-width="3.7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <rect x="17.35" y="1.85" width="11.3" height="7.8" rx="3.3" fill="none" stroke="#e4e5e8" stroke-width="3.7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <path d="M35.35 -0.5 V12 M46.6 -1 L38.6 5.75 L46.6 12.5" fill="none" stroke="#e4e5e8" stroke-width="3.7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <path d="M50.9 -0.5 V12" fill="none" stroke="#e4e5e8" stroke-width="3.7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <path d="M55.6 13 L62.6 0.6 L69.6 13" fill="none" stroke="#e4e5e8" stroke-width="3.7" stroke-linejoin="miter" stroke-miterlimit="8"/>
+    <path d="M59 8.6 H66.2" fill="none" stroke="#e4e5e8" stroke-width="2.3"/>
+  </g></g>
+
+  
+  <!-- recess the keys sit in -->
+  <path d="M37 436.5 H264 a12.5 12.5 0 0 1 12.5 12.5 V501 a12.5 12.5 0 0 1 -12.5 12.5 H37 a12.5 12.5 0 0 1 -12.5 -12.5 V449 a12.5 12.5 0 0 1 12.5 -12.5z" fill="#020203"/>
+
+  <rect x="27" y="505" width="247" height="10" rx="5" fill="#000" opacity="0.6" filter="url(#blur2)"/>
+  <!-- left softkey (top) and call key (below), silver -->
+  <path d="M37 439 H115 V467 H27 V449 a10 10 0 0 1 10 -10z" fill="url(#silver)"/>
+  <path d="M27 469 H66 V510 H38 a11 11 0 0 1 -11 -11z" fill="url(#silverLow)"/>
+  <path d="M37 439.6 H115" stroke="#fff" stroke-opacity="0.7" stroke-width="0.8"/>
+  <path d="M36 458 v-4 a8 8 0 0 1 8 -8 h14" fill="none" stroke="#5aa7dd" stroke-width="2" stroke-linecap="round"/>
+  <path d="M35 482 v10 a8 8 0 0 0 8 8 h12" fill="none" stroke="#1f9a4c" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- edit key strip -->
+  <path d="M68 493 H115 V511 H72 a4 4 0 0 1 -4 -4z" fill="url(#silverLow)"/>
+  <g transform="translate(90,502.5) rotate(-42)" opacity="0.55"><rect x="-5" y="-1.3" width="7.5" height="2.6" fill="#f6f2ea"/><path d="M2.5 -1.3l3.3 1.3l-3.3 1.3z" fill="#f6f2ea"/></g>
+
+  <!-- right softkey, end key, clear key -->
+  <path d="M264 439 H186 V467 H274 V449 a10 10 0 0 0 -10 -10z" fill="url(#silver)"/>
+  <path d="M274 469 H235 V510 H263 a11 11 0 0 0 11 -11z" fill="url(#silverLow)"/>
+  <path d="M264 439.6 H186" stroke="#fff" stroke-opacity="0.7" stroke-width="0.8"/>
+  <path d="M265 458 v-4 a8 8 0 0 0 -8 -8 h-14" fill="none" stroke="#5aa7dd" stroke-width="2" stroke-linecap="round"/>
+  <path d="M266 482 v10 a8 8 0 0 1 -8 8 h-12" fill="none" stroke="#c9302c" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M252 493 h8" stroke="#c9302c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M233 493 H186 V511 H229 a4 4 0 0 0 4 -4z" fill="url(#silverLow)"/>
+  <text x="212" y="506" font-family="'Segoe UI','Arial',sans-serif" font-size="8.5" font-weight="600" fill="#f6f2ea" opacity="0.6" text-anchor="middle">C</text>
+
+  <!-- the two black keys that overlap the silver ones -->
+  
+  <rect x="52.8" y="456.3" width="61.4" height="37.4" rx="8" fill="#020203"/>
+  <rect x="54" y="457.5" width="59" height="35" rx="7" fill="url(#blackKey)"/>
+  <path d="M60 459.7 H107 a5 5 0 0 1 4.6 3.2 C95.3 468.5 71.7 468.5 55.4 462.9 a5 5 0 0 1 4.6 -3.2z" fill="url(#keyGloss)"/>
+  <g transform="translate(83,474.5)"><g fill="none" stroke-linecap="round">
+    <g stroke="#27a8ff" stroke-width="3.2" opacity="0.55" filter="url(#glow)">
+      <path d="M-3.8 -6.2 c3.4 -2 6.6 0.2 6.4 3.4"/><path d="M3.8 6.2 c-3.4 2 -6.6 -0.2 -6.4 -3.4"/></g>
+    <g stroke="#4fc0ff" stroke-width="2.1">
+      <path d="M-3.8 -6.2 c3.4 -2 6.6 0.2 6.4 3.4"/><path d="M3.8 6.2 c-3.4 2 -6.6 -0.2 -6.4 -3.4"/></g>
+    <circle cx="-2.6" cy="0.6" r="1.5" fill="#6fd0ff" stroke="none"/><circle cx="2.4" cy="-0.4" r="1.1" fill="#3aa9ee" stroke="none"/>
+  </g></g>
+  
+  <rect x="186.8" y="456.3" width="61.4" height="37.4" rx="8" fill="#020203"/>
+  <rect x="188" y="457.5" width="59" height="35" rx="7" fill="url(#blackKey)"/>
+  <path d="M194 459.7 H241 a5 5 0 0 1 4.6 3.2 C229.3 468.5 205.7 468.5 189.4 462.9 a5 5 0 0 1 4.6 -3.2z" fill="url(#keyGloss)"/>
+  <g transform="translate(217.5,474.5)" fill="none" stroke="#f1f2f4" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-2.6 -6.2 L0 -8.6 L2.6 -6.2 M-2.6 6.2 L0 8.6 L2.6 6.2 M-6.2 -2.6 L-8.6 0 L-6.2 2.6 M6.2 -2.6 L8.6 0 L6.2 2.6"/>
+    <path d="M-3.4 0 L0 -3.4 L3.4 0 L0 3.4z" stroke-width="0.9"/>
+  </g>
+
+  <!-- navigation key: four bevelled silver sides around the black select key -->
+  <rect x="113.5" y="436.5" width="76" height="78" rx="20" fill="#020203"/>
+  <clipPath id="navClip"><rect x="116" y="439" width="71" height="73" rx="18"/></clipPath>
+  <g clip-path="url(#navClip)">
+    <path d="M116 439.5 H187 L165 458 H138z" fill="url(#facetT)"/>
+    <path d="M116 511.5 H187 L165 493 H138z" fill="url(#facetB)"/>
+    <path d="M116 439.5 V511.5 L138 493 V458z" fill="url(#facetL)"/>
+    <path d="M187 439.5 V511.5 L165 493 V458z" fill="url(#facetR)"/>
+    <path d="M116 439.5 L138 458 M187 439.5 L165 458 M116 511.5 L138 493 M187 511.5 L165 493" stroke="#8d8370" stroke-width="0.7" opacity="0.8"/>
+    <rect x="116" y="439" width="71" height="73" rx="18" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.2"/>
+  </g>
+  <rect x="147" y="446.2" width="9" height="1.6" rx="0.8" fill="#fff" opacity="0.95"/>
+  <rect x="147" y="503.4" width="9" height="1.6" rx="0.8" fill="#fff" opacity="0.95"/>
+  <rect x="121.6" y="471" width="1.6" height="9" rx="0.8" fill="#fff" opacity="0.95"/>
+  <rect x="179.8" y="471" width="1.6" height="9" rx="0.8" fill="#fff" opacity="0.95"/>
+  <rect x="131.5" y="456.5" width="40" height="38" rx="8" fill="#030304"/>
+  <rect x="134" y="459" width="35" height="33" rx="6.5" fill="url(#blackKey)" stroke="#6d7077" stroke-width="1.1"/>
+  <rect x="138.5" y="463.5" width="26" height="24" rx="4" fill="#060607" stroke="#1d1e21" stroke-width="0.8"/>
+  <rect x="136" y="460.4" width="31" height="9" rx="5" fill="url(#keyGloss)" opacity="0.5"/>
+  
+  
+</svg>

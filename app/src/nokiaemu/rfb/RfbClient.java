@@ -140,7 +140,7 @@ public final class RfbClient implements AutoCloseable {
                 }
             }
         } catch (IOException | RuntimeException e) {
-            why = "the screen connection broke (" + e.getMessage() + ")";
+            why = e instanceof java.io.EOFException || e.getMessage() == null ? "the screen connection was closed by the engine" : "the screen connection broke (" + e.getMessage() + ")";
         }
         closeSocket();
         if (!closing && closedReported.compareAndSet(false, true)) onClosed.accept(why);

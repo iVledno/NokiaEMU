@@ -1,0 +1,693 @@
+package nokiaemu.ui;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import javax.imageio.ImageIO;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JCheckBoxMenuItem;
+import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JRadioButtonMenuItem;
+import javax.swing.SwingUtilities;
+
+import nokiaemu.engine.EngineProcess;
+import nokiaemu.profile.KeyDef;
+import nokiaemu.profile.PhoneProfile;
+import nokiaemu.qmp.QmpClient;
+import nokiaemu.rfb.RfbClient;
+import nokiaemu.util.Settings;
+
+/**
+ * The phone window: a frameless, phone-shaped window with a small tool strip beside it. Left
+ * mouse presses keys or drags the phone, the right mouse button opens the menu, and the PC
+ * keyboard is mapped through the profile. Owns the engine's lifecycle: start, connect with
+ * retries, report failures in words, shut down.
+ */
+public final class PhoneFrame extends JFrame {
+    private static final long CONNECT_BUDGET_MS = 120_000;
+    private static final double[] ZOOMS = {1.0, 1.5, 2.0, 3.0};
+    private static final String MODEM = "/machine/modem";
+
+    private final PhoneProfile profile;
+    private final PhoneView view;
+    private final EngineProcess engine;
+    private final Settings settings;
+    private final Runnable onPhoneList;
+    private final Path screenshotDir;
+    private final ExecutorService keyQueue = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-keys"));
+    private final ExecutorService lifecycle = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-lifecycle"));
+    private final Map<Integer, KeyDef> heldPcKeys = new HashMap<>();
+    private final Map<String, JRadioButtonMenuItem> stateItems = new HashMap<>();
+    private final JPopupMenu menu = new JPopupMenu();
+    private final KeyEventDispatcher keyDispatcher = this::onPcKey;
+    private ControlPanel controls;
+
+    private volatile QmpClient qmp;
+    private volatile RfbClient rfb;
+    private volatile boolean shuttingDown;
+    private volatile int session;                 // bumped on every (re)start so stale callbacks are ignored
+    private Point dragFrom;
+
+    /** onPhoneList: shown as "Phone list..." in the menu and run after this phone has shut down; null = no such item. */
+    public PhoneFrame(PhoneProfile profile, Path root, Runnable onPhoneList) throws IOException {
+        super(profile.name);
+        this.profile = profile;
+        this.onPhoneList = onPhoneList;
+        this.settings = new Settings(root, profile.id);
+        this.view = new PhoneView(profile);
+        this.engine = new EngineProcess(profile, root.resolve("engine").resolve("launch.sh"));
+        this.screenshotDir = root.resolve("screenshots");
+
+        double zoom = settings.getDouble("zoom", 1.5);
+        for (double z : ZOOMS) if (z == zoom) view.setZoom(z);
+
+        setUndecorated(true);
+        setBackground(new Color(0, 0, 0, 0));
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        JPanel content = new JPanel(new BorderLayout(6, 0));
+        content.setOpaque(false);
+        content.add(view, BorderLayout.CENTER);
+        content.add(toolStrip(), BorderLayout.EAST);
+        setContentPane(content);
+        setIconImage(icon());
+        buildMenu();
+        view.setFrameSource(() -> {
+            RfbClient r = rfb;
+            return r == null ? null : r.frame();
+        });
+        view.setKeySink(new PhoneView.KeySink() {
+            @Override
+            public void keyDown(KeyDef key) { sendKey(key, true); }
+
+            @Override
+            public void keyUp(KeyDef key) { sendKey(key, false); }
+        });
+        installMouse();
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) { exit(false); }
+
+            @Override
+            public void windowDeactivated(WindowEvent e) { releaseAllKeys(); }
+        });
+        Runtime.getRuntime().addShutdownHook(new Thread(engine::stop, "engine-stop"));
+        pack();
+        setLocationRelativeTo(null);
+    }
+
+    private static Thread daemon(Runnable r, String name) {
+        Thread t = new Thread(r, name);
+        t.setDaemon(true);
+        return t;
+    }
+
+    static BufferedImage icon() {
+        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(190, 195, 202));
+        g.fillRoundRect(17, 2, 30, 60, 9, 9);
+        g.setColor(new Color(14, 15, 17));
+        g.fillRoundRect(18, 3, 28, 58, 8, 8);
+        g.setColor(new Color(70, 150, 230));
+        g.fillRect(21, 9, 22, 30);
+        g.setColor(new Color(170, 176, 184));
+        g.fillRoundRect(21, 44, 22, 12, 5, 5);
+        g.setColor(new Color(14, 15, 17));
+        g.fillRoundRect(28, 46, 8, 8, 3, 3);
+        g.dispose();
+        return img;
+    }
+
+    // ---------------------------------------------------------------- tool strip and menu
+
+    /** The dark strip beside the phone: close, minimise, controls, slide, screenshot, menu. */
+    private JPanel toolStrip() {
+        JPanel strip = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(new Color(0x1b, 0x1d, 0x22, 245));
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g.setColor(new Color(0x3a, 0x3f, 0x4b));
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 14, 14);
+                g.dispose();
+            }
+        };
+        strip.setOpaque(false);
+        strip.setLayout(new BoxLayout(strip, BoxLayout.Y_AXIS));
+        strip.setBorder(Theme.pad(6, 5, 6, 5));
+        strip.add(tool("", "Close the phone", () -> exit(false)));
+        strip.add(tool("", "Minimise", () -> setState(ICONIFIED)));
+        strip.add(Box.createVerticalStrut(10));
+        strip.add(tool("", "Controls: battery, SIM, messages, sound", this::showControls));
+        strip.add(tool("", "Next slide position", this::nextState));
+        strip.add(tool("", "Take a screenshot (Ctrl+S)", this::screenshot));
+        strip.add(tool("", "Menu", () -> menu.show(strip, -6, 150)));
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.setOpaque(false);
+        holder.add(strip, BorderLayout.NORTH);
+        holder.setBorder(Theme.pad(12, 0, 0, 0));
+        return holder;
+    }
+
+    private static JButton tool(String glyph, String tip, Runnable action) {
+        JButton b = new JButton(glyph) {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                if (getModel().isRollover()) {
+                    g.setColor(getModel().isPressed() ? new Color(0x4a, 0x50, 0x5e) : new Color(0x34, 0x39, 0x45));
+                    g.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                }
+                g.setFont(getFont());
+                g.setColor(Theme.TEXT);
+                java.awt.FontMetrics fm = g.getFontMetrics();
+                g.drawString(getText(), (getWidth() - fm.stringWidth(getText())) / 2, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+                g.dispose();
+            }
+        };
+        b.setFont(Theme.ICONS);
+        b.setToolTipText(tip);
+        b.setContentAreaFilled(false);
+        b.setBorderPainted(false);
+        b.setFocusable(false);
+        b.setRolloverEnabled(true);
+        Dimension d = new Dimension(32, 32);
+        b.setPreferredSize(d);
+        b.setMinimumSize(d);
+        b.setMaximumSize(d);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addActionListener(e -> action.run());
+        return b;
+    }
+
+    private void buildMenu() {
+        menu.add(item("Controls...", this::showControls));
+        menu.addSeparator();
+        JMenu slide = new JMenu("Slide");
+        ButtonGroup sg = new ButtonGroup();
+        for (PhoneProfile.State s : profile.states) {
+            JRadioButtonMenuItem it = new JRadioButtonMenuItem(s.label(), s == view.state());
+            it.addActionListener(e -> setState(s));
+            sg.add(it);
+            slide.add(it);
+            stateItems.put(s.name(), it);
+        }
+        menu.add(slide);
+
+        JMenu zoom = new JMenu("Size");
+        ButtonGroup zg = new ButtonGroup();
+        for (double z : ZOOMS) {
+            String label = (z == Math.rint(z) ? String.valueOf((int) z) : String.valueOf(z)) + "x";
+            JRadioButtonMenuItem it = new JRadioButtonMenuItem(label, z == view.zoom());
+            it.addActionListener(e -> {
+                view.setZoom(z);
+                settings.set("zoom", z);
+                repack();
+            });
+            zg.add(it);
+            zoom.add(it);
+        }
+        menu.add(zoom);
+
+        JCheckBoxMenuItem top = new JCheckBoxMenuItem("Always on top");
+        top.addActionListener(e -> setAlwaysOnTop(top.isSelected()));
+        menu.add(top);
+        menu.addSeparator();
+
+        menu.add(item("Take screenshot   (Ctrl+S)", this::screenshot));
+        menu.add(item("Open screenshots folder", this::openScreenshots));
+        menu.add(item("Keyboard keys...", this::showKeys));
+        menu.addSeparator();
+        menu.add(item("Restart phone", this::restartPhone));
+        menu.add(item("Save phone state...", this::saveState));
+        menu.add(item("Go back to saved state...", this::restoreState));
+        menu.add(item("Reset phone to factory...", this::confirmReset));
+        menu.addSeparator();
+        if (onPhoneList != null) menu.add(item("Phone list...", () -> exit(true)));
+        menu.add(item("Minimise", () -> setState(ICONIFIED)));
+        menu.add(item("Exit", () -> exit(false)));
+    }
+
+    private static JMenuItem item(String label, Runnable action) {
+        JMenuItem it = new JMenuItem(label);
+        it.addActionListener(e -> action.run());
+        return it;
+    }
+
+    void showControls() {
+        if (controls == null) controls = new ControlPanel(this, profile, settings);
+        if (!controls.isVisible()) {
+            int x = getX() + getWidth() + 8;
+            int screenW = getGraphicsConfiguration().getBounds().x + getGraphicsConfiguration().getBounds().width;
+            if (x + controls.getWidth() > screenW) x = Math.max(0, getX() - controls.getWidth() - 8);
+            controls.setLocation(x, Math.max(0, getY()));
+        }
+        controls.setVisible(true);
+        controls.toFront();
+    }
+
+    /** Opens the control panel and paints it into a picture file (see SelfCheck). */
+    void snapshotControls(Path file) throws IOException, InterruptedException {
+        BufferedImage[] img = new BufferedImage[1];
+        try {
+            SwingUtilities.invokeAndWait(this::showControls);
+            Thread.sleep(600);
+            SwingUtilities.invokeAndWait(() -> {
+                java.awt.Container c = controls.getContentPane();
+                img[0] = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_RGB);
+                Graphics2D g = img[0].createGraphics();
+                c.paint(g);
+                g.dispose();
+            });
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new IllegalStateException(e.getCause());
+        }
+        ImageIO.write(img[0], "png", file.toFile());
+    }
+
+    private void repack() {
+        Point centre = new Point(getX() + getWidth() / 2, getY() + getHeight() / 2);
+        pack();
+        setLocation(Math.max(0, centre.x - getWidth() / 2), Math.max(0, centre.y - getHeight() / 2));
+    }
+
+    public boolean isPhoneConnected() { return qmp != null && rfb != null; }
+
+    public PhoneProfile profile() { return profile; }
+
+    PhoneProfile.State currentState() { return view.state(); }
+
+    /** See SelfCheck. */
+    public void selfCheck(Path dir, String[] keys) { SelfCheck.start(this, view, dir, keys); }
+
+    /** Opens the window in the named slide state (an unknown name is ignored). */
+    public void showState(String name) {
+        for (PhoneProfile.State s : profile.states) if (s.name().equals(name)) setState(s);
+    }
+
+    private void nextState() {
+        int i = profile.states.indexOf(view.state());
+        setState(profile.states.get((i + 1) % profile.states.size()));
+    }
+
+    private void setState(PhoneProfile.State s) {
+        PhoneProfile.State before = view.state();
+        if (s == before) return;
+        releaseAllKeys();
+        view.setState(s);
+        stateItems.get(s.name()).setSelected(true);
+        repack();
+        if (s.enterKey() != null && !s.enterKey().equals(before.enterKey())) tap(s.enterKey());
+    }
+
+    private void showKeys() {
+        StringBuilder b = new StringBuilder("<html><b>" + profile.name + " keys on the PC keyboard</b><br><br><table cellpadding=2>");
+        for (KeyDef k : profile.keys) {
+            if (k.pcKeys().isEmpty()) continue;
+            List<String> names = new ArrayList<>();
+            for (int vk : k.pcKeys()) names.add(KeyEvent.getKeyText(vk));
+            b.append("<tr><td>").append(k.label()).append("</td><td>&nbsp;&nbsp;").append(String.join("  or  ", names)).append("</td></tr>");
+        }
+        b.append("</table><br>Left mouse button: press a key, or drag the phone by its body.<br>Right mouse button: the menu.</html>");
+        JOptionPane.showMessageDialog(this, b.toString(), "Keys", JOptionPane.PLAIN_MESSAGE);
+    }
+
+    // ---------------------------------------------------------------- input
+
+    private void installMouse() {
+        MouseAdapter m = new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (e.isPopupTrigger()) { popup(e); return; }
+                if (SwingUtilities.isLeftMouseButton(e) && view.keyAt(e.getPoint()) == null && view.onBody(e.getPoint())) {
+                    dragFrom = SwingUtilities.convertPoint(view, e.getPoint(), PhoneFrame.this);
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                dragFrom = null;
+                if (e.isPopupTrigger()) popup(e);
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (dragFrom == null) return;
+                Point p = e.getLocationOnScreen();
+                setLocation(p.x - dragFrom.x, p.y - dragFrom.y);
+            }
+        };
+        view.addMouseListener(m);
+        view.addMouseMotionListener(m);
+    }
+
+    private void popup(MouseEvent e) {
+        releaseAllKeys();
+        menu.show(view, e.getX(), e.getY());
+    }
+
+    /** PC keyboard to phone keys, only while the phone window itself is the active one. */
+    private boolean onPcKey(KeyEvent e) {
+        if (!isActive() || menu.isVisible() || shuttingDown) return false;
+        int vk = e.getKeyCode();
+        if (e.getID() == KeyEvent.KEY_PRESSED) {
+            if (vk == KeyEvent.VK_S && e.isControlDown()) { screenshot(); return true; }
+            if (vk == KeyEvent.VK_CONTEXT_MENU) { releaseAllKeys(); menu.show(view, view.getWidth() / 2, view.getHeight() / 3); return true; }
+            if (e.isControlDown() || e.isAltDown() || e.isMetaDown()) return false;
+            KeyDef k = profile.keyForPc(vk);
+            if (k == null) return false;
+            if (!heldPcKeys.containsKey(vk)) {             // Windows repeats KEY_PRESSED while held
+                heldPcKeys.put(vk, k);
+                view.setPressed(k.name(), true);
+                sendKey(k, true);
+            }
+            return true;
+        }
+        if (e.getID() == KeyEvent.KEY_RELEASED) {
+            KeyDef k = heldPcKeys.remove(vk);
+            if (k == null) return false;
+            view.setPressed(k.name(), false);
+            sendKey(k, false);
+            return true;
+        }
+        return false;
+    }
+
+    /** Lets go of everything held, so no key stays down on the phone when focus moves away. */
+    private void releaseAllKeys() {
+        view.releaseMouseKey();
+        for (KeyDef k : new ArrayList<>(heldPcKeys.values())) sendKey(k, false);
+        heldPcKeys.clear();
+        view.clearPressed();
+    }
+
+    private void sendKey(KeyDef key, boolean down) {
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                if (down) q.keyDown(key.qcode());
+                else q.keyUp(key.qcode());
+            } catch (IOException e) {
+                // a dead link is reported by the screen connection; a refused key is not worth a dialog
+            }
+        });
+    }
+
+    private void tap(String qcode) {
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                q.keyDown(qcode);
+                Thread.sleep(150);
+                q.keyUp(qcode);
+            } catch (IOException e) {
+                // see sendKey
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- the phone's surroundings
+
+    /** Tells the phone its battery level and whether the charger is in. Returns null, or why it could not. */
+    String setBattery(int percent, boolean charger) {
+        int pct = Math.max(0, Math.min(100, percent));
+        String state = charger ? (pct >= 100 ? "full" : "charging") : "discharging";
+        return modemSet("battery", pct + "," + (charger ? 1 : 0) + "," + state);
+    }
+
+    /** Hands the phone an incoming text message (an SMS-DELIVER as hex). Returns null, or why it could not. */
+    String deliverSms(String pduHex) {
+        return modemSet("sms", pduHex);
+    }
+
+    private String modemSet(String property, String value) {
+        if (qmp == null) return "The phone is not running yet.";
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                q.qomSet(MODEM, property, value);
+            } catch (IOException e) {
+                // a dead link is reported by the screen connection
+            }
+        });
+        return null;
+    }
+
+    // ---------------------------------------------------------------- lifecycle
+
+    /** Starts the phone. Call once after the window is shown. */
+    public void startPhone() { restart(null); }
+
+    /** Restarts the phone with the current settings (SIM, sound, clock). */
+    public void restartPhone() { restart(null); }
+
+    private void confirmReset() {
+        int a = JOptionPane.showConfirmDialog(this,
+                "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files.\n\nA factory-new phone locks its keys after a minute and the lock cannot be opened here.\nSwitch that off first: Menu > Tools > Settings > General > Security >\nPhone and SIM card > Keypad autolock period > None.",
+                "Reset phone", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (a == JOptionPane.OK_OPTION) restart("--reset");
+    }
+
+    private void saveState() {
+        int a = JOptionPane.showConfirmDialog(this,
+                "Save the phone as it is now?\n\nThe phone restarts. Later, \"Go back to saved state\" returns it to this moment,\nfor example when its keys got locked. An earlier saved state is replaced.",
+                "Save phone state", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (a == JOptionPane.OK_OPTION) restart("--save");
+    }
+
+    private void restoreState() {
+        int a = JOptionPane.showConfirmDialog(this,
+                "Go back to the saved phone state?\n\nEverything done on the phone since it was saved is lost.",
+                "Go back to saved state", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (a == JOptionPane.OK_OPTION) restart("--restore");
+    }
+
+    private void restart(String drives) {
+        boolean reset = "--reset".equals(drives);
+        if (shuttingDown) return;
+        int my = ++session;
+        releaseAllKeys();
+        view.setShowScreen(false);
+        view.setStatus(reset ? "Resetting phone..." : drives != null ? "Copying the phone's drives..." : "Starting phone...", List.of("This takes up to a minute.", "Right-click the phone for the menu."));
+        boolean clockNow = settings.getBool("clockNow", false) || reset;
+        EngineProcess.Options o = new EngineProcess.Options(
+                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow);
+        lifecycle.execute(() -> run(my, drives, o));
+    }
+
+    private void run(int my, String drives, EngineProcess.Options o) {
+        disconnect(true);
+        try {
+            engine.start(drives, o);
+        } catch (IOException e) {
+            fail(my, "The phone could not start", List.of(e.getMessage()));
+            return;
+        }
+        if (o.clockNow()) settings.set("clockNow", false);          // a one-off request, now carried out
+        long deadline = System.currentTimeMillis() + CONNECT_BUDGET_MS;
+        while (my == session && !shuttingDown) {
+            String err = engine.engineError();
+            if (err != null) { fail(my, "The phone could not start", List.of(err)); return; }
+            if (!engine.isAlive()) { fail(my, "The phone engine stopped while starting", explainLog()); return; }
+            if (System.currentTimeMillis() > deadline) {
+                fail(my, "The phone did not answer in time", explainLog());
+                engine.stop();
+                return;
+            }
+            if (!engine.launched()) { sleep(200); continue; }   // never connect to a left-over engine that is being stopped
+            QmpClient q = new QmpClient("127.0.0.1", profile.qmpPort);
+            RfbClient r = new RfbClient("127.0.0.1", 5900 + profile.vncDisplay, view::repaint, why -> onScreenLost(my, why));
+            try {
+                q.connect();
+                r.connect();
+            } catch (IOException e) {
+                q.close();
+                r.close();
+                sleep(400);
+                continue;
+            }
+            if (my != session || shuttingDown) { q.close(); r.close(); return; }
+            qmp = q;
+            rfb = r;
+            SwingUtilities.invokeLater(() -> {
+                if (my != session) return;
+                view.setShowScreen(true);
+            });
+            // the battery the user last chose, once the phone's software is up far enough to listen
+            sleep(30_000);
+            if (my == session && !shuttingDown) setBattery(settings.getInt("battery", 80), settings.getBool("charger", false));
+            // The phone starts in the first state's position; a slide signal sent while it is still
+            // starting is lost, so the window's position is sent now that the phone is up.
+            // The phone only acts on a change, so the first position is sent before the wanted one.
+            sleep(15_000);
+            String first = profile.states.get(0).enterKey(), enter = view.state().enterKey();
+            if (my == session && !shuttingDown && enter != null && first != null && !enter.equals(first)) {
+                tap(first);
+                sleep(2_000);
+                if (my == session && !shuttingDown && enter.equals(view.state().enterKey())) tap(enter);
+            }
+            return;
+        }
+    }
+
+    /** The log lines worth showing, with the failures we can name put into words. */
+    private List<String> explainLog() {
+        List<String> lines = new ArrayList<>(engine.lastLogLines(8));
+        String all = String.join("\n", engine.lastLogLines(60));
+        if (all.contains("Address already in use") || all.contains("Failed to find an available port")) {
+            lines.add(0, "Port " + (5900 + profile.vncDisplay) + " or " + profile.qmpPort + " is already in use by another program. Close it, or change the ports in phone.json.");
+        }
+        if (all.contains("PulseAudio") || all.contains("pulseaudio")) {
+            lines.add(0, "The sound connection to Windows failed. Open Controls, switch the phone's sound off and restart the phone.");
+        }
+        if (lines.isEmpty()) lines.add("The engine printed nothing. Is the WSL distribution \"" + profile.wslDistro + "\" installed?");
+        return lines;
+    }
+
+    private void onScreenLost(int my, String why) {
+        if (my != session || shuttingDown) return;
+        lifecycle.execute(() -> {
+            if (my != session || shuttingDown) return;
+            disconnect(false);
+            sleep(600);                                  // let the engine's last lines arrive
+            List<String> lines = new ArrayList<>();
+            lines.add(engine.isAlive() ? "The engine is still running but " + why + "." : "The phone engine exited (the phone was switched off, or the engine stopped).");
+            lines.addAll(engine.lastLogLines(6));
+            lines.add("Right-click and choose Restart phone.");
+            fail(my, "The phone stopped", lines);
+            engine.stop();
+        });
+    }
+
+    private void fail(int my, String title, List<String> lines) {
+        SwingUtilities.invokeLater(() -> {
+            if (my != session) return;
+            releaseAllKeys();
+            view.setShowScreen(false);
+            view.setStatus(title, lines);
+        });
+    }
+
+    /** Drops both links; with quit, asks the engine to exit first and stops it. */
+    private void disconnect(boolean quit) {
+        QmpClient q = qmp;
+        RfbClient r = rfb;
+        qmp = null;
+        rfb = null;
+        if (r != null) r.close();
+        if (q != null) {
+            if (quit) q.quit();
+            q.close();
+        }
+        if (quit) {
+            if (q != null) engine.waitForExit(3000);
+            engine.stop();
+        }
+    }
+
+    private static void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Shuts the phone down (a power cut, like pulling the battery), then ends the app or goes back to the phone list. */
+    private void exit(boolean toPhoneList) {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        session++;
+        releaseAllKeys();
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
+        if (controls != null) controls.dispose();
+        setVisible(false);
+        Thread t = new Thread(() -> {
+            disconnect(true);
+            if (toPhoneList && onPhoneList != null) {
+                SwingUtilities.invokeLater(() -> {
+                    dispose();
+                    onPhoneList.run();
+                });
+            } else {
+                System.exit(0);
+            }
+        }, "phone-exit");
+        t.start();
+    }
+
+    // ---------------------------------------------------------------- screenshots
+
+    private void screenshot() {
+        RfbClient r = rfb;
+        BufferedImage f = r == null ? null : r.frame();
+        if (f == null) {
+            JOptionPane.showMessageDialog(this, "The phone screen is not on yet.", "Screenshot", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        BufferedImage copy = new BufferedImage(f.getWidth(), f.getHeight(), BufferedImage.TYPE_INT_RGB);
+        copy.getGraphics().drawImage(f, 0, 0, null);
+        try {
+            Files.createDirectories(screenshotDir);
+            Path out = screenshotDir.resolve(profile.id + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png");
+            if (!ImageIO.write(copy, "png", out.toFile())) throw new IOException("no PNG writer");
+            view.setToolTipText("Saved " + out.getFileName());
+        } catch (IOException e) {
+            JOptionPane.showMessageDialog(this, "The screenshot could not be saved in\n" + screenshotDir + "\n\n" + e.getMessage(), "Screenshot", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void openScreenshots() {
+        try {
+            Files.createDirectories(screenshotDir);
+            Desktop.getDesktop().open(screenshotDir.toFile());
+        } catch (IOException | UnsupportedOperationException e) {
+            JOptionPane.showMessageDialog(this, "Screenshots are saved in\n" + screenshotDir, "Screenshots", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+}

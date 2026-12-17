@@ -1,0 +1,16 @@
+Run the build and QEMU containers without --userns=keep-id when already root:
+with host pid/network namespaces that combination fails (crun: mount proc: Operation not permitted).
+
+diff --git a/scripts/in-container.sh b/scripts/in-container.sh
+index 9323b56..3049de6 100755
+--- a/scripts/in-container.sh
++++ b/scripts/in-container.sh
+@@ -13,7 +13,7 @@ set -euo pipefail
+ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ ENGINE="${ENGINE:-podman}"
+ KIND="${CONTAINER:-legacy}"
+-userns=(); [ "$ENGINE" = podman ] && userns=(--userns=keep-id)
++userns=(); [ "$ENGINE" = podman ] && [ "$(id -u)" != 0 ] && userns=(--userns=keep-id)
+ [ "$ENGINE" = docker ] && userns=(--user "$(id -u):$(id -g)")
+ tty_flags=(); [ -t 0 ] && [ -t 1 ] && tty_flags=(-it)
+ 

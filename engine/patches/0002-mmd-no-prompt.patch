@@ -1,0 +1,16 @@
+mmd asks on /dev/tty when a folder already exists, which hangs a run with no terminal.
+-D s tells it to skip instead.
+
+diff --git a/tools/device.py b/tools/device.py
+index 5458c05..6d8a457 100644
+--- a/tools/device.py
++++ b/tools/device.py
+@@ -1437,7 +1437,7 @@ def add_drive_files(prof, letter, image, missing_only=False):
+             raise DeviceError('mcopy (mtools) is needed to put %s on drive %s:' % (f['path'], letter))
+         parts = f['path'].replace('\\', '/').strip('/').split('/')
+         for i in range(1, len(parts)):          # make the folders (an existing one is fine)
+-            subprocess.run(['mmd', '-i', image, '::/' + '/'.join(parts[:i])], capture_output=True)
++            subprocess.run(['mmd', '-D', 's', '-i', image, '::/' + '/'.join(parts[:i])], capture_output=True)
+         r = subprocess.run(['mcopy', '-o', '-i', image, src, '::/' + '/'.join(parts)], capture_output=True,
+                            text=True)
+         if r.returncode:

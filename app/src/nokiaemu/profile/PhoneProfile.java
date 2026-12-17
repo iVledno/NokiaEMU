@@ -19,11 +19,16 @@ import nokiaemu.util.Json;
 public final class PhoneProfile {
 
     /** One slide position: its artwork, how the whole phone is turned, and the key that tells the phone. */
-    public record State(String name, String label, Path image, int rotation, String enterKey) { }
+    /** view is the part of the artwork shown in this state (art units). */
+    public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey) { }
 
     public final Path dir;
     public final String id;
     public final String name;
+    /** What this picture set is called in the phone list ("Photo", "Drawing"). */
+    public final String skin;
+    /** One short line about the phone for the phone list. */
+    public final String about;
     public final String engineDevice;
     public final String wslDistro;
     public final int vncDisplay;
@@ -38,6 +43,8 @@ public final class PhoneProfile {
         this.dir = dir;
         id = str(m, "id");
         name = str(m, "name");
+        skin = m.get("skin") instanceof String s && !s.isBlank() ? s : dir.getFileName().toString();
+        about = m.get("about") instanceof String s ? s : "";
         Map<String, Object> eng = obj(m, "engine");
         engineDevice = str(eng, "device");
         wslDistro = str(eng, "wslDistro");
@@ -60,7 +67,13 @@ public final class PhoneProfile {
             if (rot != 0 && rot != 90 && rot != 270) throw bad("states[].rotation", "must be 0, 90 or 270");
             String enter = s.get("enterKey") instanceof String e ? e : null;
             String sname = str(s, "name");
-            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), rot, enter));
+            Rectangle view = new Rectangle(0, 0, artWidth, artHeight);
+            if (s.containsKey("view")) {
+                Map<String, Object> v = obj(s, "view");
+                view = new Rectangle(num(v, "x"), num(v, "y"), num(v, "w"), num(v, "h"));
+                if (view.width <= 0 || view.height <= 0 || !new Rectangle(0, 0, artWidth, artHeight).contains(view)) throw bad("states[" + sname + "].view", "must lie inside the artwork");
+            }
+            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), view, rot, enter));
         }
         if (st.isEmpty()) throw bad("states", "needs at least one state");
         states = List.copyOf(st);
@@ -83,10 +96,13 @@ public final class PhoneProfile {
             if (k.containsKey("pc")) {
                 for (Object po : list(k, "pc")) pc.add(vk(String.valueOf(po), kname));
             }
-            double w = dbl(k, "w"), h = dbl(k, "h");
-            if (w <= 0 || h <= 0) throw bad("keys[" + kname + "]", "w and h must be positive");
+            // a key with no x/y/w/h is not on the picture: it can only be pressed from the PC keyboard
+            boolean drawn = k.containsKey("x") || k.containsKey("y") || k.containsKey("w") || k.containsKey("h");
+            double w = drawn ? dbl(k, "w") : 0, h = drawn ? dbl(k, "h") : 0;
+            if (drawn && (w <= 0 || h <= 0)) throw bad("keys[" + kname + "]", "w and h must be positive");
+            if (!drawn && pc.isEmpty()) throw bad("keys[" + kname + "]", "needs a position (x, y, w, h) or a pc key");
             ks.add(new KeyDef(kname, k.get("label") instanceof String l ? l : kname, str(k, "qcode"),
-                    shape.equals("ellipse"), dbl(k, "x"), dbl(k, "y"), w, h, Set.copyOf(in), List.copyOf(pc)));
+                    shape.equals("ellipse"), drawn ? dbl(k, "x") : 0, drawn ? dbl(k, "y") : 0, w, h, Set.copyOf(in), List.copyOf(pc)));
         }
         keys = List.copyOf(ks);
     }
@@ -129,6 +145,12 @@ public final class PhoneProfile {
     /** The phone key bound to this PC key code (KeyEvent.VK_*), or null. */
     public KeyDef keyForPc(int vk) {
         for (KeyDef k : keys) if (k.pcKeys().contains(vk)) return k;
+        return null;
+    }
+
+    /** The key with this name that exists in this slide state, or null. */
+    public KeyDef key(String name, String state) {
+        for (KeyDef k : keys) if (k.name().equals(name) && k.visibleIn(state)) return k;
         return null;
     }
 

@@ -1,12 +1,27 @@
 #!/usr/bin/env bash
 # nokiaemu engine launcher. Runs inside WSL (the Windows app copies it there and starts it).
-#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset]
+#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now]
 # Starts qembian's QEMU headless with the phone's screen on VNC display VNC_DISPLAY (TCP 5900+N)
 # and QMP on TCP QMP_PORT, both on loopback. The phone's drives are kept between runs in
 # <engine>/build/nokiaemu/<DEVICE_ID>/drives/; --reset deletes them first (factory reset).
+# --save first copies the drives to <...>/saved/ (a state to go back to), --restore copies them back.
+# --sim puts a virtual SIM card in (the phone registers on a network called OPERATOR), --sound plays
+# the phone's audio through WSLg, --clock-now forgets the date set in the phone (it follows the PC).
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
-DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; RESET="${4:-}"
+DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --reset) RESET=1 ;;
+    --save) SAVE=1 ;;
+    --restore) RESTORE=1 ;;
+    --sim) SIM="${2:-}"; shift ;;
+    --sound) SOUND=1 ;;
+    --clock-now) CLOCK=1 ;;
+  esac
+  shift
+done
 ENGINE="${NOKIAEMU_ENGINE:-$HOME/qembian}"
 fail() { echo "NOKIAEMU-ERROR: $*"; exit 3; }
 
@@ -21,10 +36,44 @@ ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_di
 HOME_DIR="$ENGINE/build/nokiaemu/$DEVICE"   # inside the engine tree: the QEMU container only sees that
 DRIVES="$HOME_DIR/drives"
 mkdir -p "$DRIVES" || fail "cannot create $DRIVES"
-if [ "$RESET" = "--reset" ]; then
+# a previous engine of ours still holding the drives or the ports (the app was killed)
+for pid in $(pgrep -f 'qemu-system-arm.*-name nokiaemu' 2>/dev/null); do
+  echo "NOKIAEMU: stopping a left-over engine (pid $pid)"
+  kill "$pid" 2>/dev/null
+done
+sleep 0.3
+
+SAVED="$HOME_DIR/saved"
+if [ -n "$SAVE" ]; then
+  [ -f "$DRIVES/nvmemory.img" ] || fail "there is no phone state to save yet"
+  echo "NOKIAEMU: saving the phone's drives"
+  mkdir -p "$SAVED" && cp -f "$DRIVES"/nvmemory.img "$DRIVES"/nvmemory2.img "$SAVED"/ || fail "could not save the phone's drives (is the disk full?)"
+fi
+if [ -n "$RESTORE" ]; then
+  [ -f "$SAVED/nvmemory.img" ] || fail "no saved phone state was found. Use Save phone state first."
+  echo "NOKIAEMU: going back to the saved drives"
+  cp -f "$SAVED"/nvmemory.img "$SAVED"/nvmemory2.img "$DRIVES"/ || fail "could not copy the saved drives back"
+fi
+if [ -n "$RESET" ]; then
   echo "NOKIAEMU: factory reset, deleting the phone's drives"
   rm -f "$DRIVES"/nvmemory.img "$DRIVES"/nvmemory2.img "$DRIVES"/rtc-offset
 fi
+[ -n "$CLOCK" ] && rm -f "$DRIVES"/rtc-offset
+
+# The session's settings that reach the engine at start (qembian "instance"): the SIM card.
+cat > "$HOME_DIR/instance.toml" <<TOML
+name = "nokiaemu"
+model = "${DEVICE%%@*}"
+firmware = "$( [ "$DEVICE" != "${DEVICE#*@}" ] && echo "${DEVICE#*@}" )"
+TOML
+if [ -n "$SIM" ]; then
+  SPN="$(printf '%s' "$SIM" | tr -cd 'A-Za-z0-9 ._-' | cut -c1-16)"
+  printf '\n[overrides.sim]\npresent = true\nspn = "%s"\n' "${SPN:-Nokia}" >> "$HOME_DIR/instance.toml"
+fi
+export SYBORG_INSTANCE="$HOME_DIR"
+python3 tools/device.py qemu-args "$DEVICE" > /dev/null 2> "$HOME_DIR/args-error.txt" \
+  || fail "the engine rejected the phone's settings: $(tail -1 "$HOME_DIR/args-error.txt")"
+
 for kind in nvmem nvmem2; do
   img="$DRIVES/nvmemory.img"; [ "$kind" = nvmem2 ] && img="$DRIVES/nvmemory2.img"
   if [ ! -f "$img" ]; then
@@ -34,15 +83,17 @@ for kind in nvmem nvmem2; do
   fi
 done
 
-# a previous engine of ours still holding the drives or the ports (the app was killed)
-for pid in $(pgrep -f 'qemu-system-arm.*-name nokiaemu' 2>/dev/null); do
-  echo "NOKIAEMU: stopping a left-over engine (pid $pid)"
-  kill "$pid" 2>/dev/null
-done
-sleep 0.3
-
-AUDIO="${NOKIAEMU_AUDIO:-none}"
-echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO)"
+AUDIO=none
+if [ -n "$SOUND" ]; then
+  if [ -S /mnt/wslg/PulseServer ]; then
+    AUDIO=pa,server=unix:/mnt/wslg/PulseServer
+    # the container mounts XDG_RUNTIME_DIR; this socket of WSLg needs no login cookie
+    export XDG_RUNTIME_DIR=/mnt/wslg PULSE_SERVER=unix:/mnt/wslg/PulseServer
+  else
+    echo "NOKIAEMU: no WSLg sound server found, starting without sound"
+  fi
+fi
+echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO, sim ${SIM:-none})"
 exec scripts/run-modern.sh --name nokiaemu \
   --nvmem "$DRIVES/nvmemory.img" --nvmem2 "$DRIVES/nvmemory2.img" \
   --serial-log "$HOME_DIR/serial.log" --dtb "$ROMDIR/syborg-device.dtb" "$ROMDIR/hybrid.img" \

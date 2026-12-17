@@ -13,12 +13,16 @@ public record KeyDef(String name, String label, String qcode, boolean ellipse,
 
     /** Edges count as inside. */
     public boolean contains(double px, double py) {
+        if (!drawn()) return false;
         if (px < x || py < y || px > x + w || py > y + h) return false;
         if (!ellipse) return true;
         double dx = (px - (x + w / 2)) / (w / 2);
         double dy = (py - (y + h / 2)) / (h / 2);
         return dx * dx + dy * dy <= 1.0;
     }
+
+    /** False for a key that is not on the picture (keyboard only). */
+    public boolean drawn() { return w > 0 && h > 0; }
 
     public boolean visibleIn(String state) {
         return states.isEmpty() || states.contains(state);

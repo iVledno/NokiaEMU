@@ -54,6 +54,19 @@ public final class QmpClient implements AutoCloseable {
                 + down + ",\"key\":{\"type\":\"qcode\",\"data\":" + Json.quote(qcode) + "}}}]}}");
     }
 
+    /** Sets a text property of an engine device (for example the modem's "battery"). */
+    public void qomSet(String path, String property, String value) throws IOException {
+        command("{\"execute\":\"qom-set\",\"arguments\":{\"path\":" + Json.quote(path) + ",\"property\":"
+                + Json.quote(property) + ",\"value\":" + Json.quote(value) + "}}");
+    }
+
+    /** Reads a property of an engine device as text. */
+    public String qomGet(String path, String property) throws IOException {
+        Object r = command("{\"execute\":\"qom-get\",\"arguments\":{\"path\":" + Json.quote(path) + ",\"property\":"
+                + Json.quote(property) + "}}").get("return");
+        return r == null ? "" : String.valueOf(r);
+    }
+
     /** True while the machine is running (not paused, not shut down). */
     public boolean isRunning() throws IOException {
         Object r = command("{\"execute\":\"query-status\"}").get("return");

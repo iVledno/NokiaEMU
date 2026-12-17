@@ -79,7 +79,7 @@ final class PhoneProfileTest {
         check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(fixture("{not json"))).contains("phone.json"), "bad JSON names the file");
     }
 
-    /** The shipped N95 8GB profile: loads, artwork exists, keys sit on the art and do not overlap. */
+    /** The shipped N95 8GB profile: loads, its pictures exist, every drawn key sits on the picture. */
     static void testShippedN95Profile() {
         Path dir = Path.of("phones", "n95-8gb");
         if (!Files.exists(dir.resolve("phone.json"))) throw new AssertionError("run the tests from the repository root (phones/n95-8gb/phone.json not found)");
@@ -88,24 +88,39 @@ final class PhoneProfileTest {
         eq(240, p.screen.width);
         eq(320, p.screen.height);
         for (PhoneProfile.State s : p.states) check(Files.exists(s.image()), "artwork exists: " + s.image());
+        for (String must : new String[] {"lsk", "rsk", "ok", "up", "down", "left", "right", "menu", "call", "end", "clear", "1", "0", "star", "hash"}) {
+            check(p.key(must) != null && p.key(must).drawn(), "key " + must + " is drawn");
+        }
+    }
+
+    /** The key map shared by the drawn skin and the photo skin (whose pictures are built locally). */
+    static void testKeyMapOfBothSkins() {
+        for (String skin : new String[] {"n95-8gb", "n95-8gb-photo"}) checkKeyMap(PhoneProfile.load(Path.of("phones", skin)));
+    }
+
+    static void checkKeyMap(PhoneProfile p) {
+        eq("n95-8gb", p.id);
         Rectangle2D art = new Rectangle2D.Double(0, 0, p.artWidth, p.artHeight);
         for (KeyDef k : p.keys) {
-            check(art.contains(k.x(), k.y(), k.w(), k.h()), "key " + k.name() + " lies on the artwork");
+            if (!k.drawn()) {
+                check(!k.pcKeys().isEmpty(), "keyboard-only key " + k.name() + " has a PC key");
+                continue;
+            }
+            check(art.contains(k.x(), k.y(), k.w(), k.h()), "key " + k.name() + " lies on the picture");
             check(!new Rectangle2D.Double(k.x(), k.y(), k.w(), k.h()).intersects(p.screen), "key " + k.name() + " does not cover the screen");
         }
-        for (PhoneProfile.State s : p.states) {
-            for (int a = 0; a < p.keys.size(); a++) {
-                for (int b = a + 1; b < p.keys.size(); b++) {
-                    KeyDef ka = p.keys.get(a), kb = p.keys.get(b);
-                    if (!ka.visibleIn(s.name()) || !kb.visibleIn(s.name())) continue;
-                    if (ka.ellipse() || kb.ellipse()) continue;      // the navigation ring legitimately nests
-                    boolean hit = new Rectangle2D.Double(ka.x(), ka.y(), ka.w(), ka.h()).intersects(kb.x(), kb.y(), kb.w(), kb.h());
-                    check(!hit, "keys " + ka.name() + " and " + kb.name() + " overlap in state " + s.name());
-                }
-            }
-        }
-        for (String must : new String[] {"lsk", "rsk", "ok", "up", "down", "left", "right", "menu", "call", "end", "clear", "1", "0", "star", "hash"}) {
-            check(p.key(must) != null, "key " + must + " is defined");
-        }
+        eq("menu", p.keyAt("closed", 80, 475).name());          // the black key wins over the softkey under it
+        eq("lsk", p.keyAt("closed", 40, 450).name());
+        eq("ok", p.keyAt("closed", 150, 476).name());
+        eq(null, p.keyAt("closed", 80, 600));                    // keypad hidden when closed
+        eq("5", p.keyAt("keypad", 150, 605).name());
+        eq(null, p.keyAt("keypad", 0, 0));                        // keyboard-only keys are never under the mouse
+        eq("camera", p.keyForPc(java.awt.event.KeyEvent.VK_C).name());
+    }
+
+    static void testKeyWithoutPositionOrPcKeyIsRejected() throws Exception {
+        String bad = GOOD.replace("{\"name\":\"ok\",\"qcode\":\"f6\",\"shape\":\"ellipse\",\"x\":40,\"y\":130,\"w\":20,\"h\":20}", "{\"name\":\"ok\",\"qcode\":\"f6\"}");
+        check(!bad.equals(GOOD), "fixture edited");
+        check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(fixture(bad))).contains("ok"), "the key is named");
     }
 }
