@@ -1,0 +1,8 @@
+roms/
+build/
+*.C0R
+*.fpsx
+*.v[0-9][0-9]
+docs/spike/*.png
+out/
+screenshots/
