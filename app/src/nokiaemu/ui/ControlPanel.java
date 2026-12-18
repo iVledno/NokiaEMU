@@ -390,7 +390,8 @@ final class ControlPanel extends JDialog {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "voice in calls · microphone · video recording · Bluetooth · WLAN ·<br>"
+                + "voice in calls · microphone · video recording · WLAN ·<br>"
+                + "sending files over Bluetooth (it switches on and pairs with a virtual \"My PC\") ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"

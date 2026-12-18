@@ -75,7 +75,8 @@ if [ ! -f "models/$DEVICE/firmware/$VARIANT/firmware.toml" ]; then
 fi
 # The phone image holds two libraries of ours that are linked against the firmware's own files: the camera and GPS
 # receiver (src/adaptation/n95camera, engine patches 0006 and 0007) and the 3D graphics the Maps application needs
-# (src/sygl, OpenGL ES drawn in software; patch 0008 lets it build without Nokia's SDK). On a new machine the first
+# (src/sygl, OpenGL ES drawn in software; patch 0008 lets it build without Nokia's SDK). The Bluetooth chip driver
+# (src/standins/bc02, patch 0009) is built with the kernel by the image build itself. On a new machine the first
 # image build lays the firmware's files out and stops at the missing camera library.
 build_image() {
     local dir; dir="$(python3 tools/device.py paths "$DEVICE@$VARIANT" | awk '$1=="rom_dir"{print $2}')"

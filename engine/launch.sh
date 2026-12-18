@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nokiaemu engine launcher. Runs inside WSL (the Windows app copies it there and starts it).
-#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR] [--gps LAT,LON]
+#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR] [--gps LAT,LON] [--bt-name NAME]
 # Starts qembian's QEMU headless with the phone's screen on VNC display VNC_DISPLAY (TCP 5900+N)
 # and QMP on TCP QMP_PORT, both on loopback. The phone's drives are kept between runs in
 # <engine>/build/nokiaemu/<DEVICE_ID>/drives/; --reset deletes them first (factory reset).
@@ -13,10 +13,13 @@
 # beside this script turns it into the viewfinder picture and the photos); with none, a drawn landscape.
 # --gps LAT,LON is where the phone's GPS receiver says it is (decimal degrees); without it the receiver
 # sees no satellites and the phone keeps searching.
+# Bluetooth: the phone's radio is a scripted one (the engine's hostbridged, started here and stopped with the
+# engine). One device is in range, a computer called NAME (default "My PC"): a search finds it and it pairs with
+# any passcode, but it runs no services, so nothing can be sent to it.
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
-RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""; BTNAME="My PC"
 while [ $# -gt 0 ]; do
   case "$1" in
     --reset) RESET=1 ;;
@@ -27,6 +30,7 @@ while [ $# -gt 0 ]; do
     --clock-now) CLOCK=1 ;;
     --files) FILES="${2:-}"; shift ;;
     --gps) GPS="${2:-}"; shift ;;
+    --bt-name) BTNAME="${2:-}"; shift ;;
   esac
   shift
 done
@@ -49,6 +53,7 @@ for pid in $(pgrep -f 'qemu-system-arm.*-name nokiaemu' 2>/dev/null); do
   echo "NOKIAEMU: stopping a left-over engine (pid $pid)"
   kill "$pid" 2>/dev/null
 done
+pkill -f "hostbridged.py --socket $HOME_DIR/bt.sock" 2>/dev/null
 sleep 0.3
 
 SAVED="$HOME_DIR/saved"
@@ -185,11 +190,26 @@ if [ -n "$SOUND" ]; then
     echo "NOKIAEMU: no WSLg sound server found, starting without sound"
   fi
 fi
+# The Bluetooth radio's other end. It goes when this engine goes (exec below keeps our process id).
+BT=()
+if [ -f tools/hostbridge/hostbridged.py ]; then
+  rm -f "$HOME_DIR/bt.sock" "$HOME_DIR/bluetooth.log"
+  BTNAME="$(printf %s "$BTNAME" | tr -d '=;\n' | cut -c1-40)"; [ -n "$BTNAME" ] || BTNAME="My PC"
+  (
+    HOSTBRIDGE_BT_DEVICES="00:1a:7d:da:71:13=$BTNAME=104" python3 tools/hostbridge/hostbridged.py \
+      --socket "$HOME_DIR/bt.sock" --mode fake --log "$HOME_DIR/bluetooth.log" < /dev/null > /dev/null 2>&1 &
+    d=$!
+    while kill -0 $$ 2>/dev/null && kill -0 $d 2>/dev/null; do sleep 2; done
+    kill $d 2>/dev/null
+  ) &
+  BT=(-global "syborg-hostbridge.socket=$HOME_DIR/bt.sock")
+  echo "NOKIAEMU: Bluetooth sees a computer called $BTNAME"
+fi
 echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO, sim ${SIM:-none})"
 exec scripts/run-modern.sh --name nokiaemu \
   --nvmem "$DRIVES/nvmemory.img" --nvmem2 "$DRIVES/nvmemory2.img" \
   --serial-log "$HOME_DIR/serial.log" --dtb "$ROMDIR/syborg-device.dtb" "$ROMDIR/hybrid.img" \
   -vnc "127.0.0.1:$VNC" -qmp "tcp:127.0.0.1:$QMP,server=on,wait=off" \
   -audiodev "$AUDIO,id=snd0" -machine audiodev=snd0 \
-  -global syborg-gl.backend=off \
+  -global syborg-gl.backend=off "${BT[@]}" \
   -global "syborg-rtc.offset-file=$DRIVES/rtc-offset" < /dev/null
