@@ -352,6 +352,8 @@ final class ControlPanel extends JDialog {
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
                 + "voice in calls · camera · microphone · Bluetooth · WLAN · GPS · USB ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
+                + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"
+                + "Connection – Access points, name: internet) and pick it when the browser asks.<br>"
                 + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");
         p.add(l, wide(1));
         return p;

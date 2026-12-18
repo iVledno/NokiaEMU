@@ -1,0 +1,140 @@
+Packet data (internet) on the N95
+
+The phone's own network link (bcatoisc, S60 3rd FP1) sends and receives IP packets with ISC requests the
+phone-side modem link did not know: 18 = data send, 6 = data receive, 34 and 36 = cancel of the parked
+data-receive and flow-control requests (without them the network thread hangs at the first disconnect).
+The fake modem now accepts this phone's pipe end point (device 00, object = the ISC channel) as the
+data channel and sends it no pipe messages. Result: with an access point (bearer packet data, any name)
+the browser loads pages through the host's network. The phone image must be rebuilt (device.py build).
+
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+index 52957f6..85c4d2c 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -824,9 +824,17 @@ static bool pipe_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uin
+         /* the pipe controller connects each PEP: PEP_CONNECT_REQ to pep1 (a guest object, dev 6C: DATAPORT's channel,
+            object = channel number) {handle, state_after, other pep type, fill, nsb 0} [I layout] */
+         uint8_t obj = len > 13 ? m[13] : 0;
+-        uint32_t pk = len > 13 && m[12] == 0x6c && obj < MODEM_CHANNELS ? s->chan_key[CH_PORT(ch)][obj] : 0;
++        /* S60 3rd FP1 (N95): pep1 is {dev 00, obj = the ISC channel bcatoisc opened}; that channel is no PEP (it
++           answers nothing), its DataSend/DataReceive carry the packets: remembered, no PEP_CONNECT [V run] */
++        bool direct = len > 13 && m[12] == 0x00;
++        uint32_t pk = len > 13 && (m[12] == 0x6c || direct) && obj && obj < MODEM_CHANNELS
++                      ? s->chan_key[CH_PORT(ch)][obj] : 0;
+         s->pipe_pep_ch[s->pipe_next] = pk ? obj : 0;
+-        if (pk) {
++        s->pipe_direct[s->pipe_next >> 3] &= ~(1u << (s->pipe_next & 7));
++        if (pk && direct) {
++            s->pipe_direct[s->pipe_next >> 3] |= 1u << (s->pipe_next & 7);
++        }
++        if (pk && !direct) {
+             const uint8_t c[6] = { s->pipe_next, len > 10 ? m[10] : 0, len > 18 ? m[18] : 0x04, 0x00, 0x00, 0x00 };
+             modem_reply(s, pk, 0xd9, 0x00, 0x40, c, 6);
+             modem_log(s, pk, "ch %u GPDS: PEP_CONNECT pipe %u", obj, s->pipe_next);
+@@ -843,8 +851,10 @@ static bool pipe_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uin
+         if (pk && (id == 0x06 || id == 0x0a || id == 0x02)) {   /* PEP_ENABLE 46 / PEP_DISABLE 4A / PEP_DISCONNECT 42 */
+             const uint8_t e[2] = { h, 0x00 };
+             uint8_t pid = id == 0x06 ? 0x46 : id == 0x0a ? 0x4a : 0x42;
+-            modem_reply(s, pk, 0xd9, 0x00, pid, e, 2);
+-            modem_log(s, pk, "ch %u GPDS: PEP %02x pipe %u", obj, pid, h);
++            if (!(s->pipe_direct[h >> 3] & (1u << (h & 7)))) {
++                modem_reply(s, pk, 0xd9, 0x00, pid, e, 2);
++                modem_log(s, pk, "ch %u GPDS: PEP %02x pipe %u", obj, pid, h);
++            }
+             if (id == 0x02) {
+                 s->pipe_pep_ch[h] = 0;
+             }
+@@ -3268,6 +3278,7 @@ void sybmodem_reset(SyborgModemState *s)
+     }
+     memset(s->chan_key, 0, sizeof(s->chan_key));
+     memset(s->pipe_pep_ch, 0, sizeof(s->pipe_pep_ch));
++    memset(s->pipe_direct, 0, sizeof(s->pipe_direct));
+     s->sms_key = 0;
+     s->sms_held = 0;
+     modem_timer_del(s, s->sms_timer);
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.h b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+index 70f025a..5d479d4 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.h
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+@@ -189,6 +189,7 @@ typedef struct SyborgModemState {
+     uint8_t gpds_apn_len;
+     uint32_t chan_key[MODEM_PORTS][MODEM_CHANNELS];   /* the open channel's key per (port, channel number), 0 = none */
+     uint8_t pipe_pep_ch[256];       /* pipe handle -> the channel of its pep1 (DATAPORT), 0 = none */
++    uint8_t pipe_direct[32];            /* bit per pipe: pep1 is a plain data channel, gets no PEP messages */
+     uint32_t sms_key;               /* the channel that activated SMS reception (02 41), 0 = none yet */
+     uint8_t sms_hold[MODEM_SMS_HELD][200];   /* incoming SMS kept until reception is on (not migrated) */
+     uint8_t sms_hold_len[MODEM_SMS_HELD];
+diff --git a/src/standins/_shared/iscpeer.inl b/src/standins/_shared/iscpeer.inl
+index 71f6119..baa0dad 100644
+--- a/src/standins/_shared/iscpeer.inl
++++ b/src/standins/_shared/iscpeer.inl
+@@ -163,6 +163,7 @@ private:
+ 	TInt iSlot;				// handle: index in iF->iChannels (-1: none)
+ 	TBool iNeededRaw;		// ISA: the receive "needed length" is a raw TUint16*, ISC: a TPtr8*
+ 	TRequestStatus* iDataRxStatus;		// ISA DataReceive: parked
++	TBool iDataNeededDes;				// the needed-length argument is a TPtr8* (ISC), not a TUint16* (ISA)
+ 	TAny* iDataRxBuf;					// its TDes8* in the client
+ 	TAny* iDataRxNeeded;				// its TUint16* (needed length) in the client
+ 	struct SData { TInt iLen; TUint8 iData[KMaxData]; };
+@@ -473,6 +474,26 @@ TInt DIscPeerChannel::Control(TInt aFn, TAny* a1)
+ 		HandleSend(m.Ptr(), m.Length());
+ 		return KErrNone;
+ 		}
++	case 18:	// data send {const TDesC8* packet}: packet data of an active context (bcatoisc, S60 3rd FP1) [V run]
++		ReadArgs(a1, w, 1);
++		SendData((TAny*)w[0]);
++		return KErrNone;
++	case 6:		// data receive {status*, TDes8* buf, TPtr8* needed}: park until a packet comes [V run]
++		ReadArgs(a1, w, 3);
++		if (iDataLog < 2)
++			Kern::Printf("ISCPEER: ch %d data receive args %08x %08x %08x", iChannel, w[0], w[1], w[2]);
++		if (iDataRxStatus)
++			{
++			TRequestStatus* s = (TRequestStatus*)w[0];
++			Kern::RequestComplete(iClient, s, KErrInUse);
++			return KErrNone;
++			}
++		iDataRxStatus = (TRequestStatus*)w[0];
++		iDataRxBuf = (TAny*)w[1];
++		iDataRxNeeded = (TAny*)w[2];
++		iDataNeededDes = ETrue;
++		TryDeliverData();
++		return KErrNone;
+ 	case 21:	// channel info {channel, TDes8* out}: 16-bit big-endian object id
+ 		{
+ 		// Aamm.DLL (0x808803dc) reads the two bytes as a big-endian value and requires <= 255
+@@ -503,6 +524,20 @@ TInt DIscPeerChannel::Control(TInt aFn, TAny* a1)
+ 			iRxStatus = NULL;
+ 			}
+ 		return KErrNone;
++	case 34:	// data receive cancel [V run: bcatoisc at disconnect; it waits for the request to complete]
++		if (iDataRxStatus)
++			{
++			Kern::RequestComplete(iClient, iDataRxStatus, KErrCancel);
++			iDataRxStatus = NULL;
++			}
++		return KErrNone;
++	case 36:	// flow control status notify cancel [I: 34/35/36 cancel requests 6/7/8; V run: sent at disconnect]
++		if (iFlowStatus)
++			{
++			Kern::RequestComplete(iClient, iFlowStatus, KErrCancel);
++			iFlowStatus = NULL;
++			}
++		return KErrNone;
+ 	case 35:	// connection status notify cancel
+ 		if (iConnStatus)
+ 			{
+@@ -710,7 +745,12 @@ void DIscPeerChannel::TryDeliverData()
+ 		if (a == EIscRxTooSmall)
+ 			{
+ 			TUint16 need = (TUint16)q.iLen;
+-			if (iDataRxNeeded)
++			if (iDataRxNeeded && iDataNeededDes)
++				{
++				TPtrC8 n((const TUint8*)&need, 2);
++				Kern::ThreadDesWrite(iClient, iDataRxNeeded, n, 0);		// ISC: a TPtr8* over 2 bytes
++				}
++			else if (iDataRxNeeded)
+ 				Kern::ThreadRawWrite(iClient, iDataRxNeeded, &need, 2);
+ 			if (!iDataRxGuard.iWarned)
+ 				{

@@ -20,6 +20,7 @@ No firmware is included. You need your own firmware files for the phone.
 | SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
 | Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. Calls are silent (no voice) |
+| Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
 | Clock | can be set to the PC's date and time |
@@ -31,9 +32,26 @@ No firmware is included. You need your own firmware files for the phone.
 - **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
 - **Camera.** Opening the Camera app shows a blank screen for a few seconds; press End to leave.
 - Bluetooth, WLAN, GPS, USB, TV-out, the accelerometer.
-- Taking the SIM out while the phone is on (it needs a restart).
+- Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
+  the battery, so it cannot be changed while on either).
+- Most web sites: the phone's 2008 browser cannot open today's HTTPS-only sites. Plain `http://`
+  pages work.
+- Operator "internet settings" messages are not accepted; make the access point by hand (below).
 - Sound is passed to Windows through WSLg (measured: a ringing phone produces sound on WSLg's
   Windows output). If nothing is heard, check the Windows volume mixer. It can be switched off in Controls.
+
+## Internet on the phone
+
+The phone uses "mobile data" that the engine passes to the PC's network. It needs the SIM in and,
+once, an access point on the phone:
+
+1. Menu → Tools → Settings → Connection → Access points. Answer **Yes** to "Define now?"
+   (or Options → New access point).
+2. Leave *Data bearer* on **Packet data**, open *Access point name*, type `internet`, press OK,
+   then Back.
+3. Open Web, type an address, and choose that access point when asked.
+
+The access point is kept with the phone's state.
 
 ## Requirements
 

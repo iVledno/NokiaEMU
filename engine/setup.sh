@@ -46,7 +46,10 @@ git cat-file -e "$COMMIT" 2>/dev/null || git fetch origin "$COMMIT" || die "qemb
 
 for p in "$HERE"/patches/*.patch; do
     if git apply --reverse --check "$p" 2>/dev/null; then say "$(basename "$p"): already applied"
-    else git apply "$p" || die "could not apply $(basename "$p")"; say "$(basename "$p"): applied"; fi
+    else
+        git apply "$p" || die "could not apply $(basename "$p")"; say "$(basename "$p"): applied"
+        rm -f "$STAMPS/device-build" "$STAMPS/qemu"      # a new engine change: build the phone image and QEMU again
+    fi
 done
 
 STORE="roms/RM-320/35.0.001"
