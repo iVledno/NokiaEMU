@@ -1,4 +1,4 @@
-// Writes phone.json for the photo skin and for the drawn skin (same layout). Key regions were read off art/keypad.png (2 px per art
+// Writes phone.json for the drawn skin and for the photo skin (the same layout, enlarged: see the end). Key regions were read off art/keypad.png (2 px per art
 // unit), so the numbers below are picture pixels and are halved on the way out.
 //   node phones/n95-8gb-photo/make-profile.js
 const keys = [];
@@ -53,10 +53,22 @@ const profile = {
   keys,
 };
 const one = o => JSON.stringify(o).replace(/([:,])/g, '$1 ').replace(/\{/g, '{ ').replace(/\}/g, ' }');
-const out = '{\n' + Object.entries(profile).map(([key, v]) =>
-  Array.isArray(v) ? ` "${key}": [\n` + v.map(e => '  ' + one(e)).join(',\n') + '\n ]' : ` "${key}": ${one(v)}`).join(',\n') + '\n}\n';
-// the drawn skin (phones/n95-8gb) uses the same layout, so it gets the same file
-for (const [dir, skin] of [[__dirname, 'Photo'], [require('path').join(__dirname, '..', 'n95-8gb'), 'Drawing']]) {
-  require('fs').writeFileSync(require('path').join(dir, 'phone.json'), out.replace('"SKIN"', JSON.stringify(skin)));
-}
+const write = (dir, p) => require('fs').writeFileSync(require('path').join(dir, 'phone.json'), '{\n' + Object.entries(p).map(([key, v]) =>
+  Array.isArray(v) ? ` "${key}": [\n` + v.map(e => '  ' + one(e)).join(',\n') + '\n ]' : ` "${key}": ${one(v)}`).join(',\n') + '\n}\n');
+
+// The drawn skin (phones/n95-8gb) uses the layout above as it is.
+write(require('path').join(__dirname, '..', 'n95-8gb'), { ...profile, skin: 'Drawing' });
+
+// The photo skin is the same layout enlarged about the screen, so that the live screen sits inside
+// the photo's screen opening with a black border around it (the same numbers as MakeSkin.java).
+const R = 430 / 240, PX = 426 / 250, GROW = R / PX, NX = 41, NY = 79;
+const OX = 32 + (507 + 213 - 120 * PX - 504) / R, OY = 66 + (132.5 + 568.75 / 2 - 160 * PX - 129) / R;
+const r2 = v => Math.round(v * 100) / 100;
+const view = h => ({ x: 0, y: 0, w: 325, h });
+write(__dirname, {
+  ...profile, skin: 'Photo', art: { width: 325, height: 754 }, screen: { x: NX, y: NY, w: 240, h: 320 },
+  states: profile.states.map(s => ({ ...s, view: view(s.name === 'keypad' ? 754 : 579) })),
+  keys: keys.map(key => key.x === undefined ? key
+    : { ...key, x: r2(NX + (key.x - OX) * GROW), y: r2(NY + (key.y - OY) * GROW), w: r2(key.w * GROW), h: r2(key.h * GROW) }),
+});
 console.log('wrote phone.json (' + keys.length + ' keys) for both skins');

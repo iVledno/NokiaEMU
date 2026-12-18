@@ -51,13 +51,21 @@ final class Lettering {
 
     static void apply(BufferedImage img, boolean keypad) {
         model(img);
-        logo(img, new Rectangle(455, 1600, 310, 90));
+        logo(img, moved(455, 1600, 765, 1690));
         if (keypad) for (Item it : KEYPAD) redraw(img, it, 150, WHITE);
+    }
+
+    /** The boxes were measured before the art was enlarged about the screen (MakeSkin.regrow): this moves one along. */
+    private static Rectangle moved(int x0, int y0, int x1, int y1) {
+        AffineTransform t = AffineTransform.getScaleInstance(MakeSkin.OUT, MakeSkin.OUT);
+        t.concatenate(MakeSkin.regrow());
+        t.scale(1.0 / MakeSkin.OUT, 1.0 / MakeSkin.OUT);
+        return t.createTransformedShape(new Rectangle(x0, y0, x1 - x0, y1 - y0)).getBounds();
     }
 
     /** "N95 8GB" above the screen: thin silver letters. */
     private static void model(BufferedImage img) {
-        Rectangle box = new Rectangle(108, 92, 200, 70);
+        Rectangle box = moved(108, 92, 308, 162);
         Rectangle2D old = erase(img, box, 105);
         if (old == null) return;
         Graphics2D g = graphics(img);
@@ -69,7 +77,7 @@ final class Lettering {
     }
 
     private static void redraw(BufferedImage img, Item it, int threshold, Color c) {
-        Rectangle2D old = erase(img, new Rectangle(it.x0, it.y0, it.x1 - it.x0, it.y1 - it.y0), threshold);
+        Rectangle2D old = erase(img, moved(it.x0, it.y0, it.x1, it.y1), threshold);
         if (old == null) { System.out.println("lettering: nothing found for " + it.kind + " " + it.text); return; }
         Graphics2D g = graphics(img);
         g.setColor(c);

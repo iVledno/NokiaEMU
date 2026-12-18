@@ -109,11 +109,13 @@ final class PhoneProfileTest {
             check(art.contains(k.x(), k.y(), k.w(), k.h()), "key " + k.name() + " lies on the picture");
             check(!new Rectangle2D.Double(k.x(), k.y(), k.w(), k.h()).intersects(p.screen), "key " + k.name() + " does not cover the screen");
         }
-        eq("menu", p.keyAt("closed", 80, 475).name());          // the black key wins over the softkey under it
-        eq("lsk", p.keyAt("closed", 40, 450).name());
-        eq("ok", p.keyAt("closed", 150, 476).name());
-        eq(null, p.keyAt("closed", 80, 600));                    // keypad hidden when closed
-        eq("5", p.keyAt("keypad", 150, 605).name());
+        // the two skins place the keys differently, so the points are taken from the keys themselves
+        KeyDef menu = p.key("menu"), lsk = p.key("lsk"), ok = p.key("ok"), five = p.key("5");
+        eq("menu", p.keyAt("closed", menu.x() + menu.w() / 2, menu.y() + menu.h() / 2).name());   // the black key wins over the softkey under it
+        eq("lsk", p.keyAt("closed", lsk.x() + lsk.w() * 0.15, lsk.y() + lsk.h() * 0.3).name());
+        eq("ok", p.keyAt("closed", ok.x() + ok.w() / 2, ok.y() + ok.h() / 2).name());
+        eq(null, p.keyAt("closed", five.x() + five.w() / 2, five.y() + five.h() / 2));              // keypad hidden when closed
+        eq("5", p.keyAt("keypad", five.x() + five.w() / 2, five.y() + five.h() / 2).name());
         eq(null, p.keyAt("keypad", 0, 0));                        // keyboard-only keys are never under the mouse
         eq("camera", p.keyForPc(java.awt.event.KeyEvent.VK_C).name());
     }
