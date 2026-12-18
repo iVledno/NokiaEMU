@@ -27,7 +27,7 @@ No firmware is included. You need your own firmware files for the phone.
 | Sound | ringtones and other phone sounds play on the PC |
 | GPS | the phone's own GPS receiver has a fix at a place you choose (Controls – GPS position, applies when the phone restarts): coordinates, altitude and satellite signal bars in Tools – Connectivity – GPS data, and for any app that asks the phone where it is. The position stands still |
 | Maps and 3D | the Maps application opens (globe, map view, jump to the GPS position); the phone's 3D graphics (OpenGL ES) are drawn in software. Nokia's map servers are long gone, so answer "No" to going online: only the built-in globe is there |
-| Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. It runs no services, so nothing can be sent to it or received from it yet; use the files folder for that |
+| Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. Files the phone sends to it (for example Gallery – Options – Send – Via Bluetooth) appear in `phone-files/bluetooth` straight away, while the phone runs. "My PC" sends nothing to the phone |
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
@@ -36,8 +36,8 @@ No firmware is included. You need your own firmware files for the phone.
 
 - **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
 - **Video recording** and the front camera; the camera's picture is a still, not live video from a webcam.
-- **Sending and receiving over Bluetooth** (files, headsets, the PC's own Bluetooth radio): only switching on,
-  searching and pairing with the virtual "My PC" work.
+- **Receiving over Bluetooth**, headsets and the PC's own Bluetooth radio: the phone can only search for, pair
+  with and send files to the virtual "My PC".
 - WLAN, TV-out, the accelerometer. USB itself is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
   the battery, so it cannot be changed while on either).

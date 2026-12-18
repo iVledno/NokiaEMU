@@ -772,6 +772,7 @@ public final class PhoneFrame extends JFrame {
             Files.createDirectories(in);
             Files.createDirectories(filesDir.resolve("from-phone"));
             Files.createDirectories(filesDir.resolve("camera"));
+            Files.createDirectories(filesDir.resolve("bluetooth"));
             Desktop.getDesktop().open(filesDir.toFile());
         } catch (IOException | UnsupportedOperationException e) {
             // the folder's place is in the message below either way
@@ -780,7 +781,8 @@ public final class PhoneFrame extends JFrame {
                 + "\n\nAt the next start of the phone (Restart phone) they are copied to its mass memory (E:):\n"
                 + "pictures to Images, music to Sounds, videos to Videos, the rest to Others.\n"
                 + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\".\n\n"
-                + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs.",
+                + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs.\n"
+                + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.",
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

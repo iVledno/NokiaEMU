@@ -15,7 +15,8 @@
 # sees no satellites and the phone keeps searching.
 # Bluetooth: the phone's radio is a scripted one (the engine's hostbridged, started here and stopped with the
 # engine). One device is in range, a computer called NAME (default "My PC"): a search finds it and it pairs with
-# any passcode, but it runs no services, so nothing can be sent to it.
+# any passcode. It takes files: what the phone sends it ("Send - Via Bluetooth") is written to DIR/bluetooth at
+# once (without --files: to <...>/bluetooth-received). It sends nothing itself and offers no other service.
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
@@ -195,15 +196,17 @@ BT=()
 if [ -f tools/hostbridge/hostbridged.py ]; then
   rm -f "$HOME_DIR/bt.sock" "$HOME_DIR/bluetooth.log"
   BTNAME="$(printf %s "$BTNAME" | tr -d '=;\n' | cut -c1-40)"; [ -n "$BTNAME" ] || BTNAME="My PC"
+  BTINBOX="$HOME_DIR/bluetooth-received"
+  [ -n "$FILES" ] && mkdir -p "$FILES/bluetooth" 2> /dev/null && BTINBOX="$FILES/bluetooth"
   (
-    HOSTBRIDGE_BT_DEVICES="00:1a:7d:da:71:13=$BTNAME=104" python3 tools/hostbridge/hostbridged.py \
+    HOSTBRIDGE_BT_INBOX="$BTINBOX" HOSTBRIDGE_BT_DEVICES="00:1a:7d:da:71:13=$BTNAME=104" python3 tools/hostbridge/hostbridged.py \
       --socket "$HOME_DIR/bt.sock" --mode fake --log "$HOME_DIR/bluetooth.log" < /dev/null > /dev/null 2>&1 &
     d=$!
     while kill -0 $$ 2>/dev/null && kill -0 $d 2>/dev/null; do sleep 2; done
     kill $d 2>/dev/null
   ) &
   BT=(-global "syborg-hostbridge.socket=$HOME_DIR/bt.sock")
-  echo "NOKIAEMU: Bluetooth sees a computer called $BTNAME"
+  echo "NOKIAEMU: Bluetooth sees a computer called $BTNAME; files sent to it go to $BTINBOX"
 fi
 echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO, sim ${SIM:-none})"
 exec scripts/run-modern.sh --name nokiaemu \

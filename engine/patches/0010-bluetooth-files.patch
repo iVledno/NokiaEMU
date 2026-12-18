@@ -1,0 +1,802 @@
+diff --git a/tests/hostbridge_btpeer_test.py b/tests/hostbridge_btpeer_test.py
+new file mode 100755
+index 0000000..2531049
+--- /dev/null
++++ b/tests/hostbridge_btpeer_test.py
+@@ -0,0 +1,175 @@
++#!/usr/bin/env python3
++"""The fake Bluetooth device above the controller (tools/hostbridge/services/_btpeer.py): service discovery finds
++Object Push, and a file put over RFCOMM + OBEX lands in $HOSTBRIDGE_BT_INBOX."""
++import os
++import struct
++import sys
++import tempfile
++import unittest
++
++sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'hostbridge', 'services'))
++import _btfake  # noqa: E402
++import _btpeer as bp  # noqa: E402
++
++
++def frame(dlci, control, data=b'', credits=None):
++    """an RFCOMM frame of the initiator (C/R 1)"""
++    head = bytes([(dlci << 2) | 3, control])
++    length = bytes([(len(data) << 1) | 1]) if len(data) < 128 else struct.pack('<H', len(data) << 1)
++    check = bp.fcs(head) if control & ~bp.PF == bp.UIH else bp.fcs(head + length)
++    return head + length + (bytes([credits]) if credits is not None else b'') + data + bytes([check])
++
++
++class Phone:
++    def __init__(self):
++        self.out = []
++        self.peer = bp.Peer(lambda cid, d: self.out.append((cid, d)))
++
++    def take(self):
++        out, self.out = self.out, []
++        return out
++
++    def connect(self, psm, scid):
++        self.peer.l2cap(1, struct.pack('<BBHHH', 2, 1, 4, psm, scid))
++        rsp = self.take()
++        dcid, _, result, _ = struct.unpack_from('<HHHH', rsp[0][1], 4)
++        if result == 0:
++            self.peer.l2cap(1, struct.pack('<BBHHH', 4, 2, 4, dcid, 0))
++            self.take()
++        return dcid, result
++
++
++class Sdp(unittest.TestCase):
++    def test_object_push_found(self):
++        ph = Phone()
++        dcid, result = ph.connect(1, 0x50)
++        self.assertEqual(result, 0)
++        req = bp.de_seq(bp.de_uuid16(0x1105)) + struct.pack('>H', 0xffff) + bp.de_seq(bp.de_uint32(0x0000ffff)) + b'\0'
++        ph.peer.l2cap(dcid, struct.pack('>BHH', 6, 7, len(req)) + req)
++        cid, rsp = ph.take()[0]
++        self.assertEqual(cid, 0x50)
++        self.assertEqual(rsp[0], 7)
++        self.assertIn(bp.de_seq(bp.de_uuid16(0x0003), bp.de_uint8(bp.OPP_CHANNEL)), rsp)
++        self.assertEqual(rsp[-1], 0)
++
++    def test_128_bit_uuid_and_continuation(self):
++        ph = Phone()
++        dcid, _ = ph.connect(1, 0x50)
++        uuid = b'\x1c' + struct.pack('>I', 0x1105) + bp.BASE_UUID_TAIL
++        got, cont = b'', b'\0'
++        for _ in range(20):
++            req = bp.de_seq(uuid) + struct.pack('>H', 20) + bp.de_seq(bp.de_uint32(0x0000ffff)) + cont
++            ph.peer.l2cap(dcid, struct.pack('>BHH', 6, 7, len(req)) + req)
++            rsp = ph.take()[0][1]
++            n = struct.unpack_from('>H', rsp, 5)[0]
++            got += rsp[7:7 + n]
++            cont = rsp[7 + n:]
++            if cont == b'\0':
++                break
++        self.assertEqual(got, bp.de_seq(bp.de_seq(*[bp.de_uint16(i) + v for i, v in bp.OPP_RECORD])))
++
++    def test_other_service_not_found(self):
++        ph = Phone()
++        dcid, _ = ph.connect(1, 0x50)
++        req = bp.de_seq(bp.de_uuid16(0x1108)) + struct.pack('>H', 0xffff) + bp.de_seq(bp.de_uint32(0x0000ffff)) + b'\0'
++        ph.peer.l2cap(dcid, struct.pack('>BHH', 6, 7, len(req)) + req)
++        self.assertEqual(ph.take()[0][1][5:], b'\0\x02\x35\0\0')
++        req = bp.de_seq(bp.de_uuid16(0x1105)) + struct.pack('>H', 10) + b'\0'
++        ph.peer.l2cap(dcid, struct.pack('>BHH', 2, 8, len(req)) + req)
++        self.assertEqual(ph.take()[0][1][5:], struct.pack('>HHI', 1, 1, bp.OPP_HANDLE) + b'\0')
++
++    def test_unknown_psm_refused(self):
++        self.assertEqual(Phone().connect(0x0f, 0x50)[1], 2)
++
++
++class Push(unittest.TestCase):
++    def setUp(self):
++        self.dir = tempfile.TemporaryDirectory()
++        os.environ['HOSTBRIDGE_BT_INBOX'] = self.dir.name
++        self.ph = Phone()
++        self.cid, result = self.ph.connect(3, 0x60)
++        self.assertEqual(result, 0)
++        self.dlci = bp.OPP_CHANNEL << 1
++        self.rf(frame(0, bp.SABM | bp.PF))
++        pn = bytes([self.dlci, 0xf0, 0, 0, 0x7f, 0x00, 0, 7])
++        rsp = self.rf(frame(0, bp.UIH, bytes([0x83, 0x11]) + pn))
++        self.assertEqual(rsp[0][3:6], bytes([0x81, 0x11, self.dlci]))
++        self.assertEqual(rsp[0][6], 0xe0)
++        ua = self.rf(frame(self.dlci, bp.SABM | bp.PF))
++        self.assertEqual(ua[0][1], bp.UA | bp.PF)
++        self.rf(frame(0, bp.UIH, bytes([0xe3, 0x05, (self.dlci << 2) | 3, 0x8d])))
++
++    def tearDown(self):
++        os.environ.pop('HOSTBRIDGE_BT_INBOX', None)
++        self.dir.cleanup()
++
++    def rf(self, f):
++        self.ph.peer.l2cap(self.cid, f)
++        return [d for c, d in self.ph.take()]
++
++    def obex(self, pkt):
++        """one OBEX packet in RFCOMM frames of 127 bytes -> the OBEX bytes that came back"""
++        back = b''
++        self.rf(frame(self.dlci, bp.UIH | bp.PF, credits=4))     # the phone lets us answer
++        for at in range(0, len(pkt), 127):
++            for f in self.rf(frame(self.dlci, bp.UIH, pkt[at:at + 127])):
++                if f[0] >> 2 == self.dlci and f[1] == bp.UIH:
++                    back += f[3:-1]
++        return back
++
++    @staticmethod
++    def packet(op, body):
++        return bytes([op]) + struct.pack('>H', 3 + len(body)) + body
++
++    @staticmethod
++    def header(hid, val):
++        return bytes([hid]) + struct.pack('>H', 3 + len(val)) + val
++
++    def push(self, name, content):
++        rsp = self.obex(self.packet(0x80, bytes([0x10, 0]) + struct.pack('>H', 0x2000)))
++        self.assertEqual(rsp[0], 0xa0)
++        first = self.header(0x01, (name + '\0').encode('utf-16-be')) + b'\xc3' + struct.pack('>I', len(content))
++        half = len(content) // 2
++        self.assertEqual(self.obex(self.packet(0x02, first + self.header(0x48, content[:half]))), b'\x90\x00\x03')
++        self.assertEqual(self.obex(self.packet(0x82, self.header(0x49, content[half:]))), b'\xa0\x00\x03')
++
++    def test_file_kept(self):
++        content = bytes(range(256)) * 40
++        self.push('Photo 001.jpg', content)
++        with open(os.path.join(self.dir.name, 'Photo 001.jpg'), 'rb') as f:
++            self.assertEqual(f.read(), content)
++        self.assertEqual(self.obex(self.packet(0x81, b'')), b'\xa0\x00\x03')
++
++    def test_same_name_twice_and_bad_name(self):
++        self.push('a.txt', b'one')
++        self.push('a.txt', b'two')
++        self.push('..\\..\\evil:name?.txt', b'three')
++        self.assertEqual(sorted(os.listdir(self.dir.name)), ['a (2).txt', 'a.txt', 'evil_name_.txt'])
++
++    def test_credits_keep_coming(self):
++        content = os.urandom(127 * 200)
++        self.push('big.bin', content)                # 200 frames against 7 initial credits
++        self.assertEqual(os.path.getsize(os.path.join(self.dir.name, 'big.bin')), len(content))
++
++    def test_cancel_keeps_nothing(self):
++        self.obex(self.packet(0x80, bytes([0x10, 0]) + struct.pack('>H', 0x2000)))
++        self.obex(self.packet(0x02, self.header(0x01, 'x.bin\0'.encode('utf-16-be')) + self.header(0x48, b'abc')))
++        self.assertEqual(self.obex(self.packet(0xff, b'')), b'\xa0\x00\x03')
++        self.assertEqual(os.listdir(self.dir.name), [])
++
++
++class ThroughController(unittest.TestCase):
++    def test_fragmented_acl(self):
++        out = []
++        c = _btfake.FakeController(out.append, lambda s, fn: fn())
++        bd = _btfake.addr_bytes('02:51:4d:00:00:10')
++        c.packet(bytes([1]) + struct.pack('<HB', 0x0405, 13) + bd + b'\x18\xcc\x01\x00\x00\x00\x01')
++        l2 = struct.pack('<HH', 8, 1) + struct.pack('<BBHHH', 2, 1, 4, 1, 0x50)
++        c.packet(bytes([2]) + struct.pack('<HH', 0x2001, 5) + l2[:5])
++        c.packet(bytes([2]) + struct.pack('<HH', 0x1001, len(l2) - 5) + l2[5:])
++        acl = [p for p in out if p[0] == 2]
++        self.assertEqual(struct.unpack_from('<BBHHHHH', acl[0], 9), (3, 1, 8, 0x40, 0x50, 0, 0))
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/tools/hostbridge/services/_btfake.py b/tools/hostbridge/services/_btfake.py
+index ebf3d81..77cd579 100644
+--- a/tools/hostbridge/services/_btfake.py
++++ b/tools/hostbridge/services/_btfake.py
+@@ -8,9 +8,9 @@ runs an inquiry that finds the fake devices (Inquiry Result in the mode the host
+ extended with the name in the EIR) and answers Remote Name Requests. A connection to a fake device succeeds and the
+ device pairs with any passcode (PIN Code Request, Link Key Notification with a key made from its address,
+ Authentication Complete; a stored key is accepted), switches encryption on and off as asked and answers the remote
+-feature/version/clock questions. Its only service is service discovery (L2CAP PSM 1), where every search finds
+-nothing: the phone asks there before it pairs. Every other L2CAP connection request is refused ("PSM not
+-supported"), so nothing can be sent to it [inferred: the event order of a 2.0 controller with legacy pairing; a
++feature/version/clock questions. What the device itself does on the connection is in _btpeer.py: service discovery
++with one record and an OBEX Object Push server that keeps the files the phone sends
++[inferred: the event order of a 2.0 controller with legacy pairing; a
+ device that is not in the list is not there: page timeout].
+ 
+ Unknown commands get Command Complete with status 0x01 (Unknown HCI Command), as a real controller answers them;
+@@ -18,6 +18,8 @@ vendor commands (OGF 0x3F) are answered by the service before they reach here (b
+ """
+ import struct
+ 
++import _btpeer
++
+ EV_INQUIRY_COMPLETE, EV_INQUIRY_RESULT, EV_CONN_COMPLETE = 0x01, 0x02, 0x03
+ EV_REMOTE_NAME, EV_CMD_COMPLETE, EV_CMD_STATUS = 0x07, 0x0E, 0x0F
+ EV_DISCONN_COMPLETE, EV_AUTH_COMPLETE, EV_ENCRYPT_CHANGE, EV_REMOTE_FEATURES, EV_REMOTE_VERSION = 0x05, 0x06, 0x08, 0x0B, 0x0C
+@@ -96,7 +98,9 @@ class FakeController:
+         self.page_scan_type = self.inq_scan_type = 0
+         self.event_mask = b'\xff\xff\xfb\xff\x07\xf8\xbf\x3d'
+         self.links = {}                             # handle -> address of the connected fake device
+-        self.channels = {}                          # handle -> {our L2CAP channel: the phone's}
++        for peer in getattr(self, 'peers', {}).values():
++            peer.closed()
++        self.peers, self.partial = {}, {}           # handle -> the fake device's side (_btpeer); L2CAP fragments
+         self.inquiry_token = 0                      # bumps on every inquiry / cancel: stale timers do nothing
+         self.unknown = []
+ 
+@@ -118,60 +122,29 @@ class FakeController:
+             return
+         self.emit(event(EV_NUM_COMPLETED, struct.pack('<BHH', 1, handle, 1)))
+         data = bytes(pkt[5:5 + dlen])
+-        if (hf >> 12) & 3 != 2 or len(data) < 8:            # a continuation fragment, or too short for a command
+-            return
+-        l2len, cid = struct.unpack_from('<HH', data)
+-        if cid in self.channels.get(handle, {}):
+-            self.sdp(handle, self.channels[handle][cid], data[4:4 + l2len])
+-            return
+-        if cid != 1:
+-            return
+-        code, ident, clen = struct.unpack_from('<BBH', data, 4)
+-        body = data[8:8 + clen]
+-        chans = self.channels.setdefault(handle, {})
+-        if code == 0x02 and len(body) >= 4 and struct.unpack_from('<H', body)[0] == 1:      # service discovery
+-            scid = struct.unpack_from('<H', body, 2)[0]
+-            ours = next(c for c in range(0x40, 0x100) if c not in chans)
+-            chans[ours] = scid
+-            self.l2cap(handle, 1, struct.pack('<BBHHHHH', 0x03, ident, 8, ours, scid, 0, 0))
+-            rsp = struct.pack('<BBHHH', 0x04, 1, 4, scid, 0)                    # our Configure Request: defaults
+-        elif code == 0x04 and len(body) >= 4:               # Configure Request -> accepted as it is
+-            dcid = struct.unpack_from('<H', body)[0]
+-            if dcid not in chans:
+-                return
+-            rsp = struct.pack('<BBHHHH', 0x05, ident, 6, chans[dcid], 0, 0)
+-        elif code == 0x06 and len(body) >= 4:               # Disconnection Request
+-            chans.pop(struct.unpack_from('<H', body)[0], None)
+-            rsp = struct.pack('<BBH', 0x07, ident, 4) + body[:4]
+-        elif code == 0x02 and len(body) >= 4:               # Connection Request -> refused: PSM not supported
+-            psm, scid = struct.unpack_from('<HH', body)
+-            self.log('fake controller: L2CAP connection to PSM %04x refused (the fake device runs no services)' % psm)
+-            rsp = struct.pack('<BBHHHHH', 0x03, ident, 8, 0, scid, 2, 0)
+-        elif code == 0x08:                                  # Echo Request
+-            rsp = struct.pack('<BBH', 0x09, ident, len(body)) + body
+-        elif code == 0x0a and len(body) >= 2:               # Information Request -> not supported
+-            rsp = struct.pack('<BBHHH', 0x0b, ident, 4, struct.unpack_from('<H', body)[0], 1)
+-        else:
++        buf = self.partial.pop(handle, b'') + data if (hf >> 12) & 3 == 1 else data    # 1: a continuation fragment
++        if len(buf) < 4 or len(buf) < 4 + struct.unpack_from('<H', buf)[0]:
++            self.partial[handle] = buf
+             return
+-        self.l2cap(handle, 1, rsp)
++        l2len, cid = struct.unpack_from('<HH', buf)
++        peer = self.peers.get(handle)
++        if peer is None:
++            peer = self.peers[handle] = _btpeer.Peer(lambda c, d: self.l2cap(handle, c, d), self.log)
++        peer.l2cap(cid, buf[4:4 + l2len])
+ 
+     def l2cap(self, handle, cid, data):
+-        self.emit(bytes([2]) + struct.pack('<HHHH', handle | 0x2000, len(data) + 4, len(data), cid) + data)
+-
+-    def sdp(self, handle, their_cid, pdu):
+-        """service discovery with an empty database: every search finds nothing"""
+-        if len(pdu) < 5:
+-            return
+-        pid, tid = struct.unpack_from('>BH', pdu)
+-        if pid == 0x02:                                     # ServiceSearch: total 0, current 0, no continuation
+-            par = b'\0\0\0\0\0'
+-        elif pid == 0x04:                                   # ServiceAttribute: an empty attribute list
+-            par = b'\0\x02\x35\0\0'
+-        elif pid == 0x06:                                   # ServiceSearchAttribute: an empty list of lists
+-            par = b'\0\x02\x35\0\0'
+-        else:
+-            pid, par = 0x00, b'\0\x03'                      # ErrorResponse: invalid request syntax
+-        self.l2cap(handle, their_cid, struct.pack('>BHH', pid + 1, tid, len(par)) + par)
++        """one L2CAP frame to the phone, in ACL packets of at most 1000 bytes"""
++        frame = struct.pack('<HH', len(data), cid) + data
++        for at in range(0, len(frame), 1000):
++            part = frame[at:at + 1000]
++            self.emit(bytes([2]) + struct.pack('<HH', handle | (0x1000 if at else 0x2000), len(part)) + part)
++
++    def _unlink(self, handle):
++        self.links.pop(handle, None)
++        self.partial.pop(handle, None)
++        peer = self.peers.pop(handle, None)
++        if peer:
++            peer.closed()
+ 
+     def command(self, opcode, p):
+         h = self.HANDLERS.get(opcode)
+@@ -254,8 +227,7 @@ class FakeController:
+     def c_disconnect(self, opcode, p):
+         handle = self._link(opcode, p)
+         if handle is not None:
+-            del self.links[handle]
+-            self.channels.pop(handle, None)
++            self._unlink(handle)
+             self.later(0.1, lambda: self.emit(event(EV_DISCONN_COMPLETE, b'\0' + struct.pack('<H', handle)
+                                                     + bytes([ST_LOCAL_CLOSED]))))
+ 
+diff --git a/tools/hostbridge/services/_btpeer.py b/tools/hostbridge/services/_btpeer.py
+new file mode 100755
+index 0000000..e712117
+--- /dev/null
++++ b/tools/hostbridge/services/_btpeer.py
+@@ -0,0 +1,487 @@
++"""The fake Bluetooth device's own side of a connection, above the controller (_btfake.py): L2CAP signalling, a
++service discovery server with one record, RFCOMM and an OBEX Object Push server. Original work.
++
++What it is for: the phone's "Send - Via Bluetooth" finds Object Push on the fake device (SDP: service class 0x1105,
++RFCOMM channel 9), connects and puts its file; the file is written to the folder $HOSTBRIDGE_BT_INBOX on the host.
++Without that variable what arrives is acknowledged and thrown away (logged).
++
++Scope [inferred from the specifications, checked against the N95's stack only]: one RFCOMM session per connection
++with credit based flow control when the phone asks for it (it does), basic mode L2CAP, no retransmission, no
++security of its own (the controller pairs). Nothing is ever sent to the phone but answers: the device does not push,
++and GET (business card pull) finds nothing.
++"""
++import os
++import re
++import struct
++
++PSM_SDP, PSM_RFCOMM = 0x0001, 0x0003
++OPP_CHANNEL = 9
++L2CAP_MTU = 672                                     # the default: what we accept on every channel
++RFCOMM_MAX_FRAME = L2CAP_MTU - 5                    # address, control, 2 length bytes... and the FCS
++OBEX_MAX_PACKET = 0x4000
++MAX_FILE = 512 * 1024 * 1024
++
++
++# ---------------------------------------------------------------- SDP data elements
++
++def de_uint8(v):
++    return bytes([0x08, v])
++
++
++def de_uint16(v):
++    return b'\x09' + struct.pack('>H', v)
++
++
++def de_uint32(v):
++    return b'\x0a' + struct.pack('>I', v)
++
++
++def de_uuid16(v):
++    return b'\x19' + struct.pack('>H', v)
++
++
++def de_text(s):
++    b = s.encode('utf-8')
++    return bytes([0x25, len(b)]) + b
++
++
++def de_seq(*items):
++    b = b''.join(items)
++    return (bytes([0x35, len(b)]) if len(b) < 256 else b'\x36' + struct.pack('>H', len(b))) + b
++
++
++BASE_UUID_TAIL = bytes.fromhex('00001000800000805f9b34fb')
++
++
++def de_parse(data, off=0):
++    """one data element at off -> (kind, value, next offset); kind 'uint', 'range' (a 32-bit
++    unsigned integer: in an attribute id list, first id << 16 | last id), 'uuid', 'seq' or 'other'"""
++    head = data[off]
++    kind, idx = head >> 3, head & 7
++    off += 1
++    if kind == 0:
++        return 'other', None, off
++    if idx < 5:
++        size = 1 << idx
++    else:
++        n = 1 << (idx - 5)
++        size = int.from_bytes(data[off:off + n], 'big')
++        off += n
++    body = bytes(data[off:off + size])
++    if len(body) != size:
++        raise ValueError('data element cut short')
++    off += size
++    if kind == 1:
++        return ('range' if size == 4 else 'uint'), int.from_bytes(body, 'big'), off
++    if kind == 3:
++        if size == 16:
++            return 'uuid', (int.from_bytes(body[:4], 'big') if body[4:] == BASE_UUID_TAIL
++                            else int.from_bytes(body, 'big')), off
++        return 'uuid', int.from_bytes(body, 'big'), off
++    if kind in (6, 7):
++        items, at = [], 0
++        while at < len(body):
++            k, v, at = de_parse(body, at)
++            items.append((k, v))
++        return 'seq', items, off
++    return 'other', body, off
++
++
++OPP_HANDLE = 0x00010000
++# the Object Push record: ids in ascending order as the specification wants them returned
++OPP_RECORD = [
++    (0x0000, de_uint32(OPP_HANDLE)),
++    (0x0001, de_seq(de_uuid16(0x1105))),                                        # OBEX Object Push
++    (0x0004, de_seq(de_seq(de_uuid16(0x0100)),                                  # L2CAP
++                    de_seq(de_uuid16(0x0003), de_uint8(OPP_CHANNEL)),           # RFCOMM, channel
++                    de_seq(de_uuid16(0x0008)))),                                # OBEX
++    (0x0005, de_seq(de_uuid16(0x1002))),                                        # public browse group
++    (0x0009, de_seq(de_seq(de_uuid16(0x1105), de_uint16(0x0100)))),             # profile version 1.0
++    (0x0100, de_text('OBEX Object Push')),
++    (0x0303, de_seq(de_uint8(0xff))),                                           # supported formats: any
++]
++OPP_UUIDS = {0x1105, 0x0100, 0x0003, 0x0008, 0x1002}
++
++
++def sdp_matches(pattern):
++    uuids = [v for k, v in pattern if k == 'uuid']
++    return bool(uuids) and all(u in OPP_UUIDS for u in uuids)
++
++
++def sdp_attributes(id_list):
++    """the record's attribute list (a data element sequence) cut to the ids / id ranges asked for"""
++    ranges = []
++    for k, v in id_list:
++        if k == 'range':
++            ranges.append((v >> 16, v & 0xffff))
++        elif k == 'uint':
++            ranges.append((v, v))
++    return de_seq(*[de_uint16(i) + val for i, val in OPP_RECORD if any(lo <= i <= hi for lo, hi in ranges)])
++
++
++def sdp_answer(pdu):
++    """one SDP request PDU -> the response PDU"""
++    if len(pdu) < 5:
++        return None
++    pid, tid, plen = struct.unpack_from('>BHH', pdu)
++    par = pdu[5:5 + plen]
++
++    def answer(rid, body):
++        return struct.pack('>BHH', rid, tid, len(body)) + body
++
++    def paged(full, limit, at):
++        """byte count, a part of `full`, continuation state (our offset into it)"""
++        cont = par[at:]
++        start = struct.unpack_from('>H', cont, 1)[0] if len(cont) >= 3 and cont[0] == 2 else 0
++        part = full[start:start + max(limit, 7)]
++        more = start + len(part) < len(full)
++        return struct.pack('>H', len(part)) + part + (b'\x02' + struct.pack('>H', start + len(part)) if more
++                                                      else b'\0')
++    try:
++        if pid == 0x02:                             # ServiceSearch: pattern, max count, continuation
++            _, pattern, at = de_parse(par)
++            found = [OPP_HANDLE] if sdp_matches(pattern) else []
++            return answer(0x03, struct.pack('>HH', len(found), len(found))
++                          + b''.join(struct.pack('>I', h) for h in found) + b'\0')
++        if pid == 0x04:                             # ServiceAttribute: handle, max bytes, ids, continuation
++            handle, limit = struct.unpack_from('>IH', par)
++            _, ids, at = de_parse(par, 6)
++            if handle != OPP_HANDLE:
++                return answer(0x01, b'\0\x02')      # invalid service record handle
++            return answer(0x05, paged(sdp_attributes(ids), limit, at))
++        if pid == 0x06:                             # ServiceSearchAttribute: pattern, max bytes, ids, continuation
++            _, pattern, at = de_parse(par)
++            limit = struct.unpack_from('>H', par, at)[0]
++            _, ids, at = de_parse(par, at + 2)
++            lists = de_seq(sdp_attributes(ids)) if sdp_matches(pattern) else de_seq()
++            return answer(0x07, paged(lists, limit, at))
++    except (ValueError, IndexError, struct.error):
++        pass
++    return answer(0x01, b'\0\x03')                  # invalid request syntax
++
++
++# ---------------------------------------------------------------- RFCOMM
++
++def _crc_table():
++    t = []
++    for i in range(256):
++        c = i
++        for _ in range(8):
++            c = (c >> 1) ^ 0xe0 if c & 1 else c >> 1
++        t.append(c)
++    return t
++
++
++CRC = _crc_table()
++
++
++def fcs(data):
++    c = 0xff
++    for b in data:
++        c = CRC[c ^ b]
++    return 0xff - c
++
++
++SABM, UA, DM, DISC, UIH, PF = 0x2f, 0x63, 0x0f, 0x43, 0xef, 0x10
++MCC_PN, MCC_MSC, MCC_NSC = 0x20, 0x38, 0x04
++
++
++def rfcomm_frame(dlci, control, data=b'', cr=0, credits=None):
++    """a frame of ours (the responder: commands and data C/R 0, responses C/R 1)"""
++    head = bytes([(dlci << 2) | (cr << 1) | 1, control])
++    length = bytes([(len(data) << 1) | 1]) if len(data) < 128 else struct.pack('<H', len(data) << 1)
++    check = fcs(head) if control & ~PF == UIH else fcs(head + length)
++    return head + length + (bytes([credits]) if credits is not None else b'') + data + bytes([check])
++
++
++class Dlc:
++    def __init__(self):
++        self.open, self.credit_flow, self.frame = False, False, 127
++        self.tx_credits, self.rx_credits = 0, 0     # frames we may send; frames the phone may still send
++        self.queue, self.msc_sent = [], False
++        self.obex = None
++
++
++# ---------------------------------------------------------------- OBEX Object Push server
++
++def safe_name(name):
++    name = re.split(r'[\\/]', name or '')[-1]
++    name = re.sub(r'[\x00-\x1f<>:"|?*]', '_', name).strip(' .')
++    return name[:150] or 'file'
++
++
++def free_path(folder, name):
++    stem, ext = os.path.splitext(name)
++    path, n = os.path.join(folder, name), 1
++    while os.path.exists(path):
++        n += 1
++        path = os.path.join(folder, '%s (%d)%s' % (stem, n, ext))
++    return path
++
++
++class ObexServer:
++    def __init__(self, send, log):
++        self.send, self.log = send, log
++        self.buf = b''
++        self.name, self.data, self.declared = None, None, None
++
++    def feed(self, data):
++        self.buf += data
++        while len(self.buf) >= 3:
++            plen = struct.unpack_from('>H', self.buf, 1)[0]
++            if plen < 3:
++                self.buf = b''
++                return
++            if len(self.buf) < plen:
++                return
++            pkt, self.buf = self.buf[:plen], self.buf[plen:]
++            self.packet(pkt)
++
++    def reply(self, code, body=b''):
++        self.send(bytes([code]) + struct.pack('>H', 3 + len(body)) + body)
++
++    @staticmethod
++    def headers(data):
++        out, at = [], 0
++        while at < len(data):
++            hid = data[at]
++            enc = hid >> 6
++            if enc in (0, 1):
++                if at + 3 > len(data):
++                    break
++                n = struct.unpack_from('>H', data, at + 1)[0]
++                if n < 3:
++                    break
++                out.append((hid, data[at + 3:at + n]))
++                at += n
++            elif enc == 2:
++                out.append((hid, data[at + 1:at + 2]))
++                at += 2
++            else:
++                out.append((hid, data[at + 1:at + 5]))
++                at += 5
++        return out
++
++    def packet(self, pkt):
++        op = pkt[0]
++        if op == 0x80:                              # Connect: version 1.0, no flags, our largest packet
++            self.reply(0xa0, bytes([0x10, 0x00]) + struct.pack('>H', OBEX_MAX_PACKET))
++        elif op in (0x02, 0x82):
++            self.put(op == 0x82, self.headers(pkt[3:]))
++        elif op == 0x81:                            # Disconnect
++            self.dropped('the phone ended the session')
++            self.reply(0xa0)
++        elif op == 0xff:                            # Abort
++            self.dropped('the phone cancelled')
++            self.reply(0xa0)
++        elif op in (0x03, 0x83):                    # Get: nothing to fetch here (no business card)
++            self.reply(0xc4)
++        elif op == 0x85:                            # SetPath: there are no folders
++            self.reply(0xc3)
++        else:
++            self.reply(0xd1)                        # not implemented
++
++    def put(self, final, headers):
++        if self.data is None:
++            self.data, self.name, self.declared = bytearray(), None, None
++        body = False
++        for hid, val in headers:
++            if hid == 0x01:
++                self.name = val.decode('utf-16-be', 'replace').rstrip('\0')
++            elif hid == 0xc3 and len(val) == 4:
++                self.declared = struct.unpack('>I', val)[0]
++            elif hid in (0x48, 0x49):
++                body = True
++                self.data += val
++        if len(self.data) > MAX_FILE:
++            self.dropped('too large')
++            self.reply(0xcd)                        # request entity too large
++            return
++        if not final:
++            self.reply(0x90)                        # Continue
++            return
++        data, name = bytes(self.data), self.name
++        self.data = None
++        if not body and not data:
++            self.reply(0xc3)                        # a Put without a body asks to delete: not here
++            return
++        self.reply(0xa0 if self.save(name, data) else 0xd0)
++
++    def save(self, name, data):
++        folder = os.environ.get('HOSTBRIDGE_BT_INBOX')
++        name = safe_name(name)
++        if not folder:
++            self.log('fake device: received "%s" (%d bytes), no folder to keep it in' % (name, len(data)))
++            return True
++        try:
++            os.makedirs(folder, exist_ok=True)
++            path = free_path(folder, name)
++            with open(path + '.part', 'wb') as f:
++                f.write(data)
++            os.replace(path + '.part', path)
++        except OSError as e:
++            self.log('fake device: could not keep "%s": %s' % (name, e))
++            return False
++        self.log('fake device: received "%s" (%d bytes) -> %s' % (name, len(data), path))
++        return True
++
++    def dropped(self, why):
++        if self.data is not None:
++            self.log('fake device: "%s" not received (%s after %d bytes)' % (safe_name(self.name), why, len(self.data)))
++        self.data = None
++
++
++# ---------------------------------------------------------------- one connection
++
++class Peer:
++    """send(cid, payload) puts one L2CAP frame on the connection"""
++
++    def __init__(self, send, log=None):
++        self.send, self.log = send, log or (lambda s: None)
++        self.chans = {}                             # our channel id -> [the phone's channel id, PSM]
++        self.dlcs = {}
++        self.rfcomm_cid = None                      # the phone's channel id of the RFCOMM session
++        self.ident = 0
++
++    def closed(self):
++        for d in self.dlcs.values():
++            if d.obex:
++                d.obex.dropped('the connection ended')
++        self.chans, self.dlcs, self.rfcomm_cid = {}, {}, None
++
++    # ---- L2CAP
++    def l2cap(self, cid, data):
++        if cid == 1:
++            at = 0
++            while at + 4 <= len(data):
++                code, ident, clen = struct.unpack_from('<BBH', data, at)
++                self.signal(code, ident, data[at + 4:at + 4 + clen])
++                at += 4 + clen
++        elif cid in self.chans:
++            their, psm = self.chans[cid]
++            if psm == PSM_SDP:
++                rsp = sdp_answer(data)
++                if rsp:
++                    self.send(their, rsp)
++            else:
++                self.rfcomm(data)
++
++    def command(self, code, ident, body):
++        self.send(1, struct.pack('<BBH', code, ident, len(body)) + body)
++
++    def signal(self, code, ident, body):
++        if code == 0x02 and len(body) >= 4:         # Connection Request
++            psm, scid = struct.unpack_from('<HH', body)
++            if psm not in (PSM_SDP, PSM_RFCOMM) or (psm == PSM_RFCOMM and self.rfcomm_cid is not None):
++                self.log('fake device: L2CAP connection to PSM %04x refused' % psm)
++                self.command(0x03, ident, struct.pack('<HHHH', 0, scid, 2 if psm not in (PSM_SDP, PSM_RFCOMM) else 4, 0))
++                return
++            ours = next(c for c in range(0x40, 0x1000) if c not in self.chans)
++            self.chans[ours] = [scid, psm]
++            if psm == PSM_RFCOMM:
++                self.rfcomm_cid = scid
++            self.command(0x03, ident, struct.pack('<HHHH', ours, scid, 0, 0))
++            self.ident = self.ident % 255 + 1
++            self.command(0x04, self.ident, struct.pack('<HH', scid, 0))     # our Configure Request: defaults
++        elif code == 0x04 and len(body) >= 4:       # Configure Request -> accepted as it is
++            dcid = struct.unpack_from('<H', body)[0]
++            if dcid in self.chans:
++                self.command(0x05, ident, struct.pack('<HHH', self.chans[dcid][0], 0, 0))
++        elif code == 0x06 and len(body) >= 4:       # Disconnection Request
++            gone = self.chans.pop(struct.unpack_from('<H', body)[0], None)
++            if gone and gone[1] == PSM_RFCOMM:
++                for d in self.dlcs.values():
++                    if d.obex:
++                        d.obex.dropped('the connection ended')
++                self.dlcs, self.rfcomm_cid = {}, None
++            self.command(0x07, ident, body[:4])
++        elif code == 0x08:                          # Echo Request
++            self.command(0x09, ident, body)
++        elif code == 0x0a and len(body) >= 2:       # Information Request -> not supported
++            self.command(0x0b, ident, body[:2] + b'\x01\0')
++
++    # ---- RFCOMM
++    def frame(self, *a, **k):
++        if self.rfcomm_cid is not None:
++            self.send(self.rfcomm_cid, rfcomm_frame(*a, **k))
++
++    def rfcomm(self, f):
++        if len(f) < 4:
++            return
++        dlci, control = f[0] >> 2, f[1]
++        if f[2] & 1:
++            length, at = f[2] >> 1, 3
++        else:
++            length, at = (f[2] >> 1) | (f[3] << 7), 4
++        kind, pf = control & ~PF, control & PF
++        if kind == SABM:
++            d = self.dlcs.setdefault(dlci, Dlc())
++            d.open = True
++            self.frame(dlci, UA | PF, cr=1)
++        elif kind == DISC:
++            d = self.dlcs.pop(dlci, None)
++            if d and d.obex:
++                d.obex.dropped('the connection ended')
++            self.frame(dlci, (UA if d or dlci == 0 else DM) | PF, cr=1)
++        elif kind == UIH:
++            d = self.dlcs.get(dlci)
++            if d is None or not d.open:
++                self.frame(dlci, DM | PF, cr=1)
++                return
++            if dlci == 0:
++                self.mux(f[at:at + length])
++                return
++            if pf and d.credit_flow:
++                d.tx_credits += f[at]
++                at += 1
++            data = bytes(f[at:at + length])
++            if data and d.credit_flow:
++                d.rx_credits -= 1
++                if d.rx_credits < 8:
++                    self.frame(dlci, UIH | PF, credits=32)
++                    d.rx_credits += 32
++            self.flush(dlci, d)
++            if data:
++                if d.obex is None:
++                    d.obex = ObexServer(lambda b, dlci=dlci, d=d: self.data(dlci, d, b), self.log)
++                d.obex.feed(data)
++
++    def data(self, dlci, d, payload):
++        for at in range(0, len(payload), d.frame):
++            d.queue.append(payload[at:at + d.frame])
++        self.flush(dlci, d)
++
++    def flush(self, dlci, d):
++        while d.queue and (d.tx_credits > 0 or not d.credit_flow):
++            d.tx_credits -= 1
++            self.frame(dlci, UIH, d.queue.pop(0))
++
++    def mux(self, data):
++        if len(data) < 2:
++            return
++        kind, command = data[0] >> 2, data[0] & 2
++        val = bytes(data[2:2 + (data[1] >> 1)])
++        if not command:
++            return                                  # an answer to our Modem Status Command
++
++        def answer(v, k=kind):
++            self.frame(0, UIH, bytes([(k << 2) | 1, (len(v) << 1) | 1]) + v)
++        if kind == MCC_PN and len(val) >= 8:
++            dlci = val[0] & 0x3f
++            d = self.dlcs.setdefault(dlci, Dlc())
++            d.credit_flow = val[1] >> 4 == 0xf
++            d.frame = max(23, min(struct.unpack_from('<H', val, 4)[0], RFCOMM_MAX_FRAME))
++            d.tx_credits, d.rx_credits = val[7] & 7, 7
++            answer(bytes([val[0], 0xe0 if d.credit_flow else 0x00, val[2], val[3]]) + struct.pack('<H', d.frame)
++                   + bytes([val[6], 7 if d.credit_flow else 0]))
++        elif kind == MCC_MSC and len(val) >= 2:
++            answer(val)
++            d = self.dlcs.get(val[0] >> 2)
++            if d and not d.msc_sent:
++                d.msc_sent = True
++                v = bytes([val[0] | 3, 0x8d])       # RTC, RTR, DV: ready
++                self.frame(0, UIH, bytes([(MCC_MSC << 2) | 3, (len(v) << 1) | 1]) + v)
++        elif kind in (0x24, 0x14, 0x08, 0x28, 0x18):        # port settings, line status, test, flow on / off
++            answer(val)
++        else:
++            answer(bytes([data[0]]), MCC_NSC)       # not supported
