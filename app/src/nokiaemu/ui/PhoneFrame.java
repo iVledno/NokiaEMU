@@ -790,6 +790,7 @@ public final class PhoneFrame extends JFrame {
             Files.createDirectories(filesDir.resolve("from-phone"));
             Files.createDirectories(filesDir.resolve("camera"));
             Files.createDirectories(filesDir.resolve("bluetooth"));
+            Files.createDirectories(filesDir.resolve("bluetooth-send"));
             Desktop.getDesktop().open(filesDir.toFile());
         } catch (IOException | UnsupportedOperationException e) {
             // the folder's place is in the message below either way
@@ -799,7 +800,8 @@ public final class PhoneFrame extends JFrame {
                 + "pictures to Images, music to Sounds, videos to Videos, the rest to Others.\n"
                 + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\".\n\n"
                 + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs.\n"
-                + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.",
+                + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.\n"
+                + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it.",
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

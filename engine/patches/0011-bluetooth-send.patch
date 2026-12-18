@@ -1,0 +1,690 @@
+diff --git a/tests/hostbridge_btpeer_test.py b/tests/hostbridge_btpeer_test.py
+index 2531049..28fd6a7 100755
+--- a/tests/hostbridge_btpeer_test.py
++++ b/tests/hostbridge_btpeer_test.py
+@@ -158,6 +158,67 @@ class Push(unittest.TestCase):
+         self.assertEqual(os.listdir(self.dir.name), [])
+ 
+ 
++class PushToPhone(unittest.TestCase):
++    """the device's sending side against its own receiving side, back to back"""
++
++    def run_push(self, name, content):
++        box, queue, result = tempfile.TemporaryDirectory(), [], []
++        self.addCleanup(box.cleanup)
++        os.environ['HOSTBRIDGE_BT_INBOX'] = box.name
++        self.addCleanup(lambda: os.environ.pop('HOSTBRIDGE_BT_INBOX', None))
++        pc = bp.Peer(lambda cid, d: queue.append(('phone', cid, d)))
++        phone = bp.Peer(lambda cid, d: queue.append(('pc', cid, d)))
++        pc.push(name, content, lambda ok, why: result.append((ok, why)))
++        steps = 0
++        while queue:
++            to, cid, d = queue.pop(0)
++            (phone if to == 'phone' else pc).l2cap(cid, d)
++            steps += 1
++            self.assertLess(steps, 200000)
++        return box.name, result
++
++    def test_file_arrives(self):
++        content = os.urandom(70000)
++        folder, result = self.run_push('Holiday.jpg', content)
++        self.assertEqual(result, [(True, '')])
++        with open(os.path.join(folder, 'Holiday.jpg'), 'rb') as f:
++            self.assertEqual(f.read(), content)
++
++    def test_small_and_empty(self):
++        folder, result = self.run_push('note.txt', b'hi')
++        self.assertEqual(result, [(True, '')])
++        self.assertEqual(os.listdir(folder), ['note.txt'])
++
++    def test_phone_without_object_push(self):
++        result, queue = [], []
++        pc = bp.Peer(lambda cid, d: queue.append((cid, d)))
++        pc.push('a.txt', b'x', lambda ok, why: result.append(ok))
++        cid, d = queue.pop(0)                               # our L2CAP request for service discovery: refuse it
++        scid = struct.unpack_from('<H', d, 6)[0]
++        pc.l2cap(1, struct.pack('<BBHHHHH', 3, d[1], 8, 0, scid, 4, 0))
++        self.assertEqual(result, [False])
++
++
++class ControllerPages(unittest.TestCase):
++    def test_connection_request_then_push(self):
++        out, timers = [], []
++        c = _btfake.FakeController(out.append, lambda s, fn: timers.append(fn))
++        got = []
++        c.push_file('a.txt', b'x', lambda ok, why: got.append((ok, why)))
++        self.assertEqual(got, [(False, 'the phone does not answer (is its Bluetooth on?)')])
++        c.packet(bytes([1]) + struct.pack('<HB', 0x0c1a, 1) + b'\x03')       # Write Scan Enable: inquiry + page
++        del out[:]
++        c.push_file('a.txt', b'x', lambda ok, why: got.append((ok, why)))
++        bd = c.devices[0].addr
++        self.assertEqual(out[0][:9], bytes([4, 0x04, 10]) + bd)
++        c.packet(bytes([1]) + struct.pack('<HB', 0x0409, 7) + bd + b'\x01')
++        self.assertIn(bytes([4, 0x03, 11, 0, 1, 0]) + bd, [p[:12] for p in out])
++        timers.pop()()                                      # the newest timer: the push starts on the link
++        acl = [p for p in out if p[0] == 2]
++        self.assertEqual(struct.unpack_from('<BBHHH', acl[0], 9)[0], 2)      # an L2CAP Connection Request of ours
++        self.assertEqual(struct.unpack_from('<H', acl[0], 13)[0], 1)         # ... to service discovery
++
++
+ class ThroughController(unittest.TestCase):
+     def test_fragmented_acl(self):
+         out = []
+diff --git a/tools/hostbridge/services/_btfake.py b/tools/hostbridge/services/_btfake.py
+index 77cd579..3c42554 100644
+--- a/tools/hostbridge/services/_btfake.py
++++ b/tools/hostbridge/services/_btfake.py
+@@ -9,18 +9,22 @@ extended with the name in the EIR) and answers Remote Name Requests. A connectio
+ device pairs with any passcode (PIN Code Request, Link Key Notification with a key made from its address,
+ Authentication Complete; a stored key is accepted), switches encryption on and off as asked and answers the remote
+ feature/version/clock questions. What the device itself does on the connection is in _btpeer.py: service discovery
+-with one record and an OBEX Object Push server that keeps the files the phone sends
++with one record, an OBEX Object Push server that keeps the files the phone sends, and the same the other way:
++the device pages the phone (Connection Request) and pushes a file from $HOSTBRIDGE_BT_OUTBOX (outbox_poll)
+ [inferred: the event order of a 2.0 controller with legacy pairing; a
+ device that is not in the list is not there: page timeout].
+ 
+ Unknown commands get Command Complete with status 0x01 (Unknown HCI Command), as a real controller answers them;
+ vendor commands (OGF 0x3F) are answered by the service before they reach here (bt.py `vendor_reply`).
+ """
++import os
+ import struct
++import time
+ 
+ import _btpeer
+ 
+ EV_INQUIRY_COMPLETE, EV_INQUIRY_RESULT, EV_CONN_COMPLETE = 0x01, 0x02, 0x03
++EV_CONN_REQUEST, EV_ROLE_CHANGE = 0x04, 0x12
+ EV_REMOTE_NAME, EV_CMD_COMPLETE, EV_CMD_STATUS = 0x07, 0x0E, 0x0F
+ EV_DISCONN_COMPLETE, EV_AUTH_COMPLETE, EV_ENCRYPT_CHANGE, EV_REMOTE_FEATURES, EV_REMOTE_VERSION = 0x05, 0x06, 0x08, 0x0B, 0x0C
+ EV_NUM_COMPLETED, EV_PIN_REQUEST, EV_LINK_KEY_REQUEST, EV_LINK_KEY_NOTIFY, EV_CLOCK_OFFSET, EV_PKT_TYPE = 0x13, 0x16, 0x17, 0x18, 0x1C, 0x1D
+@@ -87,6 +91,7 @@ class FakeController:
+         self.emit, self.later, self.log = emit, later, log or (lambda s: None)
+         self.devices = list(DEFAULT_DEVICES if devices is None else devices)
+         self.addr = addr_bytes(addr)
++        self.skipped = set()                        # outbox files the phone did not take
+         self.reset()
+ 
+     def reset(self):
+@@ -100,6 +105,7 @@ class FakeController:
+         self.links = {}                             # handle -> address of the connected fake device
+         for peer in getattr(self, 'peers', {}).values():
+             peer.closed()
++        self.pushing = None                         # a file of the fake device on its way to the phone
+         self.peers, self.partial = {}, {}           # handle -> the fake device's side (_btpeer); L2CAP fragments
+         self.inquiry_token = 0                      # bumps on every inquiry / cancel: stale timers do nothing
+         self.unknown = []
+@@ -127,10 +133,7 @@ class FakeController:
+             self.partial[handle] = buf
+             return
+         l2len, cid = struct.unpack_from('<HH', buf)
+-        peer = self.peers.get(handle)
+-        if peer is None:
+-            peer = self.peers[handle] = _btpeer.Peer(lambda c, d: self.l2cap(handle, c, d), self.log)
+-        peer.l2cap(cid, buf[4:4 + l2len])
++        self._peer(handle).l2cap(cid, buf[4:4 + l2len])
+ 
+     def l2cap(self, handle, cid, data):
+         """one L2CAP frame to the phone, in ACL packets of at most 1000 bytes"""
+@@ -139,6 +142,116 @@ class FakeController:
+             part = frame[at:at + 1000]
+             self.emit(bytes([2]) + struct.pack('<HH', handle | (0x1000 if at else 0x2000), len(part)) + part)
+ 
++    def _peer(self, handle):
++        peer = self.peers.get(handle)
++        if peer is None:
++            peer = self.peers[handle] = _btpeer.Peer(lambda c, d: self.l2cap(handle, c, d), self.log)
++        return peer
++
++    # ---- the fake device sends the phone a file (_btpeer.Peer.push): it pages the phone first
++    def push_file(self, name, data, done):
++        """done(ok, why) once; the first fake device is the sender"""
++        if self.pushing or not self.devices:
++            done(False, 'another file is on its way')
++            return
++        if not self.scan & 2:
++            done(False, 'the phone does not answer (is its Bluetooth on?)')
++            return
++        dev = self.devices[0]
++        token = object()
++        self.pushing = {'bd': dev.addr, 'name': name, 'data': data, 'done': done, 'token': token, 'handle': None}
++        self.later(180, lambda: self._push_end(token, False, 'the phone took too long'))
++        handle = self._handle_of(dev.addr)
++        if handle is not None:
++            self._push_start(handle)
++        else:
++            self.emit(event(EV_CONN_REQUEST, dev.addr + struct.pack('<I', dev.cod)[:3] + b'\x01'))
++
++    def _push_start(self, handle):
++        job = self.pushing
++        job['handle'] = handle
++        self._peer(handle).push(job['name'], job['data'], lambda ok, why: self._push_end(job['token'], ok, why))
++
++    def _push_end(self, token, ok, why):
++        job = self.pushing
++        if job is None or job['token'] is not token:
++            return
++        self.pushing = None
++        handle = job['handle']
++        if handle in self.links:                    # the fake device hangs up (0x13: the remote user ended it)
++            self.later(0.5, lambda: handle in self.links and (
++                self._unlink(handle), self.emit(event(EV_DISCONN_COMPLETE, b'\0' + struct.pack('<H', handle) + b'\x13'))))
++        job['done'](ok, why)
++
++    def c_accept_connection(self, opcode, p):
++        bd = bytes(p[:6])
++        job = self.pushing
++        if job is None or job['bd'] != bd or job['handle'] is not None:
++            self.emit(cmd_status(opcode, ST_UNKNOWN_CONN))
++            return
++        self.emit(cmd_status(opcode))
++        handle = next(h for h in range(1, 0x0f00) if h not in self.links)
++        self.links[handle] = bd
++        if len(p) > 6 and p[6] == 0:                # the phone wants to be the master of the link
++            self.emit(event(EV_ROLE_CHANGE, b'\0' + bd + b'\0'))
++        self.emit(event(EV_CONN_COMPLETE, b'\0' + struct.pack('<H', handle) + bd + b'\x01\x00'))
++        self.later(0.2, lambda: self.pushing is job and self._push_start(handle))
++
++    def c_reject_connection(self, opcode, p):
++        bd = bytes(p[:6])
++        self.emit(cmd_status(opcode))
++        job = self.pushing
++        if job and job['bd'] == bd and job['handle'] is None:
++            self.emit(event(EV_CONN_COMPLETE, b'\x0d\0\0' + bd + b'\x01\x00'))
++            self._push_end(job['token'], False, 'the phone refused the connection')
++
++    def outbox_poll(self):
++        """$HOSTBRIDGE_BT_OUTBOX: the oldest file there goes to the phone, then moves to its "sent" folder; one the
++        phone did not take is left alone until it changes"""
++        folder = os.environ.get('HOSTBRIDGE_BT_OUTBOX')
++        if not folder or self.pushing or not self.scan & 2 or not os.path.isdir(folder):
++            return
++        best = None
++        for name in os.listdir(folder):
++            path = os.path.join(folder, name)
++            try:
++                st = os.stat(path)
++            except OSError:
++                continue
++            if not os.path.isfile(path) or name.startswith('.') or name.endswith('.part') or st.st_size > _btpeer.MAX_FILE:
++                continue
++            key = (path, st.st_mtime_ns, st.st_size)
++            if key in self.skipped or time.time() - st.st_mtime < 2:    # refused before; or still being written
++                continue
++            if best is None or st.st_mtime_ns < best[1][1]:
++                best = (name, key)
++        if best is None:
++            return
++        name, key = best
++        try:
++            with open(key[0], 'rb') as f:
++                data = f.read()
++        except OSError as e:
++            self.log('fake device: cannot read "%s": %s' % (name, e))
++            self.skipped.add(key)
++            return
++        self.log('fake device: sending "%s" (%d bytes) to the phone' % (name, len(data)))
++
++        def done(ok, why):
++            if not ok:
++                self.skipped.add(key)
++                self.log('fake device: "%s" was not sent: %s' % (name, why))
++                return
++            try:
++                sent = os.path.join(folder, 'sent')
++                os.makedirs(sent, exist_ok=True)
++                os.replace(key[0], _btpeer.free_path(sent, name))
++            except OSError as e:
++                self.skipped.add(key)
++                self.log('fake device: "%s" could not be moved to the sent folder: %s' % (name, e))
++            self.log('fake device: the phone has "%s"' % name)
++        self.push_file(name, data, done)
++
+     def _unlink(self, handle):
+         self.links.pop(handle, None)
+         self.partial.pop(handle, None)
+@@ -449,7 +562,7 @@ class FakeController:
+ 
+     HANDLERS = {
+         op(1, 0x01): c_inquiry, op(1, 0x02): c_inquiry_cancel, op(1, 0x05): c_create_connection,
+-        op(1, 0x06): c_disconnect,
++        op(1, 0x06): c_disconnect, op(1, 0x09): c_accept_connection, op(1, 0x0a): c_reject_connection,
+         op(1, 0x08): c_create_connection_cancel, op(1, 0x0b): c_link_key_reply, op(1, 0x0c): c_link_key_neg_reply,
+         op(1, 0x0d): c_pin_reply, op(1, 0x0e): c_pin_neg_reply, op(1, 0x0f): c_change_packet_type,
+         op(1, 0x11): c_auth_requested, op(1, 0x13): c_set_encryption, op(1, 0x1b): c_remote_features,
+diff --git a/tools/hostbridge/services/_btpeer.py b/tools/hostbridge/services/_btpeer.py
+index e712117..79b38c6 100755
+--- a/tools/hostbridge/services/_btpeer.py
++++ b/tools/hostbridge/services/_btpeer.py
+@@ -7,8 +7,10 @@ Without that variable what arrives is acknowledged and thrown away (logged).
+ 
+ Scope [inferred from the specifications, checked against the N95's stack only]: one RFCOMM session per connection
+ with credit based flow control when the phone asks for it (it does), basic mode L2CAP, no retransmission, no
+-security of its own (the controller pairs). Nothing is ever sent to the phone but answers: the device does not push,
+-and GET (business card pull) finds nothing.
++security of its own (the controller pairs). GET (business card pull) finds nothing.
++
++The other way (Peer.push): the device connects to the phone, asks its service discovery for Object Push, opens the
++RFCOMM channel as the initiator and puts one file; the phone asks its user whether to take it.
+ """
+ import os
+ import re
+@@ -187,7 +189,8 @@ MCC_PN, MCC_MSC, MCC_NSC = 0x20, 0x38, 0x04
+ 
+ 
+ def rfcomm_frame(dlci, control, data=b'', cr=0, credits=None):
+-    """a frame of ours (the responder: commands and data C/R 0, responses C/R 1)"""
++    """a frame of ours; cr: the session's initiator sends commands and data with 1 and responses with 0, the
++    responder the other way round"""
+     head = bytes([(dlci << 2) | (cr << 1) | 1, control])
+     length = bytes([(len(data) << 1) | 1]) if len(data) < 128 else struct.pack('<H', len(data) << 1)
+     check = fcs(head) if control & ~PF == UIH else fcs(head + length)
+@@ -333,21 +336,47 @@ class ObexServer:
+ 
+ # ---------------------------------------------------------------- one connection
+ 
++class Chan:
++    """an L2CAP channel: `their` is the phone's channel id (None until it answers our request)"""
++
++    def __init__(self, their, psm, ours_first=False):
++        self.their, self.psm, self.client = their, psm, ours_first
++        self.cfg_in = self.cfg_out = False          # the phone's configuration accepted by us; ours by the phone
++        self.mtu = L2CAP_MTU                        # the largest frame the phone takes
++        self.up = False
++
++
++def find_rfcomm_channel(items):
++    """the channel number in a protocol descriptor list anywhere in parsed SDP data: seq(uuid 0x0003, uint n)"""
++    for kind, val in items:
++        if kind != 'seq':
++            continue
++        if len(val) >= 2 and val[0] == ('uuid', 0x0003) and val[1][0] == 'uint':
++            return val[1][1]
++        ch = find_rfcomm_channel(val)
++        if ch is not None:
++            return ch
++    return None
++
++
+ class Peer:
+     """send(cid, payload) puts one L2CAP frame on the connection"""
+ 
+     def __init__(self, send, log=None):
+         self.send, self.log = send, log or (lambda s: None)
+-        self.chans = {}                             # our channel id -> [the phone's channel id, PSM]
++        self.chans = {}                             # our channel id -> Chan
+         self.dlcs = {}
+         self.rfcomm_cid = None                      # the phone's channel id of the RFCOMM session
++        self.initiator = False                      # we opened the RFCOMM session (a push of ours)
+         self.ident = 0
++        self.job = None                             # a file being pushed to the phone
+ 
+     def closed(self):
+         for d in self.dlcs.values():
+             if d.obex:
+                 d.obex.dropped('the connection ended')
+         self.chans, self.dlcs, self.rfcomm_cid = {}, {}, None
++        self.finish(bool(self.job and self.job.get('sent')), 'the connection ended')
+ 
+     # ---- L2CAP
+     def l2cap(self, cid, data):
+@@ -358,17 +387,48 @@ class Peer:
+                 self.signal(code, ident, data[at + 4:at + 4 + clen])
+                 at += 4 + clen
+         elif cid in self.chans:
+-            their, psm = self.chans[cid]
+-            if psm == PSM_SDP:
++            ch = self.chans[cid]
++            if ch.psm == PSM_RFCOMM:
++                self.rfcomm(data)
++            elif ch.client:
++                self.sdp_reply(ch, data)
++            else:
+                 rsp = sdp_answer(data)
+                 if rsp:
+-                    self.send(their, rsp)
+-            else:
+-                self.rfcomm(data)
++                    self.send(ch.their, rsp)
+ 
+     def command(self, code, ident, body):
+         self.send(1, struct.pack('<BBH', code, ident, len(body)) + body)
+ 
++    def next_ident(self):
++        self.ident = self.ident % 255 + 1
++        return self.ident
++
++    def open_channel(self, psm):
++        ours = next(c for c in range(0x40, 0x1000) if c not in self.chans)
++        self.chans[ours] = Chan(None, psm, True)
++        self.command(0x02, self.next_ident(), struct.pack('<HH', psm, ours))
++        return ours
++
++    def close_channel(self, ours):
++        ch = self.chans.get(ours)
++        if ch and ch.their is not None:
++            self.command(0x06, self.next_ident(), struct.pack('<HH', ch.their, ours))
++
++    def configured(self, ours, ch):
++        if ch.up or not (ch.cfg_in and ch.cfg_out):
++            return
++        ch.up = True
++        if not ch.client or self.job is None:
++            return
++        if ch.psm == PSM_SDP:
++            self.job['sdp'], self.job['attrs'] = ours, b''
++            self.sdp_ask(ch, b'\0')
++        else:
++            self.rfcomm_cid, self.initiator = ch.their, True
++            self.dlcs = {0: Dlc()}
++            self.frame(0, SABM | PF, cr=1)
++
+     def signal(self, code, ident, body):
+         if code == 0x02 and len(body) >= 4:         # Connection Request
+             psm, scid = struct.unpack_from('<HH', body)
+@@ -377,29 +437,173 @@ class Peer:
+                 self.command(0x03, ident, struct.pack('<HHHH', 0, scid, 2 if psm not in (PSM_SDP, PSM_RFCOMM) else 4, 0))
+                 return
+             ours = next(c for c in range(0x40, 0x1000) if c not in self.chans)
+-            self.chans[ours] = [scid, psm]
++            self.chans[ours] = Chan(scid, psm)
+             if psm == PSM_RFCOMM:
+-                self.rfcomm_cid = scid
++                self.rfcomm_cid, self.initiator = scid, False
+             self.command(0x03, ident, struct.pack('<HHHH', ours, scid, 0, 0))
+-            self.ident = self.ident % 255 + 1
+-            self.command(0x04, self.ident, struct.pack('<HH', scid, 0))     # our Configure Request: defaults
++            self.command(0x04, self.next_ident(), struct.pack('<HH', scid, 0))      # our Configure Request: defaults
++        elif code == 0x03 and len(body) >= 8:       # Connection Response to a request of ours
++            dcid, scid, result, _ = struct.unpack_from('<HHHH', body)
++            ch = self.chans.get(scid)
++            if ch is None or not ch.client or result == 1:      # 1: pending, the answer comes later
++                return
++            if result != 0:
++                del self.chans[scid]
++                self.finish(False, 'the phone refused the connection (L2CAP result %d)' % result)
++                return
++            ch.their = dcid
++            self.command(0x04, self.next_ident(), struct.pack('<HH', dcid, 0))
+         elif code == 0x04 and len(body) >= 4:       # Configure Request -> accepted as it is
+             dcid = struct.unpack_from('<H', body)[0]
+-            if dcid in self.chans:
+-                self.command(0x05, ident, struct.pack('<HHH', self.chans[dcid][0], 0, 0))
++            ch = self.chans.get(dcid)
++            if ch is None or ch.their is None:
++                return
++            at = 4
++            while at + 2 <= len(body):              # options: type, length, value; 1 = the MTU the phone takes
++                if body[at] & 0x7f == 1 and body[at + 1] == 2 and at + 4 <= len(body):
++                    ch.mtu = max(48, struct.unpack_from('<H', body, at + 2)[0])
++                at += 2 + body[at + 1]
++            self.command(0x05, ident, struct.pack('<HHH', ch.their, 0, 0))
++            ch.cfg_in = True
++            self.configured(dcid, ch)
++        elif code == 0x05 and len(body) >= 6:       # Configure Response to ours
++            scid, _, result = struct.unpack_from('<HHH', body)
++            ch = self.chans.get(scid)
++            if ch is None:
++                return
++            if result != 0 and ch.client:
++                self.finish(False, 'the phone refused our L2CAP settings')
++                return
++            ch.cfg_out = True
++            self.configured(scid, ch)
+         elif code == 0x06 and len(body) >= 4:       # Disconnection Request
+             gone = self.chans.pop(struct.unpack_from('<H', body)[0], None)
+-            if gone and gone[1] == PSM_RFCOMM:
++            if gone and gone.psm == PSM_RFCOMM:
+                 for d in self.dlcs.values():
+                     if d.obex:
+                         d.obex.dropped('the connection ended')
+                 self.dlcs, self.rfcomm_cid = {}, None
++                self.finish(bool(self.job and self.job.get('sent')), 'the phone closed the connection')
+             self.command(0x07, ident, body[:4])
++        elif code == 0x07 and len(body) >= 4:       # Disconnection Response to ours
++            gone = self.chans.pop(struct.unpack_from('<H', body, 2)[0], None)
++            if gone and gone.psm == PSM_RFCOMM:
++                self.dlcs, self.rfcomm_cid = {}, None
++                if self.job and self.job.get('sent'):
++                    self.finish(True, '')
+         elif code == 0x08:                          # Echo Request
+             self.command(0x09, ident, body)
+         elif code == 0x0a and len(body) >= 2:       # Information Request -> not supported
+             self.command(0x0b, ident, body[:2] + b'\x01\0')
+ 
++    # ---- a file of ours for the phone: find its Object Push channel, then RFCOMM and OBEX as the client
++    def push(self, name, data, done):
++        """done(ok, why) is called once, when the phone has the file or it is clear that it will not"""
++        if self.job is not None:
++            done(False, 'another file is on its way')
++            return
++        self.job = {'name': name, 'data': data, 'done': done, 'at': 0, 'stage': 'sdp'}
++        self.open_channel(PSM_SDP)
++
++    def finish(self, ok, why):
++        job, self.job = self.job, None
++        if job:
++            job['done'](ok, why)
++
++    def sdp_ask(self, ch, cont):
++        par = de_seq(de_uuid16(0x1105)) + struct.pack('>H', min(ch.mtu, L2CAP_MTU) - 16) + de_seq(b'\x0a' + struct.pack('>I', 0x0000ffff)) + cont
++        self.send(ch.their, struct.pack('>BHH', 0x06, 1, len(par)) + par)
++
++    def sdp_reply(self, ch, pdu):
++        job = self.job
++        if job is None or job['stage'] != 'sdp' or len(pdu) < 7:
++            return
++        if pdu[0] != 0x07:
++            self.finish(False, 'the phone did not answer the service search')
++            return
++        n = struct.unpack_from('>H', pdu, 5)[0]
++        job['attrs'] += pdu[7:7 + n]
++        cont = pdu[7 + n:]
++        if cont[:1] not in (b'', b'\0'):
++            self.sdp_ask(ch, cont)
++            return
++        try:
++            channel = find_rfcomm_channel([de_parse(job['attrs'])[:2]])
++        except (ValueError, IndexError):
++            channel = None
++        self.close_channel(job['sdp'])
++        if channel is None:
++            self.finish(False, 'the phone does not take files over Bluetooth now')
++            return
++        job['stage'], job['dlci'] = 'rfcomm', channel << 1
++        self.open_channel(PSM_RFCOMM)
++
++    def obex_reply(self, data):
++        """the phone's OBEX answers to our Connect / Put / Disconnect"""
++        job = self.job
++        if job is None:
++            return
++        job['in'] = job.get('in', b'') + data
++        while self.job is job and len(job['in']) >= 3:
++            plen = struct.unpack_from('>H', job['in'], 1)[0]
++            if plen < 3 or len(job['in']) < plen:
++                return
++            pkt, job['in'] = job['in'][:plen], job['in'][plen:]
++            code, stage = pkt[0], job['stage']
++            if stage == 'connect':
++                if code != 0xa0 or len(pkt) < 7:
++                    self.give_up('the phone refused the file transfer')
++                    return
++                job['max'] = max(255, min(struct.unpack_from('>H', pkt, 5)[0], OBEX_MAX_PACKET))
++                job['stage'] = 'put'
++                self.put_next(True)
++            elif stage == 'put':
++                if code == 0x90 and job['at'] < len(job['data']):
++                    self.put_next(False)
++                elif code == 0xa0 and job['at'] >= len(job['data']):
++                    job['sent'], job['stage'] = True, 'bye'
++                    self.obex_send(b'\x81\x00\x03')
++                else:
++                    self.give_up('the phone did not take the file (answer %02x)' % code)
++            elif stage == 'bye':
++                self.hang_up()
++
++    def obex_send(self, pkt):
++        d = self.dlcs.get(self.job['dlci'])
++        if d:
++            self.data(self.job['dlci'], d, pkt)
++
++    def put_next(self, first):
++        job = self.job
++        head = b''
++        if first:
++            name = (job['name'] + '\0').encode('utf-16-be')
++            head = b'\x01' + struct.pack('>H', 3 + len(name)) + name + b'\xc3' + struct.pack('>I', len(job['data']))
++        room = job['max'] - 3 - len(head) - 3
++        part = job['data'][job['at']:job['at'] + room]
++        job['at'] += len(part)
++        last = job['at'] >= len(job['data'])
++        body = head + bytes([0x49 if last else 0x48]) + struct.pack('>H', 3 + len(part)) + part
++        self.obex_send(bytes([0x82 if last else 0x02]) + struct.pack('>H', 3 + len(body)) + body)
++
++    def give_up(self, why):
++        if self.job:
++            self.job['why'] = why
++        self.hang_up()
++
++    def hang_up(self):
++        """close our RFCOMM session; the answer to the L2CAP disconnection ends the job"""
++        job = self.job
++        if job is None:
++            return
++        if job['dlci'] in self.dlcs:
++            self.frame(job['dlci'], DISC | PF, cr=1)
++        ours = next((c for c, ch in self.chans.items() if ch.psm == PSM_RFCOMM and ch.client), None)
++        if ours is not None:
++            self.close_channel(ours)
++        if not job.get('sent'):
++            self.finish(False, job.get('why', 'the transfer stopped'))
++
+     # ---- RFCOMM
+     def frame(self, *a, **k):
+         if self.rfcomm_cid is not None:
+@@ -414,19 +618,36 @@ class Peer:
+         else:
+             length, at = (f[2] >> 1) | (f[3] << 7), 4
+         kind, pf = control & ~PF, control & PF
++        mine = 1 if self.initiator else 0           # the C/R bit of our commands and data; our responses: the other
+         if kind == SABM:
+             d = self.dlcs.setdefault(dlci, Dlc())
+             d.open = True
+-            self.frame(dlci, UA | PF, cr=1)
++            self.frame(dlci, UA | PF, cr=1 - mine)
+         elif kind == DISC:
+             d = self.dlcs.pop(dlci, None)
+             if d and d.obex:
+                 d.obex.dropped('the connection ended')
+-            self.frame(dlci, (UA if d or dlci == 0 else DM) | PF, cr=1)
++            self.frame(dlci, (UA if d or dlci == 0 else DM) | PF, cr=1 - mine)
++        elif kind == UA and self.initiator and self.job:
++            job = self.job
++            if dlci == 0 and job['stage'] == 'rfcomm':      # the session is up: ask for our channel
++                self.dlcs[0].open = True
++                job['stage'] = 'pn'
++                v = bytes([job['dlci'], 0xf0, 0, 0]) + struct.pack('<H', RFCOMM_MAX_FRAME) + bytes([0, 7])
++                self.frame(0, UIH, bytes([(MCC_PN << 2) | 3, (len(v) << 1) | 1]) + v, cr=1)
++            elif dlci == job['dlci'] and job['stage'] == 'sabm':
++                d = self.dlcs[dlci]
++                d.open, d.msc_sent = True, True
++                v = bytes([(dlci << 2) | 3, 0x8d])
++                self.frame(0, UIH, bytes([(MCC_MSC << 2) | 3, (len(v) << 1) | 1]) + v, cr=1)
++                job['stage'] = 'connect'
++                self.data(dlci, d, b'\x80\x00\x07\x10\x00' + struct.pack('>H', OBEX_MAX_PACKET))
++        elif kind == DM and self.initiator and self.job:
++            self.give_up('the phone refused the file transfer')
+         elif kind == UIH:
+             d = self.dlcs.get(dlci)
+             if d is None or not d.open:
+-                self.frame(dlci, DM | PF, cr=1)
++                self.frame(dlci, DM | PF, cr=1 - mine)
+                 return
+             if dlci == 0:
+                 self.mux(f[at:at + length])
+@@ -438,13 +659,17 @@ class Peer:
+             if data and d.credit_flow:
+                 d.rx_credits -= 1
+                 if d.rx_credits < 8:
+-                    self.frame(dlci, UIH | PF, credits=32)
++                    self.frame(dlci, UIH | PF, cr=mine, credits=32)
+                     d.rx_credits += 32
+             self.flush(dlci, d)
+-            if data:
+-                if d.obex is None:
+-                    d.obex = ObexServer(lambda b, dlci=dlci, d=d: self.data(dlci, d, b), self.log)
+-                d.obex.feed(data)
++            if not data:
++                return
++            if self.initiator:
++                self.obex_reply(data)
++                return
++            if d.obex is None:
++                d.obex = ObexServer(lambda b, dlci=dlci, d=d: self.data(dlci, d, b), self.log)
++            d.obex.feed(data)
+ 
+     def data(self, dlci, d, payload):
+         for at in range(0, len(payload), d.frame):
+@@ -454,18 +679,27 @@ class Peer:
+     def flush(self, dlci, d):
+         while d.queue and (d.tx_credits > 0 or not d.credit_flow):
+             d.tx_credits -= 1
+-            self.frame(dlci, UIH, d.queue.pop(0))
++            self.frame(dlci, UIH, d.queue.pop(0), cr=1 if self.initiator else 0)
+ 
+     def mux(self, data):
+         if len(data) < 2:
+             return
+         kind, command = data[0] >> 2, data[0] & 2
+         val = bytes(data[2:2 + (data[1] >> 1)])
+-        if not command:
+-            return                                  # an answer to our Modem Status Command
++        mine = 1 if self.initiator else 0
+ 
+         def answer(v, k=kind):
+-            self.frame(0, UIH, bytes([(k << 2) | 1, (len(v) << 1) | 1]) + v)
++            self.frame(0, UIH, bytes([(k << 2) | 1, (len(v) << 1) | 1]) + v, cr=mine)
++        if not command:
++            job = self.job
++            if kind == MCC_PN and len(val) >= 8 and job and job['stage'] == 'pn':    # the phone's terms for our channel
++                d = self.dlcs.setdefault(job['dlci'], Dlc())
++                d.credit_flow = val[1] >> 4 == 0xe
++                d.frame = max(23, min(struct.unpack_from('<H', val, 4)[0], RFCOMM_MAX_FRAME))
++                d.tx_credits, d.rx_credits = val[7] & 7, 7
++                job['stage'] = 'sabm'
++                self.frame(job['dlci'], SABM | PF, cr=1)
++            return                                  # else: an answer to our Modem Status Command
+         if kind == MCC_PN and len(val) >= 8:
+             dlci = val[0] & 0x3f
+             d = self.dlcs.setdefault(dlci, Dlc())
+@@ -480,7 +714,7 @@ class Peer:
+             if d and not d.msc_sent:
+                 d.msc_sent = True
+                 v = bytes([val[0] | 3, 0x8d])       # RTC, RTR, DV: ready
+-                self.frame(0, UIH, bytes([(MCC_MSC << 2) | 3, (len(v) << 1) | 1]) + v)
++                self.frame(0, UIH, bytes([(MCC_MSC << 2) | 3, (len(v) << 1) | 1]) + v, cr=mine)
+         elif kind in (0x24, 0x14, 0x08, 0x28, 0x18):        # port settings, line status, test, flow on / off
+             answer(val)
+         else:
+diff --git a/tools/hostbridge/services/bt.py b/tools/hostbridge/services/bt.py
+index 7466eb6..64105d1 100644
+--- a/tools/hostbridge/services/bt.py
++++ b/tools/hostbridge/services/bt.py
+@@ -217,8 +217,16 @@ class Handler:
+                 self.log('fake controller: %s' % e)
+                 return KErrArgument
+             self.addr = self.fake.addr
++            self._outbox(self.gen)
+         return KErrNone
+ 
++    def _outbox(self, gen):
++        """the fake device looks every 3 s for a file to send the phone, while this controller lives"""
++        if gen != self.gen or self.fake is None or not self.env.get('HOSTBRIDGE_BT_OUTBOX'):
++            return
++        self.fake.outbox_poll()
++        self._later(3.0, lambda: self._outbox(gen))
++
+     def _close_dev(self):
+         if self.dev is not None:
+             if self._sel():
