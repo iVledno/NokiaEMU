@@ -19,24 +19,21 @@ No firmware is included. You need your own firmware files for the phone.
 | Slide | closed, keypad open, and landscape (media slide) |
 | SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
+| Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. Calls are silent (no voice) |
 | Incoming text message | any sender and text, while the phone runs |
+| Sound | ringtones and other phone sounds play on the PC |
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
 
 ## What does not work (engine limits)
 
-- **Calls**, incoming or outgoing, and the microphone.
+- **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
 - **Camera.** Opening the Camera app shows a blank screen for a few seconds; press End to leave.
 - Bluetooth, WLAN, GPS, USB, TV-out, the accelerometer.
 - Taking the SIM out while the phone is on (it needs a restart).
-- **Unlocking locked keys.** If the phone's keys get locked (left soft key, then `*`), the lock
-  cannot be opened from the PC. Use *Go back to saved state* in the menu. A factory-new phone also
-  locks its keys after one idle minute; switch that off once, on the phone:
-  Menu > Tools > Settings > General > Security > Phone and SIM card > Keypad autolock period > None.
-  Then use *Save phone state* so you can always come back to an unlocked phone.
-- Sound is passed to Windows through WSLg. The engine starts with it without errors, but whether
-  it is audible has not been confirmed yet. It can be switched off in Controls.
+- Sound is passed to Windows through WSLg (measured: a ringing phone produces sound on WSLg's
+  Windows output). If nothing is heard, check the Windows volume mixer. It can be switched off in Controls.
 
 ## Requirements
 
@@ -71,9 +68,13 @@ opens the phone list. Choose a phone and press **Switch on**. The first start ta
 
 - **Left mouse button** on a key presses it; on the phone's body it drags the phone.
 - **Right mouse button** opens the menu: Controls, Slide, Size, screenshots, the keyboard key list,
-  Restart, Save phone state, Go back to saved state, Reset to factory, Phone list.
+  Unlock keys, Restart, Save phone state, Go back to saved state, Reset to factory, Phone list.
 - The **strip beside the phone** has close, minimise, Controls, next slide position, screenshot, menu.
-- **Controls** holds the battery, charger, SIM card, incoming text message, sound, clock and slide.
+- **Controls** holds the battery, charger, SIM card, calls, incoming text message, sound, clock and slide.
+- **Locked keys** (a key symbol on the screen, "Unlock" above the left soft key): press the left soft
+  key, then the right soft key – or pick *Unlock keys* in the menu. A factory-new phone locks its keys
+  after an idle minute; Menu > Tools > Settings > General > Security > Phone and SIM card >
+  Keypad autolock period > None switches that off.
 
 ### PC keyboard
 

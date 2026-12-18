@@ -25,11 +25,12 @@ import javax.swing.JTextField;
 import javax.swing.Timer;
 
 import nokiaemu.profile.PhoneProfile;
+import nokiaemu.util.CallText;
 import nokiaemu.util.Settings;
 import nokiaemu.util.SmsPdu;
 
 /**
- * The phone's surroundings: battery and charger, SIM card, incoming text messages, sound, clock
+ * The phone's surroundings: battery and charger, SIM card, calls, incoming text messages, sound, clock
  * and slide. Live controls act at once; the ones the phone only reads when it starts say so and
  * are applied with "Restart phone".
  */
@@ -64,6 +65,8 @@ final class ControlPanel extends JDialog {
         root.add(section(battery()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(sim()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(calls()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(message()));
         root.add(Box.createVerticalStrut(10));
@@ -202,6 +205,69 @@ final class ControlPanel extends JDialog {
         return p;
     }
 
+    private JPanel calls() {
+        JPanel p = column();
+        p.add(Theme.heading("Calls"), wide(0));
+        JTextField from = Theme.field(settings.get("callFrom", "+40722123456"), 14);
+        JButton ring = Theme.button("Call the phone", false);
+        JButton answer = Theme.button("Answer", false);
+        JButton hangUp = Theme.button("Hang up", false);
+        JLabel state = Theme.muted("No call.");
+        answer.setToolTipText("The other side picks up the call the phone is making");
+        hangUp.setToolTipText("The other side ends or rejects the call");
+        answer.setEnabled(false);
+        hangUp.setEnabled(false);
+
+        ring.addActionListener(e -> {
+            String number = CallText.tidyNumber(from.getText());
+            if (!CallText.validNumber(number)) {
+                say("The caller's number can have up to 22 digits, with + in front for a country code.", Theme.WARN);
+                return;
+            }
+            if (!settings.getBool("sim", true)) {
+                say("The phone has no SIM card, so nobody can call it.", Theme.WARN);
+                return;
+            }
+            settings.set("callFrom", number);
+            phone.callCommand("incoming " + number, error -> report(error, "The phone is ringing"));
+        });
+        answer.addActionListener(e -> phone.callCommand("answer", error -> report(error, "The other side answered")));
+        hangUp.addActionListener(e -> phone.callCommand("hangup", error -> report(error, "The other side hung up")));
+
+        // what the network sees, asked once a second while this window is open
+        Timer poll = new Timer(1000, e -> phone.callState(s -> {
+            state.setText(CallText.describe(s));
+            answer.setEnabled(s.startsWith("dialing") || s.startsWith("alerting"));
+            hangUp.setEnabled(!s.equals("idle") && !s.startsWith("ending"));
+            ring.setEnabled(s.equals("idle"));
+        }));
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) { poll.start(); }
+
+            @Override
+            public void componentHidden(java.awt.event.ComponentEvent e) { poll.stop(); }
+        });
+
+        p.add(Theme.label("Caller"), at(0, 1));
+        GridBagConstraints c = at(1, 1);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(from, c);
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        row.setOpaque(false);
+        row.add(ring);
+        row.add(Box.createHorizontalStrut(8));
+        row.add(answer);
+        row.add(Box.createHorizontalStrut(8));
+        row.add(hangUp);
+        p.add(row, wide(2));
+        p.add(state, wide(3));
+        p.add(Theme.muted("<html>Dial on the phone to call out: the other side answers by itself after a few<br>"
+                + "seconds. Calls are silent – there is no voice in either direction.</html>"), wide(4));
+        return p;
+    }
+
     private JPanel message() {
         JPanel p = column();
         p.add(Theme.heading("Incoming text message"), wide(0));
@@ -284,9 +350,9 @@ final class ControlPanel extends JDialog {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "incoming and outgoing calls · camera · microphone · Bluetooth · WLAN · GPS · USB ·<br>"
-                + "taking the SIM out while the phone is on (it needs a restart) \u00b7 unlocking locked keys<br>"
-                + "(never press the left soft key and then *; if the keys are locked, use<br>the menu's \"Go back to saved state\")</html>");
+                + "voice in calls · camera · microphone · Bluetooth · WLAN · GPS · USB ·<br>"
+                + "taking the SIM out while the phone is on (it needs a restart).<br>"
+                + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");
         p.add(l, wide(1));
         return p;
     }

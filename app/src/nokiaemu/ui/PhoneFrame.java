@@ -257,6 +257,7 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("Take screenshot   (Ctrl+S)", this::screenshot));
         menu.add(item("Open screenshots folder", this::openScreenshots));
         menu.add(item("Keyboard keys...", this::showKeys));
+        if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();
         menu.add(item("Restart phone", this::restartPhone));
         menu.add(item("Save phone state...", this::saveState));
@@ -434,6 +435,28 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
+    /** Opens the phone's key lock as its owner would: left soft key ("Unlock"), then right soft key ("OK"). */
+    private void unlockKeys() {
+        KeyDef unlock = profile.key("lsk"), ok = profile.key("rsk");
+        if (unlock == null || ok == null) return;
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                for (KeyDef k : List.of(unlock, ok)) {
+                    q.keyDown(k.qcode());
+                    Thread.sleep(150);
+                    q.keyUp(k.qcode());
+                    Thread.sleep(600);          // the phone asks "Unlock keypad?" before it takes the second key
+                }
+            } catch (IOException e) {
+                // see sendKey
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
     private void tap(String qcode) {
         keyQueue.execute(() -> {
             QmpClient q = qmp;
@@ -464,6 +487,47 @@ public final class PhoneFrame extends JFrame {
         return modemSet("sms", pduHex);
     }
 
+    /**
+     * Plays the network's side of a voice call: "incoming NUMBER" rings the phone, "answer" picks up the
+     * phone's outgoing call, "hangup" ends or rejects the call. {@code done} gets null, or why the phone
+     * refused, on the event thread.
+     */
+    void callCommand(String command, java.util.function.Consumer<String> done) {
+        if (qmp == null) {
+            done.accept("The phone is not running yet.");
+            return;
+        }
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            String error = null;
+            try {
+                if (q == null) error = "The phone is not running yet.";
+                else q.qomSet(MODEM, "call", command);
+            } catch (QmpClient.QmpCommandException e) {
+                error = nokiaemu.util.CallText.refusal(e.getMessage());
+            } catch (IOException e) {
+                error = "The link to the phone broke.";
+            }
+            String result = error;
+            SwingUtilities.invokeLater(() -> done.accept(result));
+        });
+    }
+
+    /** Reads the call as the network sees it: "idle", or "dialing|alerting|incoming|active|held|ending NUMBER". */
+    void callState(java.util.function.Consumer<String> result) {
+        if (qmp == null) return;
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                String state = q.qomGet(MODEM, "call");
+                SwingUtilities.invokeLater(() -> result.accept(state));
+            } catch (IOException e) {
+                // an engine without call support, or a dead link: nothing to show
+            }
+        });
+    }
+
     private String modemSet(String property, String value) {
         if (qmp == null) return "The phone is not running yet.";
         keyQueue.execute(() -> {
@@ -488,14 +552,14 @@ public final class PhoneFrame extends JFrame {
 
     private void confirmReset() {
         int a = JOptionPane.showConfirmDialog(this,
-                "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files.\n\nA factory-new phone locks its keys after a minute and the lock cannot be opened here.\nSwitch that off first: Menu > Tools > Settings > General > Security >\nPhone and SIM card > Keypad autolock period > None.",
+                "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files.\n\nA factory-new phone locks its keys after an idle minute. To open the lock press the\nleft soft key and then the right soft key, or use \"Unlock keys\" in the menu.",
                 "Reset phone", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (a == JOptionPane.OK_OPTION) restart("--reset");
     }
 
     private void saveState() {
         int a = JOptionPane.showConfirmDialog(this,
-                "Save the phone as it is now?\n\nThe phone restarts. Later, \"Go back to saved state\" returns it to this moment,\nfor example when its keys got locked. An earlier saved state is replaced.",
+                "Save the phone as it is now?\n\nThe phone restarts. Later, \"Go back to saved state\" returns it to this moment,\nfor example after trying out settings. An earlier saved state is replaced.",
                 "Save phone state", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (a == JOptionPane.OK_OPTION) restart("--save");
     }

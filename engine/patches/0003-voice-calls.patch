@@ -1,0 +1,525 @@
+Voice calls for the fake modem.
+
+The N95 answered every dialled number with "Emergency calls only": NokiaTSY reads the first byte of the
+MTC RF status reply as the RF state and the modem sent 0 there, so CommonTSY refused to dial with
+KErrGsmOfflineOpNotAllowed. That byte now carries the RF state. On top of that the modem gets a PN_CALL
+server for one voice call (outgoing, incoming, answer, hold, release) with the network played by the
+host through the QOM property "call" (incoming NUMBER | answer | hangup; reading it gives the state),
+and a property "isi" to send the phone a raw ISI message for experiments.
+
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem.c b/src/qemu-syborg/hw/arm/syborg_modem.c
+index c6c5687..c2aa8fc 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem.c
+@@ -461,6 +461,7 @@ static void modem_realize(DeviceState *dev, Error **errp)
+     }
+     s->power_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, sybmodem_power_fire, s);
+     s->sms_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, sybmodem_sms_fire, s);
++    s->call_timer = timer_new_ms(QEMU_CLOCK_VIRTUAL, sybmodem_call_fire, s);
+     d->ms_len = -1;
+     if (d->modemstate && *d->modemstate) {     /* read now: the phone's first requests see the host's state */
+         d->ms_timer = timer_new_ms(QEMU_CLOCK_REALTIME, modem_state_poll, d);
+@@ -698,6 +699,32 @@ static char *modem_get_vibra(Object *obj, Error **errp)
+                            v->res, v->id, v->op);
+ }
+ 
++/* QOM property "call": write "incoming NUMBER" | "answer" | "hangup" (the network's side of the voice call,
++   sybmodem_call); read: "idle" or "<state> <number>" */
++static void modem_set_call(Object *obj, const char *value, Error **errp)
++{
++    const char *err = sybmodem_call(&SYBORG_MODEM(obj)->core, value);
++    if (err) {
++        error_setg(errp, "syborg-modem: call: %s", err);
++    }
++}
++
++static char *modem_get_call(Object *obj, Error **errp)
++{
++    char b[48];
++    sybmodem_call_state(&SYBORG_MODEM(obj)->core, b, sizeof(b));
++    return g_strdup(b);
++}
++
++/* QOM property "isi" (write): a raw ISI message to the phone, "CH RR ID DATA.." in hex (experiments) */
++static void modem_set_isi(Object *obj, const char *value, Error **errp)
++{
++    const char *err = sybmodem_isi(&SYBORG_MODEM(obj)->core, value);
++    if (err) {
++        error_setg(errp, "syborg-modem: isi: %s", err);
++    }
++}
++
+ static void syborg_modem_class_init(ObjectClass *oc, const void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(oc);
+@@ -707,6 +734,10 @@ static void syborg_modem_class_init(ObjectClass *oc, const void *data)
+     device_class_set_props(dc, syborg_modem_properties);
+     object_class_property_add_str(oc, "sms", NULL, modem_set_sms);
+     object_class_property_set_description(oc, "sms", "deliver an incoming SMS: SMS-DELIVER TPDU in hex");
++    object_class_property_add_str(oc, "call", modem_get_call, modem_set_call);
++    object_class_property_set_description(oc, "call", "voice call, network side: incoming NUMBER | answer | hangup");
++    object_class_property_add_str(oc, "isi", NULL, modem_set_isi);
++    object_class_property_set_description(oc, "isi", "raw ISI message to the phone: CH RR ID DATA.. in hex");
+     object_class_property_add_str(oc, "battery", modem_get_battery, modem_set_battery);
+     object_class_property_set_description(oc, "battery", "host power supply: CAPACITY,CHARGER[,STATUS] or empty");
+     object_class_property_add_str(oc, "vibra", modem_get_vibra, NULL);
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+index 6ae4ee0..52957f6 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -1709,6 +1709,374 @@ static bool rtc_request(SyborgModemState *s, uint32_t ch, uint8_t tid)
+     return true;
+ }
+ 
++/* ---- PN_CALL (01): one voice call at a time, the network played by the host.
++ *
++ * Messages and sub-blocks as in the public ISI call headers (oFono drivers/isimodem/call.h) [I for this TSY, V by
++ * running the N95's phone application against it]. Outgoing: CALL_PROPERTY_SET_REQ 21 (CLIR, CUG) -> 22, then
++ * CALL_CREATE_REQ 01 -> 02 {call id}, CALL_STATUS_IND 0F CREATE -> PROCEEDING -> MO_ALERT_IND 04 + MO_ALERTING ->
++ * ACTIVE when the other party answers (the host's "answer", or by itself after modem.call_answer_ms, default 4 s;
++ * 0 = never). Incoming (the host's "incoming NUMBER"): CALL_COMING_IND 03 + COMING, MT_ALERT_IND 05 +
++ * MT_ALERTING, CALL_ANSWER_REQ 07 -> 08, ANSWERED, ACTIVE. Release by the phone: CALL_RELEASE_REQ 09 -> 0A,
++ * MO_RELEASE; by the other party ("hangup"): CALL_RELEASE_IND 0B + MT_RELEASE; then CALL_TERMINATED_IND 0C and
++ * IDLE. No speech path: the call is silent. */
++enum { CS_IDLE = 0, CS_CREATE, CS_COMING, CS_PROCEEDING, CS_MO_ALERTING, CS_MT_ALERTING, CS_WAITING, CS_ANSWERED,
++       CS_ACTIVE, CS_MO_RELEASE, CS_MT_RELEASE, CS_HOLD_INITIATED, CS_HOLD, CS_RETRIEVE_INITIATED,
++       CS_TERMINATED = 0x0f };
++
++static void call_ind(SyborgModemState *s, uint8_t id, const uint8_t *d, uint32_t len)
++{
++    for (unsigned p = 0; p < MODEM_PORTS; p++) {
++        for (unsigned n = 0; n < MODEM_CHANNELS; n++) {
++            uint32_t key = s->chan_key[p][n];
++            if (key && modem_subscribed(modem_chan(s, key), 0x01, id)) {
++                modem_reply(s, key, 0x01, 0x00, id, d, len);
++            }
++        }
++    }
++}
++
++/* CALL_ORIGIN_ADDRESS 01 / CALL_DESTINATION_ADDRESS 03 {id, len, type, presentation, 0, chars, UCS-2 BE..} */
++static int call_addr_sb(uint8_t *d, uint8_t sb, const char *num)
++{
++    int intl = num[0] == '+';
++    num += intl;
++    int n = strlen(num), l = (6 + 2 * n + 3) & ~3;
++    memset(d, 0, l);
++    d[0] = sb; d[1] = l; d[2] = intl ? 0x91 : 0x81; d[5] = n;
++    for (int i = 0; i < n; i++) {
++        d[7 + 2 * i] = num[i];
++    }
++    return l;
++}
++
++static int call_cause_sb(SyborgModemState *s, uint8_t *d)
++{
++    d[0] = 0x08; d[1] = 0x04; d[2] = s->call_cause_type; d[3] = s->call_cause;
++    return 4;
++}
++
++static void call_status(SyborgModemState *s, uint8_t st)
++{
++    static const char *const name[16] = { "idle", "create", "coming", "proceeding", "MO alerting", "MT alerting",
++        "waiting", "answered", "active", "MO release", "MT release", "hold initiated", "hold",
++        "retrieve initiated", "?", "terminated" };
++    uint8_t d[96];
++    int o = 0;
++    s->call_status = st;
++    d[o++] = s->call_id; d[o++] = 0;
++    d[o++] = 0x0a; d[o++] = 0x04; d[o++] = st; d[o++] = 0x00; d[1]++;             /* CALL_STATUS */
++    d[o++] = 0x07; d[o++] = 0x04; d[o++] = 0x01; d[o++] = 0x00; d[1]++;           /* CALL_MODE speech */
++    if (st != CS_IDLE && s->call_number[0]) {
++        o += call_addr_sb(d + o, s->call_mt ? 0x01 : 0x03, s->call_number); d[1]++;
++    }
++    if (st == CS_MO_RELEASE || st == CS_MT_RELEASE || st == CS_TERMINATED || st == CS_IDLE) {
++        o += call_cause_sb(s, d + o); d[1]++;
++    }
++    call_ind(s, 0x0f, d, o);
++    modem_log(s, 0, "call %u: %s%s%s", s->call_id, name[st & 15], s->call_number[0] ? " " : "", s->call_number);
++}
++
++static void call_later(SyborgModemState *s, int ms)
++{
++    if (s->call_timer) {
++        modem_timer_mod(s, s->call_timer, ms);
++    }
++}
++
++void sybmodem_call_fire(void *opaque)
++{
++    SyborgModemState *s = opaque;
++    uint8_t d[8];
++    if (!s->call_id) {
++        return;
++    }
++    d[0] = s->call_id; d[1] = 0;
++    switch (s->call_status) {
++    case CS_CREATE:
++        call_status(s, CS_PROCEEDING);
++        call_later(s, 1200);
++        break;
++    case CS_PROCEEDING: {
++        call_ind(s, 0x04, d, 2);                    /* CALL_MO_ALERT_IND: the other phone rings */
++        call_status(s, CS_MO_ALERTING);
++        int ms = modem_config_int(s, "modem.call_answer_ms", 4000);
++        if (ms > 0) {
++            call_later(s, ms);
++        }
++        break;
++    }
++    case CS_MO_ALERTING:
++    case CS_ANSWERED:
++        call_status(s, CS_ACTIVE);
++        break;
++    case CS_COMING:
++        call_ind(s, 0x05, d, 2);                    /* CALL_MT_ALERT_IND: this phone rings */
++        call_status(s, CS_MT_ALERTING);
++        break;
++    case CS_HOLD_INITIATED:
++        call_status(s, CS_HOLD);
++        break;
++    case CS_RETRIEVE_INITIATED:
++        call_status(s, CS_ACTIVE);
++        break;
++    case CS_MO_RELEASE:
++    case CS_MT_RELEASE:
++        d[1] = 1;
++        call_cause_sb(s, d + 2);
++        call_ind(s, 0x0c, d, 6);                    /* CALL_TERMINATED_IND */
++        call_status(s, CS_IDLE);
++        s->call_id = 0;
++        s->call_number[0] = 0;
++        break;
++    }
++}
++
++static void call_resp_cause(SyborgModemState *s, uint32_t ch, uint8_t tid, uint8_t id, uint8_t call_id,
++                            uint8_t type, uint8_t cause)
++{
++    const uint8_t d[6] = { call_id, 0x01, 0x08, 0x04, type, cause };
++    modem_reply(s, ch, 0x01, tid, id, d, 6);
++}
++
++static bool call_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint32_t len, uint8_t tid, uint8_t id)
++{
++    const uint8_t *q = m + 10;
++    uint32_t ql = len > 10 ? len - 10 : 0;
++    uint8_t rid = ql > 0 ? q[0] : 0;
++    switch (id) {
++    case 0x21: {                    /* CALL_PROPERTY_SET_REQ {0, nsb, CALL_PROPERTY_INFO 13 {property, value}, ..} ->
++                                       22 with the property back (no CALL_CAUSE = accepted) */
++        uint8_t d[6] = { 0x00, 0x01, 0x13, 0x04, 0x00, 0x00 };
++        if (ql >= 6 && q[2] == 0x13) {
++            d[4] = q[4]; d[5] = q[5];
++        }
++        modem_reply(s, ch, 0x01, tid, 0x22, d, 6);
++        return true;
++    }
++    case 0x01:                      /* CALL_CREATE_REQ {0, nsb, MODE, [ORIGIN_INFO], DESTINATION_ADDRESS ..} */
++    case 0x2a: {                    /* CALL_CREATE_NO_SIMATK_REQ: the same */
++        if (s->call_id) {
++            call_resp_cause(s, ch, tid, 0x02, 0x00, 0x02, 0x07);    /* server: call active */
++            return true;
++        }
++        s->call_number[0] = 0;
++        for (uint32_t o = 2; o + 2 <= ql && q[o + 1] >= 4 && o + q[o + 1] <= ql; o += q[o + 1]) {
++            if (q[o] == 0x03 && q[o + 1] >= 6) {
++                int n = MIN(q[o + 5], (q[o + 1] - 6) / 2), k = 0;
++                if ((q[o + 2] & 0x70) == 0x10) {
++                    s->call_number[k++] = '+';
++                }
++                for (int i = 0; i < n && k < (int)sizeof(s->call_number) - 1; i++) {
++                    uint8_t c = q[o + 7 + 2 * i];
++                    s->call_number[k++] = c >= 0x20 && c < 0x7f ? c : '?';
++                }
++                s->call_number[k] = 0;
++            }
++        }
++        s->call_id = 1; s->call_mt = 0; s->call_held = 0;
++        s->call_cause_type = 0x01; s->call_cause = 0x03;
++        const uint8_t d[2] = { s->call_id, 0x00 };
++        modem_reply(s, ch, 0x01, tid, 0x02, d, 2);
++        call_status(s, CS_CREATE);
++        call_later(s, 400);
++        return true;
++    }
++    case 0x07: {                    /* CALL_ANSWER_REQ {call id, nsb} */
++        if (!s->call_id || !s->call_mt || (s->call_status != CS_COMING && s->call_status != CS_MT_ALERTING)) {
++            call_resp_cause(s, ch, tid, 0x08, rid, 0x02, 0x01);     /* server: no call */
++            return true;
++        }
++        const uint8_t d[2] = { s->call_id, 0x00 };
++        modem_reply(s, ch, 0x01, tid, 0x08, d, 2);
++        call_status(s, CS_ANSWERED);
++        call_later(s, 300);
++        return true;
++    }
++    case 0x09: {                    /* CALL_RELEASE_REQ {call id, nsb, CALL_CAUSE {type, cause}} -> 0A, the cause back */
++        uint8_t type = 0x01, cause = 0x03;
++        if (ql >= 6 && q[2] == 0x08) {
++            type = q[4]; cause = q[5];
++        }
++        if (!s->call_id || s->call_status == CS_MO_RELEASE || s->call_status == CS_MT_RELEASE) {
++            call_resp_cause(s, ch, tid, 0x0a, rid, 0x02, 0x01);
++            return true;
++        }
++        s->call_cause_type = type; s->call_cause = cause;
++        call_resp_cause(s, ch, tid, 0x0a, s->call_id, type, cause);
++        call_status(s, CS_MO_RELEASE);
++        call_later(s, 300);
++        return true;
++    }
++    case 0x34: {                    /* CALL_RELEASE_END_REQ */
++        const uint8_t d[2] = { rid, 0x00 };
++        modem_reply(s, ch, 0x01, tid, 0x35, d, 2);
++        return true;
++    }
++    case 0x0d: {                    /* CALL_STATUS_REQ {call id, nsb} -> 0E {id, nsb, CALL_STATUS_INFO 0B {call id, mode,
++                                       mode info, status}} */
++        uint8_t d[10] = { rid, 0x00 };
++        int o = 2;
++        if (s->call_id) {
++            d[1] = 1;
++            d[o++] = 0x0b; d[o++] = 0x08; d[o++] = s->call_id; d[o++] = 0x01; d[o++] = 0x00;
++            d[o++] = s->call_status; d[o++] = 0x00; d[o++] = 0x00;
++        }
++        modem_reply(s, ch, 0x01, tid, 0x0e, d, o);
++        return true;
++    }
++    case 0x11: {                    /* CALL_CONTROL_REQ {call id, nsb, CALL_OPERATION 09 {op}}: hold 01, retrieve 02 */
++        uint8_t op = ql >= 5 && q[2] == 0x09 ? q[4] : 0;
++        if (!s->call_id || !((op == 0x01 && s->call_status == CS_ACTIVE) || (op == 0x02 && s->call_status == CS_HOLD))) {
++            call_resp_cause(s, ch, tid, 0x12, rid, 0x02, 0x11);     /* server: not allowed */
++            return true;
++        }
++        const uint8_t d[6] = { s->call_id, 0x01, 0x09, 0x04, op, 0x00 };
++        modem_reply(s, ch, 0x01, tid, 0x12, d, 6);
++        call_ind(s, 0x13, d, 6);                    /* CALL_CONTROL_IND */
++        call_status(s, op == 0x01 ? CS_HOLD_INITIATED : CS_RETRIEVE_INITIATED);
++        call_later(s, 300);
++        return true;
++    }
++    case 0x17:                      /* CALL_DTMF_SEND_REQ -> 18 */
++    case 0x19: {                    /* CALL_DTMF_STOP_REQ -> 1A */
++        const uint8_t d[2] = { rid, 0x00 };
++        modem_reply(s, ch, 0x01, tid, id + 1, d, 2);
++        return true;
++    }
++    case 0xa4: {                    /* CALL_GSM_BLACKLIST_CLEAR_REQ -> A5 */
++        const uint8_t d[2] = { 0x00, 0x00 };
++        modem_reply(s, ch, 0x01, tid, 0xa5, d, 2);
++        return true;
++    }
++    }
++    return false;                   /* the reply table (emergency number check 28, CCP AA, ..) */
++}
++
++const char *sybmodem_call(SyborgModemState *s, const char *cmd)
++{
++    while (*cmd == ' ') {
++        cmd++;
++    }
++    if (!strncmp(cmd, "incoming", 8)) {
++        const char *num = cmd + 8;
++        while (*num == ' ' || *num == ':') {
++            num++;
++        }
++        size_t n = strlen(num);
++        if (n >= sizeof(s->call_number)) {
++            return "number over 23 characters";
++        }
++        for (size_t i = 0; i < n; i++) {
++            if (!((num[i] >= '0' && num[i] <= '9') || num[i] == '*' || num[i] == '#' || (i == 0 && num[i] == '+'))) {
++                return "number: digits, * and #, with an optional leading +";
++            }
++        }
++        if (s->call_id) {
++            return "a call is already in progress";
++        }
++        bool ready = false;
++        for (unsigned p = 0; p < MODEM_PORTS; p++) {
++            for (unsigned c = 0; c < MODEM_CHANNELS; c++) {
++                uint32_t key = s->chan_key[p][c];
++                ready |= key && modem_subscribed(modem_chan(s, key), 0x01, 0x03);
++            }
++        }
++        if (!ready || !sim_present(s)) {
++            return "the phone is not ready for calls (still starting, or no SIM)";
++        }
++        memcpy(s->call_number, num, n + 1);
++        s->call_id = 1; s->call_mt = 1; s->call_held = 0;
++        s->call_cause_type = 0x03; s->call_cause = 0x10;
++        uint8_t d[64];
++        int o = 0;
++        d[o++] = s->call_id; d[o++] = 1;
++        d[o++] = 0x07; d[o++] = 0x04; d[o++] = 0x01; d[o++] = 0x00;               /* CALL_MODE speech */
++        if (n) {
++            o += call_addr_sb(d + o, 0x01, s->call_number); d[1]++;
++        }
++        call_ind(s, 0x03, d, o);                    /* CALL_COMING_IND */
++        call_status(s, CS_COMING);
++        call_later(s, 300);
++        return NULL;
++    }
++    if (!strcmp(cmd, "answer")) {
++        if (!s->call_id || s->call_mt || (s->call_status != CS_MO_ALERTING && s->call_status != CS_PROCEEDING &&
++                                          s->call_status != CS_CREATE)) {
++            return "no outgoing call is ringing";
++        }
++        if (s->call_status != CS_MO_ALERTING) {
++            const uint8_t d[2] = { s->call_id, 0 };
++            call_ind(s, 0x04, d, 2);
++            call_status(s, CS_MO_ALERTING);
++        }
++        call_later(s, 50);
++        return NULL;
++    }
++    if (!strcmp(cmd, "hangup")) {
++        if (!s->call_id || s->call_status == CS_MO_RELEASE || s->call_status == CS_MT_RELEASE) {
++            return "no call";
++        }
++        /* network: normal call clearing (16); user busy (17) for a call that was never answered */
++        s->call_cause_type = 0x03;
++        s->call_cause = !s->call_mt && s->call_status < CS_ANSWERED ? 0x11 : 0x10;
++        uint8_t d[6] = { s->call_id, 0x01 };
++        call_cause_sb(s, d + 2);
++        call_ind(s, 0x0b, d, 6);                    /* CALL_RELEASE_IND */
++        call_status(s, CS_MT_RELEASE);
++        call_later(s, 300);
++        return NULL;
++    }
++    return "incoming NUMBER | answer | hangup";
++}
++
++void sybmodem_call_state(SyborgModemState *s, char *out, int max)
++{
++    const char *st = "idle";
++    if (s->call_id) {
++        switch (s->call_status) {
++        case CS_CREATE: case CS_PROCEEDING: st = "dialing"; break;
++        case CS_MO_ALERTING: st = "alerting"; break;
++        case CS_COMING: case CS_MT_ALERTING: case CS_WAITING: st = "incoming"; break;
++        case CS_ANSWERED: case CS_ACTIVE: case CS_RETRIEVE_INITIATED: st = "active"; break;
++        case CS_HOLD_INITIATED: case CS_HOLD: st = "held"; break;
++        default: st = "ending"; break;
++        }
++        snprintf(out, max, "%s %s", st, s->call_number);
++        return;
++    }
++    snprintf(out, max, "%s", st);
++}
++
++const char *sybmodem_isi(SyborgModemState *s, const char *hex)
++{
++    uint8_t b[300];
++    int n = 0;
++    for (const char *p = hex; *p; ) {
++        if (*p == ' ') {
++            p++;
++            continue;
++        }
++        int hi = hex_nibble(p[0]), lo = p[1] ? hex_nibble(p[1]) : -1;
++        if (hi < 0 || lo < 0 || n == (int)sizeof(b)) {
++            return "CH RR ID DATA.. in hex";
++        }
++        b[n++] = hi << 4 | lo;
++        p += 2;
++    }
++    if (n < 3 || b[0] >= MODEM_CHANNELS) {
++        return "CH RR ID DATA.. in hex";
++    }
++    for (unsigned p = 0; p < MODEM_PORTS; p++) {
++        uint32_t key = s->chan_key[p][b[0]];
++        if (key) {
++            modem_reply(s, key, b[1], 0x00, b[2], b + 3, n - 3);
++            return NULL;
++        }
++    }
++    return "channel not open";
++}
++
++
+ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint32_t len)
+ {
+     uint8_t res = m[3], tid = m[8], id = m[9];
+@@ -1718,6 +2086,9 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+         modem_audio_params(s, m, len);      /* side effect only: the reply comes from the table */
+     }
+ 
++    if (res == 0x01 && call_request(s, ch, m, len, tid, id)) {
++        return;
++    }
+     if (res == RES_MTC) {
+         switch (id) {
+         case 0x02: {                /* MTC_STATE_QUERY_REQ -> current and target state: NORMAL, or the state the
+@@ -1760,7 +2131,11 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+                                        else 0 (0xF0176CAE); x a RAM value not identified, 00 [V rule, I x]
+                                        docs/research/n95-isi-encoders.md 2 (was the table's {00 00}) */
+             const uint8_t st = mtc_effective(s);
+-            const uint8_t d[2] = { 0x00, st == 0x01 || st == 0x04 || st == 0x05 };
++            /* the first byte is what NokiaTSY reads (0x808c844c, offset 10): 0 = RF off, which makes
++               CommonTSY's Dial fail with KErrGsmOfflineOpNotAllowed ("Emergency calls only"); so it
++               carries the RF value too [V phone side] */
++            const uint8_t rf = st == 0x01 || st == 0x04 || st == 0x05;
++            const uint8_t d[2] = { rf, rf };
+             modem_reply(s, ch, res, tid, 0x79, d, 2);
+             return;
+         }
+@@ -2896,6 +3271,11 @@ void sybmodem_reset(SyborgModemState *s)
+     s->sms_key = 0;
+     s->sms_held = 0;
+     modem_timer_del(s, s->sms_timer);
++    s->call_id = s->call_status = s->call_mt = s->call_held = 0;
++    s->call_number[0] = 0;
++    if (s->call_timer) {
++        modem_timer_del(s, s->call_timer);
++    }
+     s->data_ch = s->data_port = 0;
+     s->gpds_cid = s->pipe_next = 0;
+     s->gpds_attached = s->gpds_detached = 0;
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.h b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+index 13dbab4..70f025a 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.h
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+@@ -194,6 +194,11 @@ typedef struct SyborgModemState {
+     uint8_t sms_hold_len[MODEM_SMS_HELD];
+     uint32_t sms_held;
+     SybModemTimer *sms_timer;
++    /* PN_CALL (01): the one voice call (not migrated). call_id 0 = none */
++    SybModemTimer *call_timer;
++    uint8_t call_id, call_status, call_mt, call_held;
++    uint8_t call_cause_type, call_cause;
++    char call_number[24];
+     uint8_t data_ch, data_port;     /* the active context's data channel (DATAPORT) and port, 0 = none */
+     uint32_t data_tx, data_rx;      /* packets each way (log the first few) */
+     uint32_t df_drops;
+@@ -234,7 +239,7 @@ typedef struct SyborgModemState {
+ } SyborgModemState;
+ 
+ /* set-up: host and config first, then the host creates the timers (late[i].timer with sybmodem_late_fire
+- * and &late[i], power_timer with sybmodem_power_fire, sms_timer with sybmodem_sms_fire, both with s) */
++ * and &late[i], power_timer with sybmodem_power_fire, sms_timer with sybmodem_sms_fire, call_timer with sybmodem_call_fire, all with s) */
+ void sybmodem_init(SyborgModemState *s, const SybModemHost *host, void *ctx, const char *config);
+ /* the reply table text ("RR QQ PP LEN DATA..", hex; '#' comments), modified in place; returns the count */
+ int sybmodem_load_replies(SyborgModemState *s, char *text);
+@@ -247,6 +252,7 @@ void sybmodem_write(SyborgModemState *s, unsigned port, uint32_t off, uint32_t v
+ void sybmodem_late_fire(void *late);
+ void sybmodem_power_fire(void *s);
+ void sybmodem_sms_fire(void *s);
++void sybmodem_call_fire(void *s);
+ /* packet data from the host network (Ethernet frames); receive returns 0 to have the frame kept and retried */
+ bool sybmodem_net_can_receive(SyborgModemState *s);
+ size_t sybmodem_net_receive(SyborgModemState *s, const uint8_t *buf, size_t size);
+@@ -272,5 +278,12 @@ bool sybmodem_radio_parse(const char *text, size_t len, SybModemRadio *out);
+ void sybmodem_radio_changed(SyborgModemState *s);
+ /* an incoming SMS (SMS-DELIVER TPDU in hex): NULL, or why it was refused */
+ const char *sybmodem_sms(SyborgModemState *s, const char *hex);
++/* the voice call from the network's side: "incoming NUMBER" (a call arrives), "answer" (the other party picks
++   up the phone's outgoing call), "hangup" (the other party ends or rejects the call); NULL, or why not.
++   sybmodem_call_state: "idle", or "<state> <number>" with state dialing, alerting, incoming, active, held, ending */
++const char *sybmodem_call(SyborgModemState *s, const char *cmd);
++void sybmodem_call_state(SyborgModemState *s, char *out, int max);
++/* a raw ISI message to the phone ("CH RR ID DATA.." in hex: channel number, resource, message id): experiments */
++const char *sybmodem_isi(SyborgModemState *s, const char *hex);
+ 
+ #endif
