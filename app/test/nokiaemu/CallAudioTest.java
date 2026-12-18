@@ -11,25 +11,11 @@ final class CallAudioTest {
         eq(CallAudio.Program.SILENT, CallAudio.programFor("idle"));
         eq(CallAudio.Program.SILENT, CallAudio.programFor(null));
         eq(CallAudio.Program.SILENT, CallAudio.programFor("dialing +40722123456"));
-        eq(CallAudio.Program.RINGBACK, CallAudio.programFor("alerting +40722123456"));
+        eq(CallAudio.Program.SILENT, CallAudio.programFor("alerting +40722123456"));
         eq(CallAudio.Program.TALK, CallAudio.programFor("active +40722123456"));
         eq(CallAudio.Program.SILENT, CallAudio.programFor("incoming +40722123456"));
         eq(CallAudio.Program.SILENT, CallAudio.programFor("held +40722123456"));
         eq(CallAudio.Program.SILENT, CallAudio.programFor("ending +40722123456"));
-    }
-
-    static void testRingingTone() {
-        short[] s = CallAudio.ringback();
-        eq(5 * CallAudio.RATE, s.length);
-        int crossings = 0, peak = 0;
-        for (int i = 1; i < CallAudio.RATE; i++) {
-            if ((s[i - 1] < 0) != (s[i] < 0)) crossings++;
-            peak = Math.max(peak, Math.abs(s[i]));
-        }
-        check(Math.abs(crossings - 850) <= 2, "425 Hz for a second: " + crossings + " zero crossings");
-        check(peak > 8000 && peak <= 9000, "level " + peak);
-        eq((short) 0, s[0]);
-        for (int i = CallAudio.RATE; i < s.length; i++) check(s[i] == 0, "silence after the first second");
     }
 
     static void testWavRoundTrip() throws Exception {

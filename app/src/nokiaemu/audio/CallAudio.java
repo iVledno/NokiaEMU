@@ -20,7 +20,7 @@ import javax.sound.sampled.TargetDataLine;
 /**
  * The sound of a voice call, played by the PC in place of the network. The engine connects calls but carries no
  * voice (on the real phone the voice never passes the processor we emulate), so this plays the other side:
- * the ringing tone while the phone's own call rings there, and a spoken sentence once the call is connected.
+ * a spoken sentence once the call is connected. (The ringing tone before that is the engine's own.)
  * It can also record the PC's microphone during the call: what the other side would have heard.
  *
  * The phone's own volume, loudspeaker and mute settings do not reach here.
@@ -32,24 +32,13 @@ public final class CallAudio implements AutoCloseable {
     private static final int MAX_RECORDING = RATE * 2 * 60 * 30;   // half an hour
 
     /** What is on the line for a call state of the engine. */
-    public enum Program { SILENT, RINGBACK, TALK }
+    public enum Program { SILENT, TALK }
 
-    /** "alerting +40..." (ringing on the other side) and "active +40..." are the states with sound. */
+    /** "active +40..." is the state with sound. */
     public static Program programFor(String state) {
         if (state == null) return Program.SILENT;
-        if (state.startsWith("alerting")) return Program.RINGBACK;
         if (state.startsWith("active")) return Program.TALK;
         return Program.SILENT;
-    }
-
-    /** The European ringing tone: 425 Hz, one second on, four seconds off. One period, as samples. */
-    public static short[] ringback() {
-        short[] s = new short[RATE * 5];
-        for (int i = 0; i < RATE; i++) {
-            double fade = Math.min(1, Math.min(i, RATE - 1 - i) / 80.0);    // no click at the edges
-            s[i] = (short) Math.round(Math.sin(2 * Math.PI * 425 * i / RATE) * 9000 * fade);
-        }
-        return s;
     }
 
     private final Path recordings;
@@ -60,7 +49,6 @@ public final class CallAudio implements AutoCloseable {
         return t;
     });
     private final ConcurrentLinkedQueue<short[]> clips = new ConcurrentLinkedQueue<>();
-    private final short[] ring = ringback();
     private volatile Program program = Program.SILENT;
     private volatile boolean enabled = true, microphone;
     private volatile String greeting = "";
@@ -137,7 +125,7 @@ public final class CallAudio implements AutoCloseable {
         line.start();
         byte[] out = new byte[FRAME * 2];
         short[] clip = null;
-        int at = 0, ringAt = 0;
+        int at = 0;
         Program last = Program.SILENT;
         try {
             while (true) {
@@ -145,23 +133,17 @@ public final class CallAudio implements AutoCloseable {
                 if (p == Program.SILENT) break;
                 if (p != last) {
                     clip = null;
-                    ringAt = 0;
                     last = p;
                 }
                 for (int i = 0; i < FRAME; i++) {
                     short v = 0;
-                    if (p == Program.RINGBACK) {
-                        v = ring[ringAt];
-                        ringAt = (ringAt + 1) % ring.length;
-                    } else {
-                        if (clip == null) {
-                            clip = clips.poll();
-                            at = 0;
-                        }
-                        if (clip != null) {
-                            v = clip[at++];
-                            if (at >= clip.length) clip = null;
-                        }
+                    if (clip == null) {
+                        clip = clips.poll();
+                        at = 0;
+                    }
+                    if (clip != null) {
+                        v = clip[at++];
+                        if (at >= clip.length) clip = null;
                     }
                     out[2 * i] = (byte) v;
                     out[2 * i + 1] = (byte) (v >> 8);

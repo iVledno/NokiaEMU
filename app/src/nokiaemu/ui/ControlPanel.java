@@ -270,7 +270,7 @@ final class ControlPanel extends JDialog {
                 + "seconds.</html>"), wide(4));
 
         // the call's sound: played by this PC in place of the network (nokiaemu.audio.CallAudio)
-        JCheckBox voice = Theme.check("Sound in calls: ringing tone and the other side's voice");
+        JCheckBox voice = Theme.check("Sound in calls: the other side's voice");
         voice.setSelected(settings.getBool("callVoice", true));
         JTextField says = Theme.field(settings.get("callSays", PhoneFrame.DEFAULT_GREETING), 14);
         JButton sayIt = Theme.button("Say it", false);
