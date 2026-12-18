@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # nokiaemu engine launcher. Runs inside WSL (the Windows app copies it there and starts it).
-#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now]
+#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR]
 # Starts qembian's QEMU headless with the phone's screen on VNC display VNC_DISPLAY (TCP 5900+N)
 # and QMP on TCP QMP_PORT, both on loopback. The phone's drives are kept between runs in
 # <engine>/build/nokiaemu/<DEVICE_ID>/drives/; --reset deletes them first (factory reset).
 # --save first copies the drives to <...>/saved/ (a state to go back to), --restore copies them back.
 # --sim puts a virtual SIM card in (the phone registers on a network called OPERATOR), --sound plays
 # the phone's audio through WSLg, --clock-now forgets the date set in the phone (it follows the PC).
+# --files DIR exchanges files with the phone's mass memory (E:) before it starts, in place of the USB cable:
+# what lies in DIR/to-phone is copied onto E: and moved to DIR/sent, and the phone's own folders on E: are
+# copied out to DIR/from-phone.
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
-RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --reset) RESET=1 ;;
@@ -19,6 +22,7 @@ while [ $# -gt 0 ]; do
     --sim) SIM="${2:-}"; shift ;;
     --sound) SOUND=1 ;;
     --clock-now) CLOCK=1 ;;
+    --files) FILES="${2:-}"; shift ;;
   esac
   shift
 done
@@ -82,6 +86,43 @@ for kind in nvmem nvmem2; do
       || fail "could not create the phone's drive $(basename "$img") (is mtools installed? re-run engine/setup.sh)"
   fi
 done
+
+# Files in and out of the phone's mass memory (a FAT image), while the phone is off.
+phone_folder() {                 # where a loose file belongs on the phone, by its type
+  case "$(printf '%s' "${1##*.}" | tr 'A-Z' 'a-z')" in
+    jpg|jpeg|png|gif|bmp|svg) echo Images ;;
+    mp3|aac|m4a|wma|wav|amr|mid|midi|rng|awb) echo Sounds/Digital ;;
+    mp4|3gp|3g2|rm|flv|avi) echo Videos ;;
+    *) echo Others ;;
+  esac
+}
+exchange_files() {
+  local img="$DRIVES/nvmemory2.img" in="$FILES/to-phone" sent="$FILES/sent" out="$FILES/from-phone" n=0 f rel dest dir part
+  command -v mcopy > /dev/null || { echo "NOKIAEMU: mtools is not installed, files were not exchanged"; return; }
+  mkdir -p "$in" "$out" || { echo "NOKIAEMU: cannot use the files folder $FILES"; return; }
+  export MTOOLS_SKIP_CHECK=1
+  while IFS= read -r -d '' f; do
+    rel="${f#"$in"/}"
+    case "$rel" in */*) dest="$rel" ;; *) dest="$(phone_folder "$rel")/$rel" ;; esac
+    dir=""
+    IFS=/ read -r -a parts <<< "$(dirname "$dest")"
+    for part in "${parts[@]}"; do
+      dir="$dir/$part"; mmd -i "$img" -D s "::$dir" > /dev/null 2>&1
+    done
+    if mcopy -i "$img" -o -m "$f" "::/$dest" 2> /dev/null; then
+      mkdir -p "$sent/$(dirname "$rel")" && mv -f "$f" "$sent/$rel"; n=$((n + 1))
+    else
+      echo "NOKIAEMU: could not copy $rel to the phone (name not allowed there, or the phone's memory is full)"
+    fi
+  done < <(find "$in" -type f -print0 2> /dev/null)
+  find "$in" -mindepth 1 -type d -empty -delete 2> /dev/null
+  [ "$n" -gt 0 ] && echo "NOKIAEMU: $n file(s) copied to the phone's memory (E:)"
+  for dir in $(mdir -i "$img" -b :: 2> /dev/null | tr -d '\r' | sed -n 's#^::/\([^/]*\)/$#\1#p'); do
+    case "$(printf '%s' "$dir" | tr 'A-Z' 'a-z')" in private|sys|system|resource|cities) continue ;; esac
+    mcopy -i "$img" -s -n -m "::/$dir" "$out/" > /dev/null 2>&1
+  done
+}
+[ -n "$FILES" ] && [ -f "$DRIVES/nvmemory2.img" ] && exchange_files
 
 AUDIO=none
 if [ -n "$SOUND" ]; then

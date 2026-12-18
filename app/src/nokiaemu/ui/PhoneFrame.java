@@ -68,6 +68,7 @@ public final class PhoneFrame extends JFrame {
     private final Settings settings;
     private final Runnable onPhoneList;
     private final Path screenshotDir;
+    private final Path filesDir;
     private final ExecutorService keyQueue = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-keys"));
     private final ExecutorService lifecycle = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-lifecycle"));
     private final Map<Integer, KeyDef> heldPcKeys = new HashMap<>();
@@ -91,6 +92,7 @@ public final class PhoneFrame extends JFrame {
         this.view = new PhoneView(profile);
         this.engine = new EngineProcess(profile, root.resolve("engine").resolve("launch.sh"));
         this.screenshotDir = root.resolve("screenshots");
+        this.filesDir = root.resolve("phone-files");
 
         double zoom = settings.getDouble("zoom", 1.5);
         for (double z : ZOOMS) if (z == zoom) view.setZoom(z);
@@ -256,6 +258,7 @@ public final class PhoneFrame extends JFrame {
 
         menu.add(item("Take screenshot   (Ctrl+S)", this::screenshot));
         menu.add(item("Open screenshots folder", this::openScreenshots));
+        menu.add(item("Files for the phone...", this::openFiles));
         menu.add(item("Keyboard keys...", this::showKeys));
         if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();
@@ -580,7 +583,7 @@ public final class PhoneFrame extends JFrame {
         view.setStatus(reset ? "Resetting phone..." : drives != null ? "Copying the phone's drives..." : "Starting phone...", List.of("This takes up to a minute.", "Right-click the phone for the menu."));
         boolean clockNow = settings.getBool("clockNow", false) || reset;
         EngineProcess.Options o = new EngineProcess.Options(
-                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow);
+                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir);
         lifecycle.execute(() -> run(my, drives, o));
     }
 
@@ -744,6 +747,23 @@ public final class PhoneFrame extends JFrame {
         } catch (IOException e) {
             JOptionPane.showMessageDialog(this, "The screenshot could not be saved in\n" + screenshotDir + "\n\n" + e.getMessage(), "Screenshot", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /** The PC folder exchanged with the phone's memory at each start (engine/launch.sh --files). */
+    private void openFiles() {
+        Path in = filesDir.resolve("to-phone");
+        try {
+            Files.createDirectories(in);
+            Files.createDirectories(filesDir.resolve("from-phone"));
+            Desktop.getDesktop().open(filesDir.toFile());
+        } catch (IOException | UnsupportedOperationException e) {
+            // the folder's place is in the message below either way
+        }
+        JOptionPane.showMessageDialog(this, "Put pictures, music, videos or other files in\n" + in
+                + "\n\nAt the next start of the phone (Restart phone) they are copied to its mass memory (E:):\n"
+                + "pictures to Images, music to Sounds, videos to Videos, the rest to Others.\n"
+                + "Copied files move to the \"sent\" folder. The phone's own folders are copied out to \"from-phone\".",
+                "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void openScreenshots() {

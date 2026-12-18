@@ -1,0 +1,60 @@
+Ringing tone for outgoing calls
+
+While the called side rings (CALL_STATUS MO_ALERTING) the fake modem plays what the network would:
+425 Hz, 1 s on / 4 s off, through the host hook snd_beep, until the answer.
+
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+index 85c4d2c..14483cd 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -1809,13 +1809,28 @@ void sybmodem_call_fire(void *opaque)
+     case CS_PROCEEDING: {
+         call_ind(s, 0x04, d, 2);                    /* CALL_MO_ALERT_IND: the other phone rings */
+         call_status(s, CS_MO_ALERTING);
++        /* the ringing tone the caller hears comes from the network: 425 Hz, 1 s on / 4 s off, until the answer */
+         int ms = modem_config_int(s, "modem.call_answer_ms", 4000);
+-        if (ms > 0) {
+-            call_later(s, ms);
++        s->call_ring_ms = ms > 0 ? ms : -1;
++        if (s->host->snd_beep) {
++            s->host->snd_beep(s->host_ctx, 425, 1000, 70);
+         }
++        call_later(s, ms > 0 && ms < 5000 ? ms : 5000);
+         break;
+     }
+     case CS_MO_ALERTING:
++        if (s->call_ring_ms < 0 || s->call_ring_ms > 5000) {
++            if (s->call_ring_ms > 0) {
++                s->call_ring_ms -= 5000;
++            }
++            if (s->host->snd_beep) {
++                s->host->snd_beep(s->host_ctx, 425, 1000, 70);
++            }
++            call_later(s, s->call_ring_ms > 0 && s->call_ring_ms < 5000 ? s->call_ring_ms : 5000);
++            break;
++        }
++        call_status(s, CS_ACTIVE);
++        break;
+     case CS_ANSWERED:
+         call_status(s, CS_ACTIVE);
+         break;
+@@ -2019,6 +2034,7 @@ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+             call_ind(s, 0x04, d, 2);
+             call_status(s, CS_MO_ALERTING);
+         }
++        s->call_ring_ms = 0;
+         call_later(s, 50);
+         return NULL;
+     }
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.h b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+index 5d479d4..b4307cc 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.h
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+@@ -197,6 +197,7 @@ typedef struct SyborgModemState {
+     SybModemTimer *sms_timer;
+     /* PN_CALL (01): the one voice call (not migrated). call_id 0 = none */
+     SybModemTimer *call_timer;
++    int32_t call_ring_ms;               /* MO alerting: ms left until the other side answers (<0: never) */
+     uint8_t call_id, call_status, call_mt, call_held;
+     uint8_t call_cause_type, call_cause;
+     char call_number[24];

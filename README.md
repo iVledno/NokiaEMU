@@ -19,8 +19,9 @@ No firmware is included. You need your own firmware files for the phone.
 | Slide | closed, keypad open, and landscape (media slide) |
 | SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
-| Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. Calls are silent (no voice) |
+| Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. The caller hears the ringing tone; after that calls are silent (no voice) |
 | Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
+| Files from the PC | pictures, music, videos and other files put in `phone-files/to-phone` are copied to the phone's mass memory at its next start; the phone's own folders are copied out to `phone-files/from-phone` (menu: *Files for the phone...*) |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
 | Clock | can be set to the PC's date and time |
@@ -31,7 +32,7 @@ No firmware is included. You need your own firmware files for the phone.
 
 - **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
 - **Camera.** Opening the Camera app shows a blank screen for a few seconds; press End to leave.
-- Bluetooth, WLAN, GPS, USB, TV-out, the accelerometer.
+- Bluetooth, WLAN, GPS, TV-out, the accelerometer. USB itself is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
   the battery, so it cannot be changed while on either).
 - Most web sites: the phone's 2008 browser cannot open today's HTTPS-only sites. Plain `http://`

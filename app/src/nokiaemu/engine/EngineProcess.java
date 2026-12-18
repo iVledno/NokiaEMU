@@ -38,7 +38,14 @@ public final class EngineProcess {
     }
 
     /** What the phone is started with. simOperator null = no SIM card in the phone. */
-    public record Options(String simOperator, boolean sound, boolean clockNow) { }
+    public record Options(String simOperator, boolean sound, boolean clockNow, Path filesDir) { }
+
+    /** A Windows path as WSL sees it (C:\\a\\b -> /mnt/c/a/b), or null when it is not on a drive letter. */
+    public static String wslPath(Path p) {
+        String s = p.toAbsolutePath().toString();
+        if (s.length() < 3 || s.charAt(1) != ':' || !Character.isLetter(s.charAt(0))) return null;
+        return "/mnt/" + Character.toLowerCase(s.charAt(0)) + s.substring(2).replace('\\', '/');
+    }
 
     /** Starts the engine (reset = wipe the phone's drives first). Throws with a message meant for the user. */
     public synchronized void start(String drives, Options o) throws IOException {
@@ -60,6 +67,11 @@ public final class EngineProcess {
         }
         if (o.sound()) cmd.add("--sound");
         if (o.clockNow()) cmd.add("--clock-now");
+        String files = o.filesDir() == null ? null : wslPath(o.filesDir());
+        if (files != null) {
+            cmd.add("--files");
+            cmd.add(files);
+        }
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.redirectErrorStream(true);
         try {
