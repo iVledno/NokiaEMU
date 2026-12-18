@@ -44,13 +44,18 @@ cd "$ENGINE"
 git cat-file -e "$COMMIT" 2>/dev/null || git fetch origin "$COMMIT" || die "qembian commit $COMMIT is not available"
 [ "$(git rev-parse HEAD)" = "$COMMIT" ] || git checkout -q "$COMMIT" || die "could not check out qembian $COMMIT (local changes?)"
 
+# The patches build on each other (several change the same files), so "is it applied?" is asked forwards:
+# a patch that still applies cleanly is missing; the newest one must then be found in the source.
+LAST=""
 for p in "$HERE"/patches/*.patch; do
-    if git apply --reverse --check "$p" 2>/dev/null; then say "$(basename "$p"): already applied"
-    else
+    LAST="$p"
+    if git apply --check "$p" 2>/dev/null; then
         git apply "$p" || die "could not apply $(basename "$p")"; say "$(basename "$p"): applied"
         rm -f "$STAMPS/device-build" "$STAMPS/qemu"      # a new engine change: build the phone image and QEMU again
-    fi
+    else say "$(basename "$p"): already applied"; fi
 done
+[ -z "$LAST" ] || git apply --reverse --check "$LAST" 2>/dev/null \
+    || die "the engine source in $ENGINE does not match engine/patches (local changes?)"
 
 STORE="roms/RM-320/35.0.001"
 mkdir -p "$STORE"
