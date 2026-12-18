@@ -73,12 +73,15 @@ if [ ! -f "models/$DEVICE/firmware/$VARIANT/firmware.toml" ]; then
     # same core image as the reference 35.0.001 build, so the same user window
     printf '\n[firmware.rom]\nuser_window_start = 0x80320000\n' >> "models/$DEVICE/firmware/$VARIANT/firmware.toml"
 fi
-# The phone image holds our camera library (src/adaptation/n95camera, engine patches 0006 and 0007: the camera and the GPS receiver), which is linked against
-# the firmware's own files: on a new machine the first image build lays those out and stops at the missing library.
+# The phone image holds two libraries of ours that are linked against the firmware's own files: the camera and GPS
+# receiver (src/adaptation/n95camera, engine patches 0006 and 0007) and the 3D graphics the Maps application needs
+# (src/sygl, OpenGL ES drawn in software; patch 0008 lets it build without Nokia's SDK). On a new machine the first
+# image build lays the firmware's files out and stops at the missing camera library.
 build_image() {
     local dir; dir="$(python3 tools/device.py paths "$DEVICE@$VARIANT" | awk '$1=="rom_dir"{print $2}')"
     [ -f "$dir/core-flat.img" ] || python3 tools/device.py build "$DEVICE@$VARIANT" --kernel || true
     CONTAINER=modern scripts/in-container.sh src/adaptation/n95camera/build.sh --device "$DEVICE@$VARIANT" || return 1
+    CONTAINER=modern scripts/in-container.sh src/sygl/build.sh --device "$DEVICE@$VARIANT" || return 1
     python3 tools/device.py build "$DEVICE@$VARIANT" --kernel
 }
 step device-build build_image
