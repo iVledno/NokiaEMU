@@ -61,13 +61,13 @@ write(require('path').join(__dirname, '..', 'n95-8gb'), { ...profile, skin: 'Dra
 
 // The photo skin is the same layout enlarged about the screen, so that the live screen sits inside
 // the photo's screen opening with a black border around it (the same numbers as MakeSkin.java).
-const R = 430 / 240, PX = 426 / 250, GROW = R / PX, NX = 41, NY = 79;
+const R = 430 / 240, PX = 426 / 244, GROW = R / PX, NX = 37, NY = 73;
 const OX = 32 + (507 + 213 - 120 * PX - 504) / R, OY = 66 + (132.5 + 568.75 / 2 - 160 * PX - 129) / R;
 const r2 = v => Math.round(v * 100) / 100;
-const view = h => ({ x: 0, y: 0, w: 325, h });
+const view = h => ({ x: 0, y: 0, w: 317, h });
 write(__dirname, {
-  ...profile, skin: 'Photo', art: { width: 325, height: 754 }, screen: { x: NX, y: NY, w: 240, h: 320 },
-  states: profile.states.map(s => ({ ...s, view: view(s.name === 'keypad' ? 754 : 579) })),
+  ...profile, skin: 'Photo', art: { width: 317, height: 736 }, screen: { x: NX, y: NY, w: 240, h: 320 },
+  states: profile.states.map(s => ({ ...s, view: view(s.name === 'keypad' ? 736 : 565) })),
   keys: keys.map(key => key.x === undefined ? key
     : { ...key, x: r2(NX + (key.x - OX) * GROW), y: r2(NY + (key.y - OY) * GROW), w: r2(key.w * GROW), h: r2(key.h * GROW) }),
 });

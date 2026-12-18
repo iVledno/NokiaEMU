@@ -28,15 +28,15 @@ public class MakeSkin {
     static final double L_SCALE = 323.0 / 240.0;          // left picture
     static final double L_SCREEN_X = 62, L_SCREEN_Y = 105;
     static final int SCREEN_X = 32, SCREEN_Y = 66;
-    static final int ART_W = 325, ART_H = 754;
+    static final int ART_W = 317, ART_H = 736;
     // The numbers above place the live screen edge to edge in the photo's screen opening. The real
     // phone shows a black border around the lit part, so the finished art is enlarged by GROW about
     // the opening's middle: the 240x320 screen then sits at (NEW_X, NEW_Y) with that border around it.
     static final double LIT_X = 507, LIT_Y = 132.5, LIT_W = 426, LIT_H = 568.75;   // the opening, photo pixels
-    static final double BORDER = 5;                                                 // art units left and right
+    static final double BORDER = 2;                                                 // art units left and right
     static final double PX = LIT_W / (240 + 2 * BORDER);                            // photo pixels per art unit now
     static final double GROW = R_SCALE / PX;
-    static final int NEW_X = 41, NEW_Y = 79;
+    static final int NEW_X = 37, NEW_Y = 73;
     static final double OLD_X = SCREEN_X + (LIT_X + LIT_W / 2 - 120 * PX - R_SCREEN_X) / R_SCALE;
     static final double OLD_Y = SCREEN_Y + (LIT_Y + LIT_H / 2 - 160 * PX - R_SCREEN_Y) / R_SCALE;
 
@@ -114,7 +114,7 @@ public class MakeSkin {
     static void blankScreen(Graphics2D g) {
         double x = NEW_X - BORDER - 0.6, y = NEW_Y + 160 - LIT_H / PX / 2 - 0.6, w = 240 + 2 * BORDER + 1.2, h = LIT_H / PX + 1.2;
         g.setColor(new Color(3, 3, 5));
-        g.fill(new RoundRectangle2D.Double(x * OUT, y * OUT, w * OUT, h * OUT, 7 * OUT, 7 * OUT));
+        g.fill(new RoundRectangle2D.Double(x * OUT, y * OUT, w * OUT, h * OUT, 5 * OUT, 5 * OUT));
     }
 
     /** Makes the white surround transparent (flood fill from the picture's edges) with a soft rim. */
