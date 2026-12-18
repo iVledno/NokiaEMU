@@ -81,6 +81,8 @@ public final class PhoneFrame extends JFrame {
     private volatile QmpClient qmp;
     private volatile RfbClient rfb;
     private volatile boolean shuttingDown;
+    static final String DEFAULT_GREETING = "Hello, this is the other side of the call. I can hear you.";
+    private final nokiaemu.audio.CallAudio callAudio;
     private volatile int session;                 // bumped on every (re)start so stale callbacks are ignored
     private Point dragFrom;
 
@@ -94,6 +96,17 @@ public final class PhoneFrame extends JFrame {
         this.engine = new EngineProcess(profile, root.resolve("engine").resolve("launch.sh"));
         this.screenshotDir = root.resolve("screenshots");
         this.filesDir = root.resolve("phone-files");
+        this.callAudio = new nokiaemu.audio.CallAudio(filesDir.resolve("calls"),
+                text -> SwingUtilities.invokeLater(() -> { if (controls != null) controls.notice(text); }));
+        callAudio.setEnabled(settings.getBool("callVoice", true));
+        callAudio.setMicrophone(settings.getBool("callMic", false));
+        callAudio.setGreeting(settings.get("callSays", DEFAULT_GREETING));
+        // the call as the network sees it, twice a second: its sound is played here (CallAudio)
+        javax.swing.Timer callPoll = new javax.swing.Timer(500, e -> {
+            if (qmp == null) callAudio.update("idle");
+            else callState(callAudio::update);
+        });
+        callPoll.start();
 
         double zoom = settings.getDouble("zoom", 1.5);
         for (double z : ZOOMS) if (z == zoom) view.setZoom(z);
@@ -531,6 +544,9 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
+    /** The sound of calls, played by this PC. */
+    nokiaemu.audio.CallAudio callAudio() { return callAudio; }
+
     /** Reads the call as the network sees it: "idle", or "dialing|alerting|incoming|active|held|ending NUMBER". */
     void callState(java.util.function.Consumer<String> result) {
         if (qmp == null) return;
@@ -729,6 +745,7 @@ public final class PhoneFrame extends JFrame {
         releaseAllKeys();
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
         if (controls != null) controls.dispose();
+        callAudio.close();
         setVisible(false);
         Thread t = new Thread(() -> {
             disconnect(true);

@@ -20,6 +20,7 @@ No firmware is included. You need your own firmware files for the phone.
 | SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
 | Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. The caller hears the ringing tone; after that calls are silent (no voice) |
+| Sound in calls | played by the PC in place of the network: the ringing tone while the phone's own call rings on the other side, and the other side's voice once the call connects – a sentence you type in Controls, spoken by Windows' own voice (again with *Say it*). Optionally your microphone is recorded during the call to `phone-files/calls`. Switch it off in Controls – Calls |
 | Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
 | Files from the PC | pictures, music, videos and other files put in `phone-files/to-phone` are copied to the phone's mass memory at its next start; the phone's own folders are copied out to `phone-files/from-phone` (menu: *Files for the phone...*) |
 | Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images` |
@@ -34,7 +35,8 @@ No firmware is included. You need your own firmware files for the phone.
 
 ## What does not work (engine limits)
 
-- **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
+- **The phone's own call audio**: the voice in a call is played by the PC app (see above), so the phone's volume keys,
+  loudspeaker and mute do not change it, and the microphone is only recorded, not heard by anyone.
 - **Video recording** and the front camera; the camera's picture is a still, not live video from a webcam.
 - **Receiving over Bluetooth**, headsets and the PC's own Bluetooth radio: the phone can only search for, pair
   with and send files to the virtual "My PC".

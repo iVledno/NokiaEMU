@@ -267,7 +267,53 @@ final class ControlPanel extends JDialog {
         p.add(row, wide(2));
         p.add(state, wide(3));
         p.add(Theme.muted("<html>Dial on the phone to call out: the other side answers by itself after a few<br>"
-                + "seconds. Calls are silent – there is no voice in either direction.</html>"), wide(4));
+                + "seconds.</html>"), wide(4));
+
+        // the call's sound: played by this PC in place of the network (nokiaemu.audio.CallAudio)
+        JCheckBox voice = Theme.check("Sound in calls: ringing tone and the other side's voice");
+        voice.setSelected(settings.getBool("callVoice", true));
+        JTextField says = Theme.field(settings.get("callSays", PhoneFrame.DEFAULT_GREETING), 14);
+        JButton sayIt = Theme.button("Say it", false);
+        JCheckBox mic = Theme.check("Record my microphone during a call");
+        mic.setSelected(settings.getBool("callMic", false));
+        Runnable saysChanged = () -> {
+            String text = says.getText().strip();
+            if (text.length() > nokiaemu.audio.Speech.MAX_TEXT) text = text.substring(0, nokiaemu.audio.Speech.MAX_TEXT);
+            settings.set("callSays", text);
+            phone.callAudio().setGreeting(text);
+        };
+        voice.addActionListener(e -> {
+            settings.set("callVoice", voice.isSelected());
+            phone.callAudio().setEnabled(voice.isSelected());
+            says.setEnabled(voice.isSelected());
+        });
+        mic.addActionListener(e -> {
+            settings.set("callMic", mic.isSelected());
+            phone.callAudio().setMicrophone(mic.isSelected());
+        });
+        says.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) { saysChanged.run(); }
+        });
+        java.awt.event.ActionListener speak = e -> {
+            saysChanged.run();
+            if (!phone.callAudio().inCall()) say(voice.isSelected() ? "The other side can only speak while a call is connected." : "Sound in calls is switched off.", Theme.WARN);
+            else phone.callAudio().say(says.getText());
+        };
+        says.addActionListener(speak);
+        sayIt.addActionListener(speak);
+        says.setEnabled(voice.isSelected());
+        p.add(voice, wide(5));
+        p.add(Theme.label("The other side says"), at(0, 6));
+        GridBagConstraints sc = at(1, 6);
+        sc.weightx = 1;
+        sc.fill = GridBagConstraints.HORIZONTAL;
+        p.add(says, sc);
+        p.add(sayIt, wide(7));
+        p.add(mic, wide(8));
+        p.add(Theme.muted("<html>The sentence is spoken (by Windows' own voice) when a call connects, and again<br>"
+                + "with \"Say it\". Recordings of your microphone go to phone-files\\calls. The phone's<br>"
+                + "own volume, loudspeaker and mute keys do not change this sound.</html>"), wide(9));
         return p;
     }
 
@@ -390,7 +436,7 @@ final class ControlPanel extends JDialog {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "voice in calls · microphone · video recording · WLAN ·<br>"
+                + "video recording · WLAN · the phone's own volume and mute in calls ·<br>"
                 + "receiving over Bluetooth, headsets (the phone can send files to a virtual \"My PC\") ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
@@ -413,6 +459,9 @@ final class ControlPanel extends JDialog {
         if (error == null) say(okText + ".", Theme.OK);
         else say(error, Theme.WARN);
     }
+
+    /** Something the user should know, from outside this window. */
+    void notice(String text) { say(text, Theme.MUTED); }
 
     private void say(String text, Color colour) {
         status.setForeground(colour);
