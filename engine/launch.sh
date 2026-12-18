@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nokiaemu engine launcher. Runs inside WSL (the Windows app copies it there and starts it).
-#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR]
+#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR] [--gps LAT,LON]
 # Starts qembian's QEMU headless with the phone's screen on VNC display VNC_DISPLAY (TCP 5900+N)
 # and QMP on TCP QMP_PORT, both on loopback. The phone's drives are kept between runs in
 # <engine>/build/nokiaemu/<DEVICE_ID>/drives/; --reset deletes them first (factory reset).
@@ -11,10 +11,12 @@
 # what lies in DIR/to-phone is copied onto E: and moved to DIR/sent, and the phone's own folders on E: are
 # copied out to DIR/from-phone. The newest picture in DIR/camera is what the phone's camera sees (campics.py
 # beside this script turns it into the viewfinder picture and the photos); with none, a drawn landscape.
+# --gps LAT,LON is where the phone's GPS receiver says it is (decimal degrees); without it the receiver
+# sees no satellites and the phone keeps searching.
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
-RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --reset) RESET=1 ;;
@@ -24,6 +26,7 @@ while [ $# -gt 0 ]; do
     --sound) SOUND=1 ;;
     --clock-now) CLOCK=1 ;;
     --files) FILES="${2:-}"; shift ;;
+    --gps) GPS="${2:-}"; shift ;;
   esac
   shift
 done
@@ -148,6 +151,29 @@ camera_pictures() {
   fi
 }
 [ -f "$DRIVES/nvmemory2.img" ] && camera_pictures
+
+# Where the GPS receiver is: E:\System\Data\n95gps\position.bin, read by the positioner in the phone image
+# ("NGPS", latitude and longitude as doubles, then altitude, accuracy, speed and heading as floats).
+gps_position() {
+  local img="$DRIVES/nvmemory2.img" work="$HOME_DIR/gps"
+  command -v mcopy > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  if [ -z "$GPS" ]; then
+    mdel -i "$img" ::/System/Data/n95gps/position.bin > /dev/null 2>&1
+    return 0
+  fi
+  mkdir -p "$work"
+  python3 - "$GPS" "$work/position.bin" <<'PY' || { echo "NOKIAEMU: the GPS position $GPS was not understood (use LAT,LON)"; return 0; }
+import struct, sys
+lat, lon = (float(x) for x in sys.argv[1].split(","))
+assert -90 <= lat <= 90 and -180 <= lon <= 180
+open(sys.argv[2], "wb").write(struct.pack("<4sddffff", b"NGPS", lat, lon, 20.0, 6.0, 0.0, 0.0))
+PY
+  mmd -i "$img" -D s ::/System ::/System/Data ::/System/Data/n95gps > /dev/null 2>&1
+  mcopy -i "$img" -o "$work/position.bin" ::/System/Data/n95gps/ 2> /dev/null \
+    && echo "NOKIAEMU: the GPS receiver is at $GPS" || echo "NOKIAEMU: the GPS position could not be copied to the phone (is its memory full?)"
+}
+[ -f "$DRIVES/nvmemory2.img" ] && gps_position
 
 AUDIO=none
 if [ -n "$SOUND" ]; then

@@ -49,6 +49,7 @@ import nokiaemu.profile.KeyDef;
 import nokiaemu.profile.PhoneProfile;
 import nokiaemu.qmp.QmpClient;
 import nokiaemu.rfb.RfbClient;
+import nokiaemu.util.GpsPosition;
 import nokiaemu.util.Settings;
 
 /**
@@ -564,7 +565,7 @@ public final class PhoneFrame extends JFrame {
     /** Starts the phone. Call once after the window is shown. */
     public void startPhone() { restart(null); }
 
-    /** Restarts the phone with the current settings (SIM, sound, clock). */
+    /** Restarts the phone with the current settings (SIM, sound, clock, GPS position). */
     public void restartPhone() { restart(null); }
 
     private void confirmReset() {
@@ -597,7 +598,8 @@ public final class PhoneFrame extends JFrame {
         view.setStatus(reset ? "Resetting phone..." : drives != null ? "Copying the phone's drives..." : "Starting phone...", List.of("This takes up to a minute.", "Right-click the phone for the menu."));
         boolean clockNow = settings.getBool("clockNow", false) || reset;
         EngineProcess.Options o = new EngineProcess.Options(
-                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir);
+                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir,
+                settings.getBool("gps", true) ? settings.get("gpsPosition", GpsPosition.DEFAULT) : null);
         lifecycle.execute(() -> run(my, drives, o));
     }
 

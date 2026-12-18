@@ -73,7 +73,7 @@ if [ ! -f "models/$DEVICE/firmware/$VARIANT/firmware.toml" ]; then
     # same core image as the reference 35.0.001 build, so the same user window
     printf '\n[firmware.rom]\nuser_window_start = 0x80320000\n' >> "models/$DEVICE/firmware/$VARIANT/firmware.toml"
 fi
-# The phone image holds our camera library (src/adaptation/n95camera, engine patch 0006), which is linked against
+# The phone image holds our camera library (src/adaptation/n95camera, engine patches 0006 and 0007: the camera and the GPS receiver), which is linked against
 # the firmware's own files: on a new machine the first image build lays those out and stops at the missing library.
 build_image() {
     local dir; dir="$(python3 tools/device.py paths "$DEVICE@$VARIANT" | awk '$1=="rom_dir"{print $2}')"

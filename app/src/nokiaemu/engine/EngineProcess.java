@@ -38,8 +38,11 @@ public final class EngineProcess {
         this.launchScript = launchScript;
     }
 
-    /** What the phone is started with. simOperator null = no SIM card in the phone. */
-    public record Options(String simOperator, boolean sound, boolean clockNow, Path filesDir) { }
+    /**
+     * What the phone is started with. simOperator null = no SIM card in the phone; gps is "lat,lon"
+     * (GpsPosition.parse), null = the GPS receiver sees no satellites.
+     */
+    public record Options(String simOperator, boolean sound, boolean clockNow, Path filesDir, String gps) { }
 
     /** A Windows path as WSL sees it (C:\\a\\b -> /mnt/c/a/b), or null when it is not on a drive letter. */
     public static String wslPath(Path p) {
@@ -72,6 +75,10 @@ public final class EngineProcess {
         if (files != null) {
             cmd.add("--files");
             cmd.add(files);
+        }
+        if (o.gps() != null && o.gps().matches("-?[0-9.]+,-?[0-9.]+")) {
+            cmd.add("--gps");
+            cmd.add(o.gps());
         }
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.redirectErrorStream(true);

@@ -26,6 +26,7 @@ import javax.swing.Timer;
 
 import nokiaemu.profile.PhoneProfile;
 import nokiaemu.util.CallText;
+import nokiaemu.util.GpsPosition;
 import nokiaemu.util.Settings;
 import nokiaemu.util.SmsPdu;
 
@@ -69,6 +70,8 @@ final class ControlPanel extends JDialog {
         root.add(section(calls()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(message()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(gps()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(soundAndClock()));
         root.add(Box.createVerticalStrut(10));
@@ -306,6 +309,43 @@ final class ControlPanel extends JDialog {
         return p;
     }
 
+    private JPanel gps() {
+        JPanel p = column();
+        p.add(Theme.heading("GPS position  ↻"), wide(0));
+        JCheckBox sky = Theme.check("The phone can see GPS satellites");
+        sky.setSelected(settings.getBool("gps", true));
+        JTextField where = Theme.field(GpsPosition.show(settings.get("gpsPosition", GpsPosition.DEFAULT)), 14);
+        Runnable changed = () -> {
+            String position;
+            try {
+                position = GpsPosition.parse(where.getText());
+            } catch (IllegalArgumentException ex) {
+                say(capital(ex.getMessage()) + ".", Theme.WARN);
+                return;
+            }
+            boolean same = position.equals(settings.get("gpsPosition", GpsPosition.DEFAULT)) && sky.isSelected() == settings.getBool("gps", true);
+            settings.set("gps", sky.isSelected());
+            settings.set("gpsPosition", position);
+            where.setEnabled(sky.isSelected());
+            if (!same) needsRestart();
+        };
+        sky.addActionListener(e -> changed.run());
+        where.addActionListener(e -> changed.run());
+        where.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) { changed.run(); }
+        });
+        where.setEnabled(sky.isSelected());
+        p.add(sky, wide(1));
+        p.add(Theme.label("Latitude, longitude"), at(0, 2));
+        GridBagConstraints c = at(1, 2);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(where, c);
+        p.add(Theme.muted("<html>Where the phone thinks it is – paste a place from a map. See it on the phone<br>in Tools – Connectivity – GPS data – Position. Without satellites it keeps searching.</html>"), wide(3));
+        return p;
+    }
+
     private JPanel soundAndClock() {
         JPanel p = column();
         p.add(Theme.heading("Sound and clock  ↻"), wide(0));
@@ -350,7 +390,7 @@ final class ControlPanel extends JDialog {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "voice in calls · camera · microphone · Bluetooth · WLAN · GPS ·<br>"
+                + "voice in calls · microphone · video recording · Bluetooth · WLAN ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"

@@ -25,6 +25,7 @@ No firmware is included. You need your own firmware files for the phone.
 | Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images` |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
+| GPS | the phone's own GPS receiver has a fix at a place you choose (Controls – GPS position, applies when the phone restarts): coordinates, altitude and satellite signal bars in Tools – Connectivity – GPS data, and for any app that asks the phone where it is. The position stands still |
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
@@ -33,7 +34,7 @@ No firmware is included. You need your own firmware files for the phone.
 
 - **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
 - **Video recording** and the front camera; the camera's picture is a still, not live video from a webcam.
-- Bluetooth, WLAN, GPS, TV-out, the accelerometer. USB itself is not emulated; use the files folder instead.
+- Bluetooth, WLAN, TV-out, the accelerometer. The **Maps** app closes when opened. USB itself is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
   the battery, so it cannot be changed while on either).
 - Most web sites: the phone's 2008 browser cannot open today's HTTPS-only sites. Plain `http://`
