@@ -11,7 +11,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Builds the photo skin from source/photo-4x.png: the 1000x1000 picture source/photo.png (the phone
- * twice: slide open on the left, closed on the right) enlarged four times with ffmpeg, see
+ * twice: slide open on the left, closed on the right) enlarged four times with Real-ESRGAN, see
  * make-skin.bat. Nothing is redrawn; the numbers below are positions in the 1000x1000 picture.
  *
  *   java phones/n95-8gb-photo/MakeSkin.java        (run from the repository root)

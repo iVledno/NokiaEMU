@@ -1,7 +1,9 @@
 @echo off
-rem Builds the photo skin: enlarges source\photo.png four times (clean-up, Lanczos, light sharpening),
-rem then cuts the two phones out of it. Needs ffmpeg and a JDK on PATH.
+rem Builds the photo skin: enlarges source\photo.png four times with Real-ESRGAN (a network that
+rem rebuilds edges and lettering instead of blurring them up; about five minutes on the processor),
+rem then cuts the two phones out of it. Needs WSL with engine\setup-upscaler.sh run once, and a JDK.
 setlocal
 cd /d "%~dp0..\.."
-ffmpeg -loglevel error -y -i phones\n95-8gb-photo\source\photo.png -vf "hqdn3d=2:1.5:0:0,scale=4000:4000:flags=lanczos+accurate_rnd+full_chroma_int,unsharp=7:7:0.7:5:5:0.0" phones\n95-8gb-photo\source\photo-4x.png || exit /b 1
+set WSLENV=
+wsl.exe -d Ubuntu -u root -- bash -c "set -e; P=\"$(wslpath '%CD%')/phones/n95-8gb-photo\"; W=/root/.nokiaemu/sr; cp \"$P/source/photo.png\" $W/work/photo.png; $W/venv/bin/python \"$P/upscale.py\" $W/models/RealESRGAN_x4plus.pth $W/work/photo.png $W/work/photo-4x.png --tile 256; cp $W/work/photo-4x.png \"$P/source/photo-4x.png\"" || exit /b 1
 java phones\n95-8gb-photo\MakeSkin.java

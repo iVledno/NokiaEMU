@@ -43,7 +43,7 @@ No firmware is included. You need your own firmware files for the phone.
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
 - The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked).
-- Only for rebuilding the pictures: Node.js and ffmpeg.
+- Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
 

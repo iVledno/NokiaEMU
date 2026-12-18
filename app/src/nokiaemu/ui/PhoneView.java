@@ -51,6 +51,9 @@ public final class PhoneView extends JComponent {
 
     private final PhoneProfile profile;
     private final Map<String, BufferedImage> art = new HashMap<>();
+    /** The artwork resampled to exactly the pixels it covers on screen, per state, for sizedFor. */
+    private final Map<String, BufferedImage> sized = new HashMap<>();
+    private double sizedFor;
     private final Set<String> pressed = new LinkedHashSet<>();
     private PhoneProfile.State state;
     private double zoom = 1.5;
@@ -194,10 +197,44 @@ public final class PhoneView extends JComponent {
         }
     }
 
+    /**
+     * The current state's artwork at the size it is shown: the big picture is reduced once, in
+     * halving steps (each an average of four pixels), so it stays sharp instead of shimmering the way
+     * a single large reduction at paint time does.
+     */
+    private BufferedImage sizedArt() {
+        double px = zoom * deviceScale;
+        if (px != sizedFor) {
+            sized.clear();
+            sizedFor = px;
+        }
+        return sized.computeIfAbsent(state.name(), n -> {
+            BufferedImage img = art.get(n);
+            int w = (int) Math.round(profile.artWidth * px), h = (int) Math.round(profile.artHeight * px);
+            if (w >= img.getWidth()) return img;
+            while (img.getWidth() / 2 >= w) img = resample(img, img.getWidth() / 2, img.getHeight() / 2, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            return img.getWidth() == w ? img : resample(img, w, h, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        });
+    }
+
+    private static BufferedImage resample(BufferedImage src, int w, int h, Object how) {
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, how);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.drawImage(src, 0, 0, w, h, null);
+        g.dispose();
+        return out;
+    }
+
+    private double deviceScale = 1;
+
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
         try {
+            deviceScale = Math.abs(g.getTransform().getScaleX()) > 0 ? Math.abs(g.getTransform().getScaleX()) : Math.abs(g.getTransform().getShearX());
+            if (deviceScale <= 0) deviceScale = 1;
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
@@ -206,7 +243,7 @@ public final class PhoneView extends JComponent {
 
             Rectangle v = state.view();
             g.clip(v);
-            g.drawImage(art.get(state.name()), 0, 0, profile.artWidth, profile.artHeight, null);
+            g.drawImage(sizedArt(), 0, 0, profile.artWidth, profile.artHeight, null);
 
             Rectangle sc = profile.screen;
             BufferedImage frame = showScreen ? frameSource.get() : null;
@@ -260,7 +297,7 @@ public final class PhoneView extends JComponent {
             sink.translate(-cx, -cy);
             Graphics2D ig = (Graphics2D) kg.create();
             ig.transform(sink);
-            ig.drawImage(art.get(state.name()), 0, 0, profile.artWidth, profile.artHeight, null);
+            ig.drawImage(sizedArt(), 0, 0, profile.artWidth, profile.artHeight, null);
             ig.dispose();
             kg.setColor(new Color(0, 0, 0, 95));
             kg.fill(s);
