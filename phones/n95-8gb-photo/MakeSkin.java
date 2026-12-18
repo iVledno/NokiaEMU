@@ -12,9 +12,9 @@ import javax.imageio.ImageIO;
 /**
  * Builds the photo skin from source/photo-4x.png: the 1000x1000 picture source/photo.png (the phone
  * twice: slide open on the left, closed on the right) enlarged four times with Real-ESRGAN, see
- * make-skin.bat. Nothing is redrawn; the numbers below are positions in the 1000x1000 picture.
+ * make-skin.bat. Only the lettering is redrawn (Lettering.java); the numbers below are positions in the 1000x1000 picture.
  *
- *   java phones/n95-8gb-photo/MakeSkin.java        (run from the repository root)
+ *   javac -d out/skin phones/n95-8gb-photo/*.java && java -cp out/skin MakeSkin   (from the repository root)
  *
  * Writes art/closed.png and art/keypad.png, OUT pixels per art unit. One art unit is one phone
  * pixel; the screen is 240x320 at (SCREEN_X, SCREEN_Y). The closed phone comes from the right-hand
@@ -60,6 +60,9 @@ public class MakeSkin {
         drawRight(g, cut);
         blankScreen(g);
         g.dispose();
+
+        Lettering.apply(closed, false);
+        Lettering.apply(keypad, true);
 
         new File(dir, "art").mkdirs();
         ImageIO.write(closed, "png", new File(dir, "art/closed.png"));
