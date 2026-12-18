@@ -40,7 +40,7 @@
   { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
   { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] },
   { "name": "gallery", "label": "Gallery", "qcode": "f21", "pc": ["G"] },
-  { "name": "camera", "label": "Camera", "qcode": "f16", "pc": ["C"] },
+  { "name": "camera", "label": "Camera", "qcode": "f16", "half": "f15", "pc": ["C"] },
   { "name": "play", "label": "Play / pause", "qcode": "audioplay", "pc": ["P"] },
   { "name": "stop", "label": "Stop", "qcode": "audiostop", "pc": ["O"] },
   { "name": "prev", "label": "Previous track", "qcode": "audioprev", "pc": ["PAGE_UP"] },

@@ -9,7 +9,8 @@
 # the phone's audio through WSLg, --clock-now forgets the date set in the phone (it follows the PC).
 # --files DIR exchanges files with the phone's mass memory (E:) before it starts, in place of the USB cable:
 # what lies in DIR/to-phone is copied onto E: and moved to DIR/sent, and the phone's own folders on E: are
-# copied out to DIR/from-phone.
+# copied out to DIR/from-phone. The newest picture in DIR/camera is what the phone's camera sees (campics.py
+# beside this script turns it into the viewfinder picture and the photos); with none, a drawn landscape.
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
@@ -123,6 +124,30 @@ exchange_files() {
   done
 }
 [ -n "$FILES" ] && [ -f "$DRIVES/nvmemory2.img" ] && exchange_files
+
+# What the camera sees: E:\System\Data\n95cam, made again only when the picture changes or the phone was reset.
+camera_pictures() {
+  local img="$DRIVES/nvmemory2.img" tool work="$HOME_DIR/camera" pic="" stamp
+  tool="$(dirname "$(readlink -f "$0")")/campics.py"
+  [ -f "$tool" ] && command -v mcopy > /dev/null || return 0
+  python3 -c "import PIL" 2> /dev/null || { echo "NOKIAEMU: the camera has no picture (python3-pil is missing, re-run engine/setup.sh)"; return 0; }
+  if [ -n "$FILES" ] && mkdir -p "$FILES/camera" 2> /dev/null; then
+    pic="$(find "$FILES/camera" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.bmp' -o -iname '*.gif' -o -iname '*.webp' \) -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+  fi
+  stamp="${pic:-drawn} $( [ -n "$pic" ] && stat -c '%Y %s' "$pic" 2> /dev/null) $(stat -c %Y "$tool")"
+  export MTOOLS_SKIP_CHECK=1
+  if [ "$(cat "$work/stamp" 2> /dev/null)" = "$stamp" ] && mdir -i "$img" ::/System/Data/n95cam/view.raw > /dev/null 2>&1; then return 0; fi
+  rm -rf "$work"
+  python3 "$tool" "$work" "$pic" > /dev/null || { echo "NOKIAEMU: the camera's picture could not be made"; return 0; }
+  mmd -i "$img" -D s ::/System ::/System/Data ::/System/Data/n95cam > /dev/null 2>&1
+  if mcopy -i "$img" -o "$work"/view.raw "$work"/still-*.jpg ::/System/Data/n95cam/ 2> /dev/null; then
+    echo "$stamp" > "$work/stamp"
+    [ -n "$pic" ] && echo "NOKIAEMU: the camera now sees $(basename "$pic")" || echo "NOKIAEMU: the camera now sees the drawn landscape"
+  else
+    echo "NOKIAEMU: the camera's picture could not be copied to the phone (is its memory full?)"
+  fi
+}
+[ -f "$DRIVES/nvmemory2.img" ] && camera_pictures
 
 AUDIO=none
 if [ -n "$SOUND" ]; then

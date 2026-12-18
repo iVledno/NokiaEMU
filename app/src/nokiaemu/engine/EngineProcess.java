@@ -24,6 +24,7 @@ import nokiaemu.profile.PhoneProfile;
 public final class EngineProcess {
     private static final int LOG_LINES = 200;
     private static final String WSL_SCRIPT = "/root/.nokiaemu/launch.sh";
+    private static final String WSL_CAMPICS = "/root/.nokiaemu/campics.py";
 
     private final PhoneProfile profile;
     private final Path launchScript;
@@ -86,16 +87,25 @@ public final class EngineProcess {
         t.start();
     }
 
-    /** Copies launch.sh into WSL (line endings fixed), so the repository can live on the Windows side. */
+    /**
+     * Copies launch.sh and its helper (campics.py: the pictures the phone's camera sees) into WSL, line
+     * endings fixed, so the repository can live on the Windows side.
+     */
     private void installScript() throws IOException {
+        installFile(launchScript, WSL_SCRIPT);
+        Path helper = launchScript.resolveSibling("campics.py");
+        if (Files.isRegularFile(helper)) installFile(helper, WSL_CAMPICS);
+    }
+
+    private void installFile(Path source, String wslFile) throws IOException {
         byte[] script;
         try {
-            script = Files.readString(launchScript, StandardCharsets.UTF_8).replace("\r", "").getBytes(StandardCharsets.UTF_8);
+            script = Files.readString(source, StandardCharsets.UTF_8).replace("\r", "").getBytes(StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IOException("The engine launch script is missing: " + launchScript);
+            throw new IOException("An engine script is missing: " + source);
         }
         ProcessBuilder pb = new ProcessBuilder("wsl.exe", "-d", profile.wslDistro, "-u", "root", "--", "sh", "-c",
-                "mkdir -p /root/.nokiaemu && cat > " + WSL_SCRIPT + " && chmod +x " + WSL_SCRIPT);
+                "mkdir -p /root/.nokiaemu && cat > " + wslFile + " && chmod +x " + wslFile);
         pb.redirectErrorStream(true);
         Process p;
         try {

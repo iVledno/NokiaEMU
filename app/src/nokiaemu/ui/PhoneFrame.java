@@ -425,15 +425,29 @@ public final class PhoneFrame extends JFrame {
         view.clearPressed();
     }
 
+    /** How long a two-stage key rests on its first stage before the second goes down. */
+    private static final int HALF_PRESS_MS = 500;
+
     private void sendKey(KeyDef key, boolean down) {
         keyQueue.execute(() -> {
             QmpClient q = qmp;
             if (q == null) return;
             try {
-                if (down) q.keyDown(key.qcode());
-                else q.keyUp(key.qcode());
+                String half = key.halfQcode();
+                if (down) {
+                    if (half != null) {             // a two-stage key: the phone focuses on the first stage
+                        q.keyDown(half);
+                        Thread.sleep(HALF_PRESS_MS);
+                    }
+                    q.keyDown(key.qcode());
+                } else {
+                    q.keyUp(key.qcode());
+                    if (half != null) q.keyUp(half);
+                }
             } catch (IOException e) {
                 // a dead link is reported by the screen connection; a refused key is not worth a dialog
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         });
     }
@@ -755,6 +769,7 @@ public final class PhoneFrame extends JFrame {
         try {
             Files.createDirectories(in);
             Files.createDirectories(filesDir.resolve("from-phone"));
+            Files.createDirectories(filesDir.resolve("camera"));
             Desktop.getDesktop().open(filesDir.toFile());
         } catch (IOException | UnsupportedOperationException e) {
             // the folder's place is in the message below either way
@@ -762,7 +777,8 @@ public final class PhoneFrame extends JFrame {
         JOptionPane.showMessageDialog(this, "Put pictures, music, videos or other files in\n" + in
                 + "\n\nAt the next start of the phone (Restart phone) they are copied to its mass memory (E:):\n"
                 + "pictures to Images, music to Sounds, videos to Videos, the rest to Others.\n"
-                + "Copied files move to the \"sent\" folder. The phone's own folders are copied out to \"from-phone\".",
+                + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\".\n\n"
+                + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs.",
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

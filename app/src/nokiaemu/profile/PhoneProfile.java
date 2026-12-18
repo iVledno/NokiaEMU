@@ -102,6 +102,7 @@ public final class PhoneProfile {
             if (drawn && (w <= 0 || h <= 0)) throw bad("keys[" + kname + "]", "w and h must be positive");
             if (!drawn && pc.isEmpty()) throw bad("keys[" + kname + "]", "needs a position (x, y, w, h) or a pc key");
             ks.add(new KeyDef(kname, k.get("label") instanceof String l ? l : kname, str(k, "qcode"),
+                    k.get("half") instanceof String half && !half.isBlank() ? half : null,
                     shape.equals("ellipse"), drawn ? dbl(k, "x") : 0, drawn ? dbl(k, "y") : 0, w, h, Set.copyOf(in), List.copyOf(pc)));
         }
         keys = List.copyOf(ks);

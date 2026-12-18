@@ -34,7 +34,7 @@ hidden('power', 'Power', 'f4', { pc: ['F4'] });
 hidden('volup', 'Volume up', 'f11', { pc: ['F11', 'ADD'] });
 hidden('voldown', 'Volume down', 'f12', { pc: ['F12', 'SUBTRACT'] });
 hidden('gallery', 'Gallery', 'f21', { pc: ['G'] });
-hidden('camera', 'Camera', 'f16', { pc: ['C'] });
+hidden('camera', 'Camera', 'f16', { half: 'f15', pc: ['C'] });   // two-stage: f15 (focus) goes down first
 hidden('play', 'Play / pause', 'audioplay', { pc: ['P'] });
 hidden('stop', 'Stop', 'audiostop', { pc: ['O'] });
 hidden('prev', 'Previous track', 'audioprev', { pc: ['PAGE_UP'] });

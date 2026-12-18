@@ -34,7 +34,7 @@ for f in RM-320_35.0.001_PR.C0R RM-320_35.0.001_PR.v05; do
     [ -f "$FW/$f" ] || die "the firmware folder has no $f"
 done
 
-step packages apt-get install -y podman git curl python3 python3-venv mtools dosfstools
+step packages apt-get install -y podman git curl python3 python3-venv python3-pil mtools dosfstools
 
 if [ ! -d "$ENGINE/.git" ]; then
     say "getting qembian"
@@ -73,7 +73,15 @@ if [ ! -f "models/$DEVICE/firmware/$VARIANT/firmware.toml" ]; then
     # same core image as the reference 35.0.001 build, so the same user window
     printf '\n[firmware.rom]\nuser_window_start = 0x80320000\n' >> "models/$DEVICE/firmware/$VARIANT/firmware.toml"
 fi
-step device-build python3 tools/device.py build "$DEVICE@$VARIANT" --kernel
+# The phone image holds our camera library (src/adaptation/n95camera, engine patch 0006), which is linked against
+# the firmware's own files: on a new machine the first image build lays those out and stops at the missing library.
+build_image() {
+    local dir; dir="$(python3 tools/device.py paths "$DEVICE@$VARIANT" | awk '$1=="rom_dir"{print $2}')"
+    [ -f "$dir/core-flat.img" ] || python3 tools/device.py build "$DEVICE@$VARIANT" --kernel || true
+    CONTAINER=modern scripts/in-container.sh src/adaptation/n95camera/build.sh --device "$DEVICE@$VARIANT" || return 1
+    python3 tools/device.py build "$DEVICE@$VARIANT" --kernel
+}
+step device-build build_image
 step qemu         scripts/build-qemu-modern.sh
 
 ROMDIR="$(python3 tools/device.py paths "$DEVICE@$VARIANT" | awk '$1=="rom_dir"{print $2}')"

@@ -118,6 +118,8 @@ final class PhoneProfileTest {
         eq("5", p.keyAt("keypad", five.x() + five.w() / 2, five.y() + five.h() / 2).name());
         eq(null, p.keyAt("keypad", 0, 0));                        // keyboard-only keys are never under the mouse
         eq("camera", p.keyForPc(java.awt.event.KeyEvent.VK_C).name());
+        eq("f15", p.key("camera").halfQcode());                 // two-stage: the focus stage goes down first
+        eq(null, p.key("ok").halfQcode());
     }
 
     static void testKeyWithoutPositionOrPcKeyIsRejected() throws Exception {

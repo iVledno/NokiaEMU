@@ -22,6 +22,7 @@ No firmware is included. You need your own firmware files for the phone.
 | Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. The caller hears the ringing tone; after that calls are silent (no voice) |
 | Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
 | Files from the PC | pictures, music, videos and other files put in `phone-files/to-phone` are copied to the phone's mass memory at its next start; the phone's own folders are copied out to `phone-files/from-phone` (menu: *Files for the phone...*) |
+| Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images` |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
 | Clock | can be set to the PC's date and time |
@@ -31,7 +32,7 @@ No firmware is included. You need your own firmware files for the phone.
 ## What does not work (engine limits)
 
 - **Voice in calls** and the microphone: calls connect, but nothing is heard or sent.
-- **Camera.** Opening the Camera app shows a blank screen for a few seconds; press End to leave.
+- **Video recording** and the front camera; the camera's picture is a still, not live video from a webcam.
 - Bluetooth, WLAN, GPS, TV-out, the accelerometer. USB itself is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
   the battery, so it cannot be changed while on either).
@@ -70,7 +71,7 @@ bash engine/setup.sh /mnt/c/path/to/unpacked/firmware
 ```
 
 It installs the needed packages, downloads qembian at a pinned version into `~/qembian`, applies the
-two small patches in `engine/patches/`, builds QEMU and builds the phone image from your firmware.
+the patches in `engine/patches/`, builds QEMU and builds the phone image from your firmware.
 It can be run again; finished steps are skipped. This takes a long time (an hour or more).
 
 Note: the script was assembled from the steps that were carried out by hand for the first install

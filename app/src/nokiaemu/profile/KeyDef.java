@@ -5,9 +5,11 @@ import java.util.Set;
 
 /**
  * One phone key: where it is on the artwork (art units), what the engine calls it (a QEMU key
- * name), in which slide states it can be pressed, and which PC keys press it.
+ * name), in which slide states it can be pressed, and which PC keys press it. {@code halfQcode} is for a
+ * two-stage key (a camera button): the engine key of its first stage, which goes down before this
+ * key and comes up after it, as a finger does; null for an ordinary key.
  */
-public record KeyDef(String name, String label, String qcode, boolean ellipse,
+public record KeyDef(String name, String label, String qcode, String halfQcode, boolean ellipse,
                      double x, double y, double w, double h,
                      Set<String> states, List<Integer> pcKeys) {
 
