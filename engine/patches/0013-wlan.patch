@@ -1,0 +1,612 @@
+diff --git a/models/nokia-n95-8gb-rm320/model.toml b/models/nokia-n95-8gb-rm320/model.toml
+index d0a9e62..04920dc 100644
+--- a/models/nokia-n95-8gb-rm320/model.toml
++++ b/models/nokia-n95-8gb-rm320/model.toml
+@@ -218,6 +218,21 @@ kind = "pdd"
+ family = "nokia-bb5"
+ role = "backlight PDD: load-only"
+ 
++[[standins]]
++name = "wlanldd"
++kind = "ldd"
++family = "common"
++hack = "H-wlan-hostbridge"
++config = { protocol = "s60v31" }
++role = "WLAN logical device \"wlan\" (wlanldd.ldd) over the host bridge's `wlan` service, in the S60 3.1 dialect of WlmServerSrv.dll and WlanPkt.drv"
++
++[[standins]]
++name = "wlanpdd"
++kind = "pdd"
++family = "common"
++hack = "H-wlan-hostbridge"
++role = "wlanpdd.pdd: empty physical device \"wlan.phys\" the engine loads before the LDD"
++
+ [[standins]]
+ name = "accelerometer"
+ rom_name = "accelerometerldd"
+@@ -358,11 +373,11 @@ updated = "2026-11-06"
+ open = ["keyguard emergency-number check (CALL 0x28)", "game audio rate", "Carousel landscape under strict EGL", "camera stand-in", "slide/accelerometer stand-ins", "networking"]
+ 
+ # Files a new C: drive gets on top of the firmware's user data image (tools/device.py add_drive_files).
+-# WLAN off: FeatMgrServer applies C:\Private\10205054\runtimefeatures.txt ("id value" lines, UTF-16; value 0
+-# removes the id from the supported list, FUN_838e22bc [V]). The emulated N95 has no WLAN hardware: with the
+-# feature on, WlanServer exits -5 and IPWServer (internet telephony) panics when its WLAN client cannot connect
+-# (docs/research/n95-cmt-emulation.md 8); the owner's own N95 board has no WLAN either. 109 = 0x6d, the id
+-# IPWServer checks (KFeatureIdProtocolWlan [I name]).
++# WLAN on: FeatMgrServer applies C:\\Private\\10205054\\runtimefeatures.txt ("id value" lines, UTF-16; value 0
++# removes the id from the supported list, FUN_838e22bc [V]). 109 = 0x6d = KFeatureIdProtocolWlan. It was 0 while
++# the emulated N95 had no WLAN driver (WlanServer exited -5, IPWServer panicked); with the wlanldd stand-in
++# (H-wlan-hostbridge, S60 3.1 dialect) the phone's own WLAN stack runs, so the file says 1: an explicit value
++# also replaces the 0 on drives made before.
+ [[board.drive_files]]
+ letter = "C"
+ path = "Private/10205054/runtimefeatures.txt"
+diff --git a/models/nokia-n95-8gb-rm320/runtimefeatures.txt b/models/nokia-n95-8gb-rm320/runtimefeatures.txt
+index 224ef95c1dda4dc2cef385cef69cd1ab88e04c95..5ee9af7b9da7d07152f77b37bd760cd1a50f4f64 100644
+GIT binary patch
+literal 14
+VcmXqHFkrA`P+%}*;AP-q000T30RsR4
+
+literal 14
+TcmXqHFkrA`Pymv=3|tHV37!E0
+
+diff --git a/src/standins/wlanldd/wlanldd.cpp b/src/standins/wlanldd/wlanldd.cpp
+index 2964ad4..ccfbf79 100644
+--- a/src/standins/wlanldd/wlanldd.cpp
++++ b/src/standins/wlanldd/wlanldd.cpp
+@@ -22,6 +22,7 @@
+ #include <kernel/kernel.h>
+ #include <kernel/kern_priv.h>
+ #include "hostbridge_kern.h"
++#include "boardconfig.h"
+ 
+ namespace {
+ 
+@@ -38,7 +39,7 @@ const TInt KEthFastAllocTxBuffer = 0x0F000000, KEthFastAddTxFrame = 0x0F000001,
+ enum { EEthCancelRead = 2, EEthCancelResumeTx = 4 };
+ const TInt KCancelResult = KErrServerTerminated;	// what the 808's LDD completes cancelled requests with (README)
+ 
+-// OIDs (umacoidmsg numbering, verified in the engine: src/recovered/wlmserversrv/README.md)
++// The 808's OIDs (umacoidmsg numbering, verified in the engine: src/recovered/wlmserversrv/README.md)
+ const TUint32 KOidConnect = 0x0C000000, KOidStartIbss = 0x0C000001, KOidScan = 0x0C000002, KOidStopScan = 0x0C000003,
+ 	KOidDisconnect = 0x0C000004, KOidGetLastRcpi = 0x0C000009, KOidDisableUserData = 0x0C00000A,
+ 	KOidEnableUserData = 0x0C00000B, KOidAddCipherKey = 0x0C00000C, KOidGetFrameStatistics = 0x0C000014,
+@@ -74,6 +75,22 @@ inline void Put32(TUint8* p, TUint32 v) { Put16(p, (TUint16)v); Put16(p + 2, (TU
+ inline TUint16 Get16(const TUint8* p) { return (TUint16)(p[0] | p[1] << 8); }
+ inline TUint32 Get32(const TUint8* p) { return Get16(p) | (TUint32)Get16(p + 2) << 16; }
+ 
++// The S60 3.1 dialect (the N95: WlmServerSrv.dll 0x8393a250, wlanldd.protocol = "s60v31"): the LDD maps the buffers
++// itself (control 3 gives the user address of a transfer block, control 4 frees), a frame request completes with a
++// batch of received frames, and the OIDs are the older numbering (OldCommand).
++//   transfer block: +0 TX buffer (user), +4 RX area (user), +8 u8 slot numbers[36], +0x2c count, +0x30 read index
++//   frame buffer:   +0 u32 type, +4 u32 length, +8 u8 rcpi, +0xa the frame; RX slots are 0x5fc bytes apart
++const TInt KOldSlot = 0x5fc, KOldHdr = 0xa, KOldBatch = 36, KOldOidMsgLength = 0x6c;
++// old OIDs [V: the engine's request builders 0x83943088.. and what it sends, traced 2026-12-19]
++const TUint32 KOldOidConnect = 0x0C000000, KOldOidStartIbss = 0x0C000001, KOldOidScan = 0x0C000002,
++	KOldOidDisconnect = 0x0C000003,
++	KOldOidGetRcpi = 0x0C00000A, KOldOidDisableUserData = 0x0C00000B, KOldOidEnableUserData = 0x0C00000C,
++	KOldOidAddKey = 0x0C00000E, KOldOidScanResults = 0x0C00000D;
++// the scan list the engine gets from KOldOidScanResults: u8 data[0x3000], +0x3000 u32 count, +0x3004 u32 bytes used;
++// one entry: u32 rcpi, u32 snr, u32 frame length, the beacon / probe response with its 802.11 header, padded to 4
++const TInt KOldListData = 0x3000, KOldListSize = 0x3008;
++const TInt KOldBlkTx = 0, KOldBlkRx = 4, KOldBlkQueue = 8, KOldBlkCount = 0x2c, KOldBlkIndex = 0x30;
++
+ class DWlanChannel;
+ 
+ struct SPend
+@@ -115,7 +132,8 @@ public:
+ 	// chunk
+ 	TInt MakeChunk();
+ 	void FreeChunkIfUnused();
+-	TUint8* Slot(TInt i) { return iKern + i * KSlot; }
++	TUint8* Slot(TInt i) { return iKern + i * (iOld ? KOldSlot : KSlot); }
++	void OldDeliver(DWlanChannel* aC);
+ 	TBool QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFrame, TInt aLen);
+ 	void FreeRxUser(DWlanChannel* aC, TUint32 aUser);
+ 	TUint32 PopRx(DWlanChannel* aC);
+@@ -155,6 +173,17 @@ public:
+ 	// buffer there overflowed it in the engine's thread, 2026-12-01); every user is under the bridge mutex
+ 	TUint8 iTxMsg[4 + KMgmtTxLen];
+ 	TUint8 iCmdPay[64 + 256];
++	TBool iOld;						// the S60 3.1 dialect
++	TInt iHanded[2][KOldBatch], iHandedCount[2];
++	TUint8* iOldList;				// old: the scan list being collected (KOldListSize bytes)
++	TUint32 iOldListUsed, iOldListCount;
++	TBool iOldScanFinished;			// the host's scan is over: the list is complete
++	SPend iOldResults;				// the engine's KOldOidScanResults request
++	TAny* iOldResultsOut;
++	TUint32 iOldResultsLen;
++	void OldScanStart();
++	void OldScanAdd(TUint8 aRcpi, const TUint8* aFrame, TInt aLen);
++	void OldScanFinish();	// old: RX slots the engine holds until its next frame request
+ 	};
+ 
+ DWlan TheWlan;
+@@ -170,6 +199,10 @@ public:
+ 	void DoCancel(TInt aMask);
+ 	TInt Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aOut);
+ 	TInt InitBuffers(DThread* aT, TAny* aInfo);
++	TInt OldInitBuffers(DThread* aT, TAny* aOut);
++	void OldFreeHanded();
++	TInt OldCommand(DThread* aT, TRequestStatus* aS, const TUint8* aMsg, const TUint32* aOut);
++	TInt OldSend(DThread* aT, TRequestStatus* aS);
+ 	void FreeBuffers();
+ 	TUint32 User(const TUint8* aKern) const { return (TUint32)(aKern - TheWlan.iKern) + iUserBase; }
+ 	TUint8* Kern(TUint32 aUser) const
+@@ -184,6 +217,7 @@ public:
+ 	SPend iNotify, iFrame, iRead, iResumeTx;
+ 	TAny* iNotifyBuf;
+ 	TBool iTxStopped;
++	TInt iOldHandle;				// old: the chunk handle we made in the client
+ 	};
+ 
+ // ---------------------------------------------------------------- DWlan
+@@ -230,7 +264,13 @@ void DWlan::HbHostDown()
+ 	if (iScanId)
+ 		{
+ 		iScanId = 0;
+-		Indicate(KIndScanCompleted);
++		if (iOld)
++			{
++			iOldScanFinished = ETrue;
++			OldScanFinish();
++			}
++		else
++			Indicate(KIndScanCompleted);
+ 		}
+ 	Indicate(KIndMediaDisconnect);		// a connection the daemon held is gone with it
+ 	}
+@@ -246,6 +286,12 @@ void DWlan::HbReply(TUint32 aId, TInt aStatus, const TUint8* aPay, TUint32 aLen)
+ 	if (aId && aId == iScanId)
+ 		{
+ 		iScanId = 0;
++		if (iOld)
++			{
++			iOldScanFinished = ETrue;
++			OldScanFinish();
++			return;
++			}
+ 		Kern::Printf("SYBWLAN: scan done: %d networks (%d), %d frames queued", aLen >= 2 ? Get16(aPay) : 0, aStatus,
+ 					 iQCount[EUnitMgmt] + iBlCount);
+ 		if (iQCount[EUnitMgmt] || iBlCount)
+@@ -291,7 +337,9 @@ void DWlan::HbReply(TUint32 aId, TInt aStatus, const TUint8* aPay, TUint32 aLen)
+ 
+ void DWlan::HbNotice(TUint32 aOp, TInt, const TUint8* aPay, TUint32 aLen)
+ 	{
+-	if (aOp == ENoteBss && aLen > 4)
++	if (aOp == ENoteBss && aLen > 4 && iOld)
++		OldScanAdd(aPay[0], aPay + 4, aLen - 4);
++	else if (aOp == ENoteBss && aLen > 4)
+ 		QueueRx(EUnitMgmt, KFrameDot11, aPay[0], aPay + 4, aLen - 4);
+ 	else if (aOp == ENoteFrame && aLen >= 14)
+ 		{
+@@ -370,7 +418,7 @@ void DWlan::FreeChunkIfUnused()
+ TBool DWlan::QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFrame, TInt aLen)
+ 	{
+ 	DWlanChannel* c = iUnit[aUnit];
+-	if (!c || !c->iUserBase || !iKern || aLen > KMaxFrame)
++	if (!c || !c->iUserBase || !iKern || aLen > (iOld ? KOldSlot - KOldHdr : KMaxFrame))
+ 		{
+ 		++iDropped;
+ 		return EFalse;
+@@ -400,6 +448,20 @@ TBool DWlan::QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFra
+ 		}
+ 	iSlotUsed[s] = ETrue;
+ 	TUint8* d = Slot(s);
++	if (iOld)
++		{
++		// the old frame types: 1 Ethernet II (EAPOL for the engine, data for the stack), 2 802.11 [V: the engine's
++		// conversion 0x839442f6; WlanPkt.drv sends its frames as 1]
++		Put32(d, aType == KFrameEthernet ? 1 : 2);
++		Put32(d + 4, aLen);
++		d[8] = aRcpi;
++		d[9] = 0;
++		memcpy(d + KOldHdr, aFrame, aLen);
++		iQueue[aUnit][(iQHead[aUnit] + iQCount[aUnit]++) % KRxSlots] = s;
++		++iRxFrames;
++		OldDeliver(c);
++		return ETrue;
++		}
+ 	memclr(d, KDbHeader);
+ 	Put16(d + KDbType, aType);
+ 	d[KDbRcpi] = aRcpi;
+@@ -413,6 +475,71 @@ TBool DWlan::QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFra
+ 	return ETrue;
+ 	}
+ 
++// old dialect: every queued frame of the unit to the waiting frame request, as one batch
++void DWlan::OldDeliver(DWlanChannel* aC)
++	{
++	const TInt u = aC->iUnitNo;
++	SPend& req = u == EUnitMgmt ? aC->iFrame : aC->iRead;
++	if (!req.Busy() || !iQCount[u] || iHandedCount[u])
++		return;
++	TUint8* b = iKern + (u == EUnitMgmt ? KMgmtXfer : KStackXfer);
++	TInt n = 0;
++	while (iQCount[u] && n < KOldBatch)
++		{
++		const TInt s = iQueue[u][iQHead[u]];
++		iQHead[u] = (iQHead[u] + 1) % KRxSlots;
++		--iQCount[u];
++		b[KOldBlkQueue + n] = (TUint8)s;
++		iHanded[u][n++] = s;
++		}
++	iHandedCount[u] = n;
++	if (u == EUnitMgmt)
++		iMgmtFetched += n;
++	Put32(b + KOldBlkCount, n);
++	Put32(b + KOldBlkIndex, 0);
++	req.Complete(KErrNone);
++	}
++
++void DWlan::OldScanStart()
++	{
++	if (!iOldList)
++		iOldList = (TUint8*)Kern::Alloc(KOldListSize);
++	iOldListUsed = iOldListCount = 0;
++	iOldScanFinished = EFalse;
++	}
++
++void DWlan::OldScanAdd(TUint8 aRcpi, const TUint8* aFrame, TInt aLen)
++	{
++	const TUint32 size = (12 + aLen + 3) & ~3;
++	if (!iOldList || aLen < 36 || iOldListUsed + size > (TUint32)KOldListData)
++		return;
++	TUint8* e = iOldList + iOldListUsed;
++	memclr(e, size);
++	Put32(e, aRcpi);
++	Put32(e + 4, 40);
++	Put32(e + 8, aLen);
++	memcpy(e + 12, aFrame, aLen);
++	iOldListUsed += size;
++	++iOldListCount;
++	}
++
++// the list to the engine once both the host's scan and the engine's request are there
++void DWlan::OldScanFinish()
++	{
++	if (!iOldScanFinished || !iOldResults.Busy())
++		return;
++	TInt r = KErrNone;
++	if (iOldResultsOut && iOldResultsLen >= (TUint32)KOldListSize && iOldList)
++		{
++		Put32(iOldList + KOldListData, iOldListCount);
++		Put32(iOldList + KOldListData + 4, iOldListUsed);
++		r = Kern::ThreadRawWrite(iOldResults.iThread, iOldResultsOut, iOldList, KOldListSize, NULL);
++		}
++	Kern::Printf("SYBWLAN: scan list to the engine: %d networks, %d bytes (%d)", iOldListCount, iOldListUsed, r);
++	iOldScanFinished = EFalse;
++	iOldResults.Complete(r);
++	}
++
+ void DWlan::DrainBacklog()
+ 	{
+ 	while (iBlCount)
+@@ -498,6 +625,8 @@ DWlanChannel::~DWlanChannel()
+ 			TheWlan.iScanId = 0;
+ 			TheWlan.iScanDone = 0;
+ 			TheWlan.iIndCount = 0;
++			TheWlan.iOldResults.Complete(KErrCancel);
++			TheWlan.iOldScanFinished = EFalse;
+ 			TheWlan.Send(EOpDisconnect, NULL, 0, NULL);
+ 			}
+ 		FreeBuffers();
+@@ -536,6 +665,9 @@ TInt DWlanChannel::DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer)
+ 		return r;
+ 	iClient = &Kern::CurrentThread();
+ 	iClient->Open();
++	char proto[16];
++	TInt n = BoardConfig("wlanldd.protocol", proto, sizeof(proto));
++	TheWlan.iOld = n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v31", 6);
+ 	Kern::Printf("SYBWLAN: unit %d opened by %O", aUnit, iClient);
+ 	return KErrNone;
+ 	}
+@@ -592,6 +724,22 @@ TInt DWlanChannel::DoRequest(DThread* aT, TInt aNo, TRequestStatus* aS, TAny* a1
+ 		case EMgmtReqFrame:
+ 			if (iFrame.Busy())
+ 				return KErrInUse;
++			if (w.iOld)
++				{
++				// the engine has read the last batch: its slots are free again
++				OldFreeHanded();
++				w.DrainBacklog();
++				iFrame.Set(aT, aS);
++				if (w.iQCount[EUnitMgmt])
++					w.OldDeliver(this);
++				else if (w.iScanDone && !w.iBlCount)
++					{
++					w.iScanDone = 0;
++					Kern::Printf("SYBWLAN: scan results fetched (%u frames so far): scan completed", w.iMgmtFetched);
++					w.Indicate(KIndScanCompleted);
++					}
++				return KErrNone;
++				}
+ 			iFrame.Set(aT, aS);
+ 			if (w.iQCount[EUnitMgmt])
+ 				iFrame.Complete(KErrNone);
+@@ -601,6 +749,8 @@ TInt DWlanChannel::DoRequest(DThread* aT, TInt aNo, TRequestStatus* aS, TAny* a1
+ 			// the frame the engine put in the management TX buffer (EAPOL from its eapol, or a test frame)
+ 			if (!iUserBase)
+ 				return KErrNotReady;
++			if (w.iOld)
++				return OldSend(aT, aS);
+ 			const TUint8* d = w.iKern + KMgmtTxBuf;
+ 			const TUint32 len = Get32(d + KDbLength), off = Get32(d + KDbOffset);
+ 			const TInt32 boff = (TInt32)Get32(d + KDbBufOffset);
+@@ -652,11 +802,20 @@ TInt DWlanChannel::DoRequest(DThread* aT, TInt aNo, TRequestStatus* aS, TAny* a1
+ 		case EEthReqRead:
+ 			if (iRead.Busy())
+ 				return KErrInUse;
++			if (w.iOld)
++				{
++				OldFreeHanded();
++				iRead.Set(aT, aS);
++				w.OldDeliver(this);
++				return KErrNone;
++				}
+ 			iRead.Set(aT, aS);
+ 			if (w.iQCount[EUnitEthernet])
+ 				iRead.Complete(KErrNone);
+ 			return KErrNone;
+ 		case EEthReqResumeTx:
++			if (w.iOld)
++				return OldSend(aT, aS);		// old dialect: request 1 sends the frame in the TX buffer
+ 			if (iResumeTx.Busy())
+ 				return KErrInUse;
+ 			iResumeTx.Set(aT, aS);
+@@ -674,12 +833,15 @@ TInt DWlanChannel::Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aO
+ 	if (w.iCmd.Busy() || w.iInfoId)
+ 		return KErrInUse;
+ 	TUint8 m[KOidMsgLength];
+-	TInt r = Kern::ThreadRawRead(aT, aMsg, m, sizeof(m));
++	memclr(m, sizeof(m));
++	TInt r = Kern::ThreadRawRead(aT, aMsg, m, w.iOld ? KOldOidMsgLength : sizeof(m));
+ 	if (r != KErrNone)
+ 		return r;
+ 	TUint32 out[2] = {0, 0};
+ 	if (aOut)
+ 		Kern::ThreadRawRead(aT, aOut, out, sizeof(out));
++	if (w.iOld)
++		return OldCommand(aT, aS, m, out);
+ 	const TUint32 oid = Get32(m);
+ 	if (oid != KOidScan && oid != KOidGetLastRcpi)
+ 		Kern::Printf("SYBWLAN: OID %08x", oid);
+@@ -789,6 +951,178 @@ TInt DWlanChannel::Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aO
+ 	return KErrNone;
+ 	}
+ 
++// old dialect: the client has read its last batch of received frames, their slots are free again
++void DWlanChannel::OldFreeHanded()
++	{
++	DWlan& w = TheWlan;
++	for (TInt i = 0; i < w.iHandedCount[iUnitNo]; ++i)
++		w.iSlotUsed[w.iHanded[iUnitNo][i]] = EFalse;
++	w.iHandedCount[iUnitNo] = 0;
++	}
++
++// old dialect, control 3: map the chunk into the client and give it the transfer block's address
++TInt DWlanChannel::OldInitBuffers(DThread* aT, TAny* aOut)
++	{
++	DWlan& w = TheWlan;
++	if (iUserBase)
++		return KErrInUse;
++	TInt r = w.MakeChunk();
++	if (r != KErrNone)
++		return r;
++	TInt h = Kern::MakeHandleAndOpen(aT, (DObject*)w.iChunk);
++	if (h < 0)
++		return h;
++	iOldHandle = h;
++	iUserBase = (TUint32)Kern::ChunkUserBase(w.iChunk, aT);
++	++w.iChunkUsers;
++	TUint8* b = w.iKern + (iUnitNo == EUnitMgmt ? KMgmtXfer : KStackXfer);
++	memclr(b, 0x34);
++	Put32(b + KOldBlkTx, User(w.iKern + (iUnitNo == EUnitMgmt ? KMgmtTxBuf : KStackTxArea)));
++	Put32(b + KOldBlkRx, iUserBase);
++	memclr(w.iKern + KMgmtTxBuf, KDbHeader);
++	TUint32 user = User(b);
++	r = Kern::ThreadRawWrite(aT, aOut, &user, 4, NULL);
++	Kern::Printf("SYBWLAN: unit %d buffers at %08x (old dialect, block %08x): %d", iUnitNo, iUserBase, user, r);
++	return r;
++	}
++
++// old dialect, management request 2 / data request 1: the frame in the unit's TX buffer {u32 type, u32 length,
++// +0xa the frame (Ethernet II)}; the request completes when the frame is on its way
++TInt DWlanChannel::OldSend(DThread* aT, TRequestStatus* aS)
++	{
++	DWlan& w = TheWlan;
++	if (!iUserBase)
++		return KErrNotReady;
++	const TBool mgmt = iUnitNo == EUnitMgmt;
++	const TUint8* d = w.iKern + (mgmt ? KMgmtTxBuf : KStackTxArea);
++	const TUint32 type = Get32(d), len = Get32(d + 4);
++	TInt r = KErrArgument;
++	if (len >= 14 && len <= (TUint32)(mgmt ? KMgmtTxLen : KSlot) - KOldHdr)
++		{
++		TUint8* msg = w.iTxMsg;
++		Put16(msg, mgmt ? 1 : 0);
++		Put16(msg + 2, 0);
++		memcpy(msg + 4, d + KOldHdr, len);
++		r = w.Send(EOpTx, msg, 4 + len, NULL);
++		++w.iTxFrames;
++		}
++	if (mgmt)
++		Kern::Printf("SYBWLAN: mgmt frame out, %d bytes, type %d, ethertype %04x: %d", len, type,
++					 d[KOldHdr + 12] << 8 | d[KOldHdr + 13], r);
++	Kern::RequestComplete(aT, aS, KErrNone);	// a lost frame is lost as on air
++	return KErrNone;
++	}
++
++TInt DWlanChannel::OldCommand(DThread* aT, TRequestStatus* aS, const TUint8* m, const TUint32* aOut)
++	{
++	DWlan& w = TheWlan;
++	const TUint32 oid = Get32(m);
++	switch (oid)
++		{
++	case KOldOidStartIbss:
++		return KErrNotSupported;				// ad-hoc networks: none here
++	case KOldOidDisconnect:
++		w.Send(EOpDisconnect, NULL, 0, NULL);
++		Kern::Printf("SYBWLAN: disconnect");
++		Kern::RequestComplete(aT, aS, KErrNone);
++		return KErrNone;
++	case KOldOidAddKey:
++		{
++		// the whole message to the host, which finds the handshake's keys in it (+4 cipher, +8 key index, +9 the
++		// key, +0x2c its length, +0x30 the peer's MAC)
++		TInt r = w.Send(EOpAddKey, m, KOldOidMsgLength, NULL);
++		Kern::Printf("SYBWLAN: add key: cipher %d, index %d, %d bytes: %d", Get32(m + 4), m[8], Get32(m + 0x2c), r);
++		Kern::RequestComplete(aT, aS, KErrNone);
++		return KErrNone;
++		}
++	case KOldOidScan:
++		{
++		// +4 mode, +8 TSSID {u32 length, u8 ssid[32]}
++		const TUint8* ssid = m + 8;
++		TUint8* pay = w.iCmdPay;
++		TUint32 sl = Get32(ssid);
++		pay[0] = (TUint8)(sl <= 32 ? sl : 0);
++		memcpy(pay + 1, ssid + 4, 32);
++		w.OldScanStart();
++		TUint32 id = 0;
++		TInt r = w.iScanId ? KErrInUse : w.Send(EOpScan, pay, 33, &id);
++		if (r == KErrNone)
++			w.iScanId = id;
++		else
++			w.iOldScanFinished = ETrue;		// no daemon: an empty list
++		Kern::Printf("SYBWLAN: scan (OID %08x, ssid length %d): %d", oid, pay[0], r);
++		Kern::RequestComplete(aT, aS, KErrNone);
++		return KErrNone;
++		}
++	case KOldOidScanResults:
++		if (w.iOldResults.Busy())
++			return KErrInUse;
++		w.iOldResultsOut = (TAny*)aOut[0];
++		w.iOldResultsLen = aOut[1];
++		w.iOldResults.Set(aT, aS);
++		if (!w.iScanId)
++			w.iOldScanFinished = ETrue;
++		w.OldScanFinish();
++		return KErrNone;
++	case KOldOidConnect:
++		{
++		// +4 TSSID, +0x28 BSSID, +0x30 authentication algorithm, +0x34.. security words [inferred]
++		TUint8* pay = w.iCmdPay;
++		TUint32 sl = Get32(m + 4);
++		memclr(pay, 54);
++		memcpy(pay, m + 0x28, 6);
++		pay[6] = (TUint8)(sl <= 32 ? sl : 0);
++		memcpy(pay + 7, m + 8, 32);
++		Put16(pay + 40, Get16(m + 0x30));
++		Kern::Printf("SYBWLAN: connect: auth %d, words %x %x %x %x %x", Get32(m + 0x30), Get32(m + 0x34), Get32(m + 0x38),
++					 Get32(m + 0x3c), Get32(m + 0x40), Get32(m + 0x44));
++		TUint32 id = 0;
++		TInt r = w.iCmd.Busy() ? KErrInUse : w.Send(EOpConnect, pay, 54, &id);
++		if (r != KErrNone)
++			return r == KErrInUse ? r : KErrGeneral;
++		w.iCmd.Set(aT, aS);
++		w.iCmdOid = KOidConnect;
++		w.iCmdId = id;
++		w.iCmdOut = NULL;
++		w.iCmdOutLen = 0;
++		return KErrNone;
++		}
++	case KOldOidEnableUserData:
++	case KOldOidDisableUserData:
++		{
++		TUint8 on = oid == KOldOidEnableUserData;
++		w.Send(EOpUserData, &on, 1, NULL);
++		Kern::Printf("SYBWLAN: user data %d", on);
++		Kern::RequestComplete(aT, aS, KErrNone);
++		return KErrNone;
++		}
++	case KOldOidGetRcpi:
++		{
++		TUint32 id = 0;
++		if (w.iCmd.Busy() || w.Send(EOpRcpi, NULL, 0, &id) != KErrNone)
++			{
++			TUint32 rcpi = 0;
++			if (aOut[0] && aOut[1] >= 4)
++				Kern::ThreadRawWrite(aT, (TAny*)aOut[0], &rcpi, 4, NULL);
++			Kern::RequestComplete(aT, aS, KErrNone);
++			return KErrNone;
++			}
++		w.iCmd.Set(aT, aS);
++		w.iCmdOid = KOidGetLastRcpi;
++		w.iCmdId = id;
++		w.iCmdOut = (TAny*)aOut[0];
++		w.iCmdOutLen = aOut[1];
++		return KErrNone;
++		}
++	default:
++		break;
++		}
++	// 4 power mode, 7 TX power, 8 configure, 0x11 and 0x13 rate settings, ...: nothing to do without a chip
++	Kern::Printf("SYBWLAN: OID %08x (%08x %08x): accepted", oid, Get32(m + 4), Get32(m + 8));
++	Kern::RequestComplete(aT, aS, KErrNone);
++	return KErrNone;
++	}
++
+ TInt DWlanChannel::InitBuffers(DThread* aT, TAny* aInfo)
+ 	{
+ 	DWlan& w = TheWlan;
+@@ -816,6 +1150,13 @@ void DWlanChannel::FreeBuffers()
+ 	if (!iUserBase)
+ 		return;
+ 	iUserBase = 0;
++	if (w.iOld)
++		{
++		if (iOldHandle && iClient)
++			Kern::CloseHandle(iClient, iOldHandle);
++		iOldHandle = 0;
++		OldFreeHanded();
++		}
+ 	// frames still queued for this unit, and its TX buffers, go back
+ 	while (w.iQCount[iUnitNo])
+ 		{
+@@ -843,6 +1184,17 @@ TInt DWlanChannel::DoControl(DThread* aT, TInt aFn, TAny* a1, TAny*)
+ 				w.FreeRxUser(this, (TUint32)a1);
+ 			return (TInt)w.PopRx(this);
+ 			}
++		if (w.iOld)
++			{
++			if (aFn == 3)
++				return OldInitBuffers(aT, a1);
++			if (aFn == 4)
++				{
++				FreeBuffers();
++				return KErrNone;
++				}
++			return KErrNotSupported;
++			}
+ 		if (aFn == EMgmtSvInitBuffers)
+ 			return InitBuffers(aT, a1);
+ 		if (aFn == EMgmtSvFreeBuffers)
+@@ -852,6 +1204,18 @@ TInt DWlanChannel::DoControl(DThread* aT, TInt aFn, TAny* a1, TAny*)
+ 			}
+ 		return KErrNotSupported;
+ 		}
++	if (w.iOld)
++		{
++		if (aFn == 3)
++			return OldInitBuffers(aT, a1);
++		if (aFn == 4)
++			{
++			FreeBuffers();
++			return KErrNone;
++			}
++		if (aFn != EEthGetConfig)
++			return KErrNotSupported;
++		}
+ 	switch (aFn)
+ 		{
+ 	case KEthFastAllocTxBuffer:
+diff --git a/src/standins/wlanldd/wlanldd.mmp b/src/standins/wlanldd/wlanldd.mmp
+index 5b96659..4edad66 100644
+--- a/src/standins/wlanldd/wlanldd.mmp
++++ b/src/standins/wlanldd/wlanldd.mmp
+@@ -13,3 +13,4 @@ vendorid		0x70000001
+ capability		all
+ epocallowdlldata	// the radio's state (chunk, queues), one per phone
+ userinclude		../hostbridge
++userinclude		../_shared			// boardconfig.h: wlanldd.protocol

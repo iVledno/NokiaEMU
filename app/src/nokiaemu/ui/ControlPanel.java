@@ -436,11 +436,13 @@ final class ControlPanel extends JDialog {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "sound in video clips · playing videos on the phone · WLAN ·<br>"
+                + "sound in video clips · playing videos on the phone ·<br>"
                 + "the phone's own volume and mute in calls · turning the phone (accelerometer) ·<br>"
                 + "Bluetooth headsets and the PC's own Bluetooth (files go to and from a virtual \"My PC\") ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
+                + "WLAN: the phone finds the networks \"Nokia Emulator\" (open) and \"Nokia Emulator WPA2\"<br>"
+                + "(key: nokiaemu) and goes online through them; edit them in phone-files\\wlan-networks.json.<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"
                 + "Connection – Access points, name: internet) and pick it when the browser asks.<br>"
                 + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");

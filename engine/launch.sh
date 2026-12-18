@@ -182,6 +182,18 @@ PY
 }
 [ -f "$DRIVES/nvmemory2.img" ] && gps_position
 
+# WLAN: the phone's feature list on C: says whether it has WLAN. Drives made before the engine had a WLAN driver
+# say no; the engine's copy of the file says yes.
+wlan_feature() {
+  local img="$DRIVES/nvmemory.img" file="$ENGINE/models/${DEVICE%%@*}/runtimefeatures.txt"
+  [ -f "$file" ] && command -v mcopy > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  mmd -i "$img" -D s ::/Private ::/Private/10205054 > /dev/null 2>&1
+  mcopy -i "$img" -o "$file" ::/Private/10205054/runtimefeatures.txt 2> /dev/null \
+    || echo "NOKIAEMU: the WLAN setting could not be written to the phone's memory"
+}
+[ -f "$DRIVES/nvmemory.img" ] && wlan_feature
+
 AUDIO=none
 if [ -n "$SOUND" ]; then
   if [ -S /mnt/wslg/PulseServer ]; then
@@ -199,16 +211,30 @@ if [ -f tools/hostbridge/hostbridged.py ]; then
   BTNAME="$(printf %s "$BTNAME" | tr -d '=;\n' | cut -c1-40)"; [ -n "$BTNAME" ] || BTNAME="My PC"
   BTINBOX="$HOME_DIR/bluetooth-received"
   BTOUTBOX=""
+  # The WLAN networks the phone finds: a list the user can edit. Their traffic leaves through this PC.
+  WLANNETS="$HOME_DIR/wlan-networks.json"
+  [ -n "$FILES" ] && mkdir -p "$FILES" 2> /dev/null && WLANNETS="$FILES/wlan-networks.json"
+  [ -f "$WLANNETS" ] || cat > "$WLANNETS" <<'JSON'
+{"aps": [
+  {"ssid": "Nokia Emulator", "bssid": "02:51:3e:00:00:01", "channel": 6, "security": "open", "rcpi": 180},
+  {"ssid": "Nokia Emulator WPA2", "bssid": "02:51:3e:00:00:02", "channel": 11, "security": "wpa2", "passphrase": "nokiaemu", "rcpi": 160}
+]}
+JSON
+  rm -f "$HOME_DIR/wlan-qemu.sock" "$HOME_DIR/wlan-frames.sock"
   [ -n "$FILES" ] && mkdir -p "$FILES/bluetooth" 2> /dev/null && BTINBOX="$FILES/bluetooth"
   [ -n "$FILES" ] && mkdir -p "$FILES/bluetooth-send" 2> /dev/null && BTOUTBOX="$FILES/bluetooth-send"
   (
-    HOSTBRIDGE_BT_INBOX="$BTINBOX" HOSTBRIDGE_BT_OUTBOX="$BTOUTBOX" HOSTBRIDGE_BT_DEVICES="00:1a:7d:da:71:13=$BTNAME=104" python3 tools/hostbridge/hostbridged.py \
+    HOSTBRIDGE_WLAN_WORLD="$WLANNETS" HOSTBRIDGE_BT_INBOX="$BTINBOX" HOSTBRIDGE_BT_OUTBOX="$BTOUTBOX" HOSTBRIDGE_BT_DEVICES="00:1a:7d:da:71:13=$BTNAME=104" python3 tools/hostbridge/hostbridged.py \
       --socket "$HOME_DIR/bt.sock" --mode fake --log "$HOME_DIR/bluetooth.log" < /dev/null > /dev/null 2>&1 &
     d=$!
     while kill -0 $$ 2>/dev/null && kill -0 $d 2>/dev/null; do sleep 2; done
     kill $d 2>/dev/null
   ) &
-  BT=(-global "syborg-hostbridge.socket=$HOME_DIR/bt.sock")
+  BT=(-global "syborg-hostbridge.socket=$HOME_DIR/bt.sock"
+      -netdev user,id=wlanslirp,net=10.0.3.0/24
+      -netdev "dgram,id=wlandg,local.type=unix,local.path=$HOME_DIR/wlan-qemu.sock,remote.type=unix,remote.path=$HOME_DIR/wlan-frames.sock"
+      -netdev hubport,id=wlanhp0,hubid=73,netdev=wlanslirp -netdev hubport,id=wlanhp1,hubid=73,netdev=wlandg)
+  echo "NOKIAEMU: WLAN finds the networks listed in $WLANNETS"
   echo "NOKIAEMU: Bluetooth sees a computer called $BTNAME; files sent to it go to $BTINBOX"
 fi
 echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO, sim ${SIM:-none})"

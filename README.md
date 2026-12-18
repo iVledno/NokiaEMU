@@ -29,6 +29,7 @@ No firmware is included. You need your own firmware files for the phone.
 | GPS | the phone's own GPS receiver has a fix at a place you choose (Controls – GPS position, applies when the phone restarts): coordinates, altitude and satellite signal bars in Tools – Connectivity – GPS data, and for any app that asks the phone where it is. The position stands still |
 | Maps and 3D | the Maps application opens (globe, map view, jump to the GPS position); the phone's 3D graphics (OpenGL ES) are drawn in software. Nokia's map servers are long gone, so answer "No" to going online: only the built-in globe is there |
 | Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. Files the phone sends to it (for example Gallery – Options – Send – Via Bluetooth) appear in `phone-files/bluetooth` straight away, while the phone runs. A file you put in `phone-files/bluetooth-send` is sent to the phone while its Bluetooth is on: the phone asks "Receive message via Bluetooth from My PC?" and puts it in the Messaging inbox |
+| WLAN | the phone's own WLAN software works: it searches (select the *WLAN* line on the home screen), finds two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), connects, and the browser and other apps go online through the PC's connection, with no SIM needed. The networks are listed in `phone-files/wlan-networks.json`, which you can edit (name, open or WPA2, key, signal strength); changes apply at the phone's next search |
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
@@ -44,7 +45,9 @@ No firmware is included. You need your own firmware files for the phone.
   that does not move.
 - Bluetooth **headsets** and the PC's own Bluetooth radio: the phone only knows the virtual "My PC" (search, pair,
   files both ways).
-- WLAN, TV-out. The accelerometer is connected to the engine but always reports the phone held upright: no
+- WLAN beyond the virtual networks: the PC's real WLAN networks are not shown, only the list in
+  `phone-files/wlan-networks.json`; WEP, WPA-Enterprise and ad-hoc networks are not there.
+- TV-out. The accelerometer is connected to the engine but always reports the phone held upright: no
   application was seen to react to turning it, so the app has no control for it.
   USB itself is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
