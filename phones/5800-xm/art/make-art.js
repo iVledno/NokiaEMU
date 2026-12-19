@@ -1,89 +1,126 @@
 // Draws the Nokia 5800 XpressMusic as a vector picture and renders it to PNG with headless Chrome or Edge.
 //   node phones/5800-xm/art/make-art.js
 // Writes phone.svg and phone.png (SCALE px per art unit).
-// One art unit is one phone pixel: the screen is 360x640 at (54,128) on a 468x1004 canvas, which is the real
-// phone's proportion (111 x 51.7 mm with a 3.2 inch 16:9 screen). The key regions are in ../phone.json.
+// One art unit is one phone pixel: the screen is 360x640 at (54,181) on a 468x1004 canvas. The layout follows
+// a product photograph of the black phone part for part (the photo itself is not in this repository), drawn
+// again as shapes so that it stays sharp at any size. The key regions are in ../phone.json.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const W = 468, H = 1004, SCALE = 3;
+const W = 468, H = 1004, SCALE = 4;
 const here = __dirname;
 const font = `font-family="'Segoe UI','Arial',sans-serif"`;
-const SX = 54, SY = 128, SW = 360, SH = 640;
+const SX = 54, SY = 181, SW = 360, SH = 640;
 
 const defs = `
 <defs>
-  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#5c0b10"/><stop offset="0.05" stop-color="#d11f2a"/><stop offset="0.12" stop-color="#8e1119"/>
-    <stop offset="0.88" stop-color="#8e1119"/><stop offset="0.95" stop-color="#d11f2a"/><stop offset="1" stop-color="#5c0b10"/>
+  <!-- the body: black gloss, lighter where the edge turns to the light -->
+  <linearGradient id="bodyV" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3a3a3d"/><stop offset="0.035" stop-color="#151517"/><stop offset="0.5" stop-color="#060607"/>
+    <stop offset="0.955" stop-color="#101012"/><stop offset="1" stop-color="#2c2c2f"/>
   </linearGradient>
-  <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#2b2c30"/><stop offset="0.08" stop-color="#17181a"/><stop offset="0.9" stop-color="#0b0b0d"/><stop offset="1" stop-color="#18181b"/>
+  <linearGradient id="bodyH" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#6b6b70" stop-opacity="0.85"/><stop offset="0.03" stop-color="#1c1c1f" stop-opacity="0.5"/>
+    <stop offset="0.075" stop-color="#000" stop-opacity="0"/><stop offset="0.925" stop-color="#000" stop-opacity="0"/>
+    <stop offset="0.97" stop-color="#1c1c1f" stop-opacity="0.5"/><stop offset="1" stop-color="#5c5c61" stop-opacity="0.85"/>
   </linearGradient>
-  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.02"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  <linearGradient id="rimLine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d7d7dc"/><stop offset="0.12" stop-color="#8a8a90"/><stop offset="0.5" stop-color="#55555a"/>
+    <stop offset="0.9" stop-color="#77777c"/><stop offset="1" stop-color="#b9b9be"/>
   </linearGradient>
-  <linearGradient id="keyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7be08a"/><stop offset="0.5" stop-color="#2fae47"/><stop offset="1" stop-color="#1c7a30"/></linearGradient>
-  <linearGradient id="keyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a80"/><stop offset="0.5" stop-color="#e0342f"/><stop offset="1" stop-color="#9c1b18"/></linearGradient>
-  <linearGradient id="keyW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#d9dbe0"/><stop offset="1" stop-color="#9da1a9"/></linearGradient>
-  <linearGradient id="slot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050506"/><stop offset="1" stop-color="#2a2b2f"/></linearGradient>
-  <radialGradient id="lens" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#3b4a66"/><stop offset="0.5" stop-color="#101520"/><stop offset="1" stop-color="#000"/></radialGradient>
-  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <!-- the front window: dark glass over the whole face, grey towards the top as in the photograph -->
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3b3b3e"/><stop offset="0.10" stop-color="#2a2a2d"/><stop offset="0.17" stop-color="#19191b"/>
+    <stop offset="0.84" stop-color="#0b0b0c"/><stop offset="0.93" stop-color="#161618"/><stop offset="1" stop-color="#232325"/>
+  </linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0.55">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.13"/><stop offset="0.28" stop-color="#fff" stop-opacity="0.05"/>
+    <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="lowGlow" x1="0" y1="1" x2="0.9" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.16"/><stop offset="0.3" stop-color="#fff" stop-opacity="0.03"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="keyBar" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#050505"/><stop offset="0.55" stop-color="#17171a"/><stop offset="1" stop-color="#2d2d31"/>
+  </linearGradient>
+  <linearGradient id="keyEdge" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#55555a"/><stop offset="0.5" stop-color="#9c9ca2"/><stop offset="1" stop-color="#e4e4e8"/>
+  </linearGradient>
+  <linearGradient id="dashG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2fd35a"/><stop offset="1" stop-color="#11913a"/></linearGradient>
+  <linearGradient id="dashR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c63a34"/><stop offset="1" stop-color="#f0655c"/></linearGradient>
+  <radialGradient id="lens" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#5a3d52"/><stop offset="0.45" stop-color="#1b1420"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <radialGradient id="lensRing" cx="0.5" cy="0.5" r="0.5"><stop offset="0.7" stop-color="#1a1a1c"/><stop offset="0.86" stop-color="#6a6a6f"/><stop offset="1" stop-color="#232326"/></radialGradient>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="glow" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <clipPath id="faceClip"><rect x="21" y="37" width="426" height="930" rx="50"/></clipPath>
 </defs>`;
 
-function key(x, y, w, h, fill, icon) {
+// one of the three keys under the screen: a dark glossy bar with a bright edge and a coloured dash of light
+function key(x, w, round, dash, dx, dw) {
+  const y = 873, h = 25;
+  const r = (l) => l ? h / 2 : 2.5;
+  const shape = (ix, iy, iw, ih) => {
+    const rl = Math.max(0, r(round === 'l') - (ix - x)), rr = Math.max(0, r(round === 'r') - (ix - x));
+    return `M ${ix + rl} ${iy} H ${ix + iw - rr} A ${rr} ${rr} 0 0 1 ${ix + iw} ${iy + rr} V ${iy + ih - rr} A ${rr} ${rr} 0 0 1 ${ix + iw - rr} ${iy + ih}
+      H ${ix + rl} A ${rl} ${rl} 0 0 1 ${ix} ${iy + ih - rl} V ${iy + rl} A ${rl} ${rl} 0 0 1 ${ix + rl} ${iy} Z`;
+  };
   return `<g>
-  <rect x="${x - 1.5}" y="${y - 1.5}" width="${w + 3}" height="${h + 3}" rx="${h / 2 + 1.5}" fill="#000"/>
-  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#${fill})"/>
-  <rect x="${x + 4}" y="${y + 1.5}" width="${w - 8}" height="${h * 0.38}" rx="${h * 0.19}" fill="#fff" opacity="0.28"/>
-  ${icon}</g>`;
-}
-
-// a telephone handset, drawn lying (call) or hung up (end)
-function handset(cx, cy, colour, hung) {
-  const p = `M -13 2 C -13 -5 -7 -7 0 -7 C 7 -7 13 -5 13 2 L 13 4 C 13 5.5 12 6 10.5 6 L 7.5 6 C 6.3 6 5.5 5.3 5.5 4 L 5.5 1.5 C 2 0.5 -2 0.5 -5.5 1.5 L -5.5 4 C -5.5 5.3 -6.3 6 -7.5 6 L -10.5 6 C -12 6 -13 5.5 -13 4 Z`;
-  return `<path d="${p}" transform="translate(${cx} ${cy}) rotate(${hung ? 0 : -135}) scale(0.8)" fill="${colour}"/>`;
+  <path d="${shape(x, y, w, h)}" fill="url(#keyEdge)"/>
+  <path d="${shape(x + 1.3, y + 1.3, w - 2.6, h - 2.6)}" fill="url(#keyBar)"/>
+  <rect x="${dx - 2}" y="${y + h / 2 - 3.2}" width="${dw + 4}" height="6.4" rx="3.2" fill="${dash === 'W' ? '#fff' : dash === 'G' ? '#2fd35a' : '#f0655c'}" opacity="0.45" filter="url(#glow)"/>
+  <rect x="${dx}" y="${y + h / 2 - 2.1}" width="${dw}" height="4.2" rx="2.1" fill="${dash === 'W' ? '#f4f4f6' : `url(#dash${dash})`}"/>
+  </g>`;
 }
 
 function body() {
-  const ky = 884, kh = 26;
   return `
-  <!-- the coloured band round the phone, then the glossy black front -->
-  <rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="40" fill="#000" opacity="0.55" filter="url(#soft)"/>
-  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="38" fill="url(#rim)"/>
-  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="38" fill="none" stroke="#000" stroke-opacity="0.6" stroke-width="1.5"/>
-  <rect x="11" y="11" width="${W - 22}" height="${H - 22}" rx="31" fill="url(#face)"/>
-  <rect x="11" y="11" width="${W - 22}" height="${H - 22}" rx="31" fill="url(#sheen)"/>
-  <rect x="11.5" y="11.5" width="${W - 23}" height="${H - 23}" rx="30.5" fill="none" stroke="#fff" stroke-opacity="0.10"/>
+  <!-- the shell -->
+  <rect x="4" y="5" width="${W - 8}" height="${H - 8}" rx="72" fill="#000" opacity="0.5" filter="url(#soft)"/>
+  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="72" fill="url(#bodyV)"/>
+  <rect x="3" y="3" width="${W - 6}" height="${H - 6}" rx="72" fill="url(#bodyH)"/>
+  <rect x="3.6" y="3.6" width="${W - 7.2}" height="${H - 7.2}" rx="71.4" fill="none" stroke="#000" stroke-width="1.2"/>
+  <rect x="10" y="11" width="${W - 20}" height="${H - 22}" rx="66" fill="none" stroke="url(#rimLine)" stroke-width="1.1" opacity="0.55"/>
 
-  <!-- earpiece, sensors, front camera -->
-  <rect x="${W / 2 - 46}" y="40" width="92" height="9" rx="4.5" fill="url(#slot)" stroke="#3a3b40" stroke-width="0.8"/>
-  ${Array.from({ length: 14 }, (_, i) => `<circle cx="${W / 2 - 39 + i * 6}" cy="44.5" r="1.3" fill="#2f3035"/>`).join('')}
-  <rect x="${W / 2 + 62}" y="41" width="16" height="7" rx="3.5" fill="#0a0a0c" stroke="#2c2d31" stroke-width="0.6"/>
-  <circle cx="${W - 70}" cy="44.5" r="7.5" fill="#050506" stroke="#33343a" stroke-width="1"/>
-  <circle cx="${W - 70}" cy="44.5" r="4.2" fill="url(#lens)"/>
-  <circle cx="${W - 71.5}" cy="43" r="1.1" fill="#9fb4d8" opacity="0.8"/>
+  <!-- the front window -->
+  <rect x="19.5" y="35.5" width="429" height="933" rx="51.5" fill="#000"/>
+  <rect x="21" y="37" width="426" height="930" rx="50" fill="url(#glass)"/>
+  <g clip-path="url(#faceClip)">
+    <path d="M 21 37 H 300 L 150 430 H 21 Z" fill="url(#sheen)"/>
+    <path d="M 21 967 V 790 Q 120 880 300 967 Z" fill="url(#lowGlow)"/>
+  </g>
+  <rect x="21.6" y="37.6" width="424.8" height="928.8" rx="49.4" fill="none" stroke="url(#rimLine)" stroke-width="1.2" opacity="0.8"/>
 
-  <!-- NOKIA, and the touch key that opens the media bar -->
-  <text x="${SX + 2}" y="104" ${font} font-size="25" font-weight="700" letter-spacing="3.2" fill="#e9eaee">NOKIA</text>
-  <g transform="translate(${SX + SW - 30} 86)" fill="none" stroke="#cfd2d8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="0" y="0" width="28" height="22" rx="4"/>
-    <path d="M 11 6 L 11 16 L 19 11 Z" fill="#cfd2d8" stroke="none"/>
+  <!-- earpiece, sensors, second camera -->
+  <rect x="219" y="70" width="29" height="10" rx="5" fill="#000" stroke="#4a4a4e" stroke-width="0.8"/>
+  <rect x="289" y="66" width="7" height="17" rx="2" fill="#0a0a0b" stroke="#3a3a3d" stroke-width="0.7"/>
+  <rect x="290.6" y="69" width="3.8" height="5" rx="1" fill="#2c2c30"/>
+  <rect x="311" y="66" width="22" height="15" rx="2.5" fill="#101012" stroke="#333336" stroke-width="0.6"/>
+  <circle cx="387" cy="75" r="15.5" fill="url(#lensRing)"/>
+  <circle cx="387" cy="75" r="9.5" fill="#050505"/>
+  <circle cx="387" cy="75" r="6.2" fill="url(#lens)"/>
+  <circle cx="385" cy="73" r="1.5" fill="#c9a9c4" opacity="0.8"/>
+
+  <!-- NOKIA, XpressMusic and the media key -->
+  <text x="71" y="145" ${font} font-size="19.5" font-weight="700" letter-spacing="1.9" fill="#d5d5d9" textLength="89" lengthAdjust="spacingAndGlyphs">NOKIA</text>
+  <text x="248" y="144.5" ${font} font-size="16.5" letter-spacing="-0.2" fill="#e2e2e6" textLength="94" lengthAdjust="spacingAndGlyphs">Xpress<tspan font-weight="700">Music</tspan></text>
+  <g transform="translate(360 123)">
+    <rect x="0" y="0" width="32" height="29" rx="7" fill="#0a0a0b" stroke="#c9c9ce" stroke-width="1.7"/>
+    <g fill="#e6e6ea">
+      ${[[7, 9.5], [7, 14.5], [7, 19.5], [11.5, 12], [11.5, 17], [16, 9.5], [16, 14.5], [16, 19.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.25"/>`).join('')}
+      <path d="M 19.5 8.5 L 26.5 14.5 L 19.5 20.5 Z"/>
+    </g>
   </g>
 
-  <!-- the screen: a thin frame, the glass -->
-  <rect x="${SX - 7}" y="${SY - 7}" width="${SW + 14}" height="${SH + 14}" rx="7" fill="#050506" stroke="#2b2c31" stroke-width="1"/>
+  <!-- the screen -->
+  <rect x="${SX - 1.5}" y="${SY - 1.5}" width="${SW + 3}" height="${SH + 3}" fill="#050505" stroke="#262629" stroke-width="0.8"/>
   <rect x="${SX}" y="${SY}" width="${SW}" height="${SH}" fill="#000"/>
 
-  <!-- XpressMusic, and the three keys -->
-  <text x="${W / 2}" y="826" ${font} font-size="15" font-style="italic" letter-spacing="0.6" text-anchor="middle" fill="#b9bcc4"><tspan fill="#e23a3a" font-weight="700">X</tspan>press<tspan font-weight="700">Music</tspan></text>
-  ${key(62, ky, 96, kh, 'keyG', handset(110, ky + kh / 2 + 1, '#0c3d17', false))}
-  ${key(186, ky, 96, kh, 'keyW', `<g fill="none" stroke="#4b4f58" stroke-width="2.2"><rect x="224" y="${ky + 6}" width="13" height="13" rx="2.5"/><path d="M 237 ${ky + 12.5} q 7 -8 7 0 q 0 8 -7 0" /></g>`)}
-  ${key(310, ky, 96, kh, 'keyR', handset(358, ky + kh / 2 + 1.5, '#4d0b09', true))}
-
-  <!-- microphone -->
-  <circle cx="${W / 2}" cy="${H - 34}" r="2.2" fill="#000" stroke="#2e2f34" stroke-width="0.8"/>`;
+  <!-- call, menu, end -->
+  <rect x="74" y="869.5" width="324" height="32" rx="16" fill="#000" opacity="0.75"/>
+  ${key(77, 96, 'l', 'G', 92, 42)}
+  ${key(177, 120, '', 'W', 219, 35)}
+  ${key(301, 95, 'r', 'R', 339, 34)}`;
 }
 
 const s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs}${body()}

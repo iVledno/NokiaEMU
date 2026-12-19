@@ -5,7 +5,7 @@
  "about": "2008 · Symbian S60 5th Edition · touch screen",
  "engine": { "device": "nokia-5800-rm356", "wslDistro": "Ubuntu", "vncDisplay": 9, "qmpPort": 4449 },
  "art": { "width": 468, "height": 1004 },
- "screen": { "x": 54, "y": 128, "w": 360, "h": 640 },
+ "screen": { "x": 54, "y": 181, "w": 360, "h": 640 },
  "touch": true,
  "features": [],
  "states": [
@@ -13,9 +13,9 @@
   { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 270, "accel": "1000,0,0" }
  ],
  "keys": [
-  { "name": "call", "label": "Call", "qcode": "f2", "x": 62, "y": 880, "w": 96, "h": 34, "pc": ["F2"] },
-  { "name": "menu", "label": "Menu", "qcode": "f8", "x": 186, "y": 880, "w": 96, "h": 34, "pc": ["F8", "HOME"] },
-  { "name": "end", "label": "End", "qcode": "f3", "x": 310, "y": 880, "w": 96, "h": 34, "pc": ["F3", "END"] },
+  { "name": "call", "label": "Call", "qcode": "f2", "x": 76, "y": 868, "w": 99, "h": 35, "pc": ["F2"] },
+  { "name": "menu", "label": "Menu", "qcode": "f8", "x": 176, "y": 868, "w": 123, "h": 35, "pc": ["F8", "HOME"] },
+  { "name": "end", "label": "End", "qcode": "f3", "x": 300, "y": 868, "w": 98, "h": 35, "pc": ["F3", "END"] },
   { "name": "power", "label": "Power", "qcode": "f4", "pc": ["F4"] },
   { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
   { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] },
