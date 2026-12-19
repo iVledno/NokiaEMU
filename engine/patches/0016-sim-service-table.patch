@@ -1,0 +1,36 @@
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -542,6 +542,22 @@
+         modem_reply(s, ch, RES_SIM, tid, 0x34, d, sizeof(d));
+         return true;
+     }
++    case 0x13: {                    /* service availability {service, 0}, one request per entry of the (U)SIM service
++                                       table (ETel GetServiceTable) -> 14 {service, status}. The 5800's NOKIATSY
++                                       (0x80991554 [V code]) takes 01 = available, 0x50 = not available, and completes
++                                       GetServiceTable with an error on anything else, at every step: with the no-card
++                                       answer FB the SIM phonebook server (VPbkSimServer) never got its service table,
++                                       no SIM contact store opened and the SMS watcher, which looks the sender up in
++                                       all contact stores first, never stored a message. Declared per phone:
++                                       [modem] sim_service_table = status (0x50 on the 5800) */
++        int st = modem_config_int(s, "modem.simsvc", 0);
++        if (st) {
++            const uint8_t d[2] = { svc, (uint8_t)st };
++            modem_reply(s, ch, RES_SIM, tid, 0x14, d, 2);
++            return true;
++        }
++        return false;
++    }
+     case 0x2d:                      /* SIM_NETWORK_INFO {04 00} = home PLMN (S60 3rd nokiatsy 0x808ca216 [V]) -> 2E {04,
+                                        01 OK, 00 00 00, 01, sb 01A7 (id16 len16) {[4] 01, [6..8] PLMN, [0xb] name length
+                                        0}}: the TSY's home-network cache; without it RMobilePhone::GetHomeNetwork
+--- a/tools/device.py
++++ b/tools/device.py
+@@ -1312,6 +1312,8 @@
+     simst = m.get('sim_service_status', {})		# SIM_STATUS_RESP status per service (iscpeer; default 06)
+     if m.get('sim_home_plmn'):				# answer SIM 2D {04} (home PLMN) in the S60 3rd TSY's layout
+         kv.append('modem.hplmn=1')
++    if m.get('sim_service_table'):			# SIM 13 {service}: status for every service of the (U)SIM service table
++        kv.append('modem.simsvc=%d' % int(str(m['sim_service_table']), 0))
+     if m.get('sms_protocol'):				# SMS protocol variant of the phone's TSY (syborg_modem.c)
+         kv.append('modem.sms=%s' % m['sms_protocol'])
+     if simst:

@@ -16,11 +16,37 @@ index 76f1637..a30e508 100644
 +reply 02 16 17 00 00 00 00 00 00
 +reply 02 1E 1F 00 00 00 00 00 00
 +reply 02 14 15 00 00 00 00 00 00
+diff --git a/models/nokia-5800-rm356/keymap.toml b/models/nokia-5800-rm356/keymap.toml
+index 4bac996..220ffeb 100644
+--- a/models/nokia-5800-rm356/keymap.toml
++++ b/models/nokia-5800-rm356/keymap.toml
+@@ -1,7 +1,7 @@
+ # Nokia 5800 XpressMusic (RM-356) keys -> EStdKey scan codes -> host keys.
+ # Scan codes: the 5800's keypad_exp.dll 32-bit matrix table at 0x8010e77c (RM-356 V 31.0.101) [V]; matrix
+-# indexes in the comments. A touch phone: Call, Menu, End, camera, volume, and EStdKeyDevice7 (matrix 76,
+-# the side lock switch [I]). Power is not in the matrix (power-key path) [I]. Host keys as on the N95.
++# indexes in the comments. A touch phone: Call, Menu, End, camera, volume (matrix 76, EStdKeyDevice7, is the camera key's full
++# press [V run]); the side lock switch is EStdKeyDeviceF, outside the matrix. Power is not in the matrix (power-key path) [I]. Host keys as on the N95.
+ schema = 1
+ device = "nokia-5800-rm356"
+ 
+@@ -70,6 +70,9 @@ group = "side"   # matrix 63
+ [[keys]]
+ key = "lock"
+ label = "Lock"
+-scancode = "EStdKeyDevice7"
++scancode = "EStdKeyDeviceF"
+ host = ["f13"]
+-group = "side"   # matrix 76 [I: the lock switch]
++group = "side"   # the lock switch is not in the keypad matrix; EStdKeyDeviceF (0xB3) is the S60 5th lock key, as on the
++                 # 808 [V run 2026-12-19: unlocks the touch screen after the display time-out]. Matrix 76 =
++                 # EStdKeyDevice7 is the camera key, full press [V run: starts Camera, which panics here (no camera)];
++                 # not given a host key.
 diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
-index 5b2bdea..ee10597 100644
+index 5b2bdea..2c5c007 100644
 --- a/models/nokia-5800-rm356/model.toml
 +++ b/models/nokia-5800-rm356/model.toml
-@@ -229,7 +229,17 @@ role = "second NVMemory (E:) on local drive 2"
+@@ -229,7 +229,19 @@ role = "second NVMemory (E:) on local drive 2"
  # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
  # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout
  # (docs/devices/nokia-5730-rm465/sim-state.md)
@@ -32,10 +58,12 @@ index 5b2bdea..ee10597 100644
 +               { res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, after = "09 C0", sim = true }]
 +# The TSY (channel 7) is told the SIM is ready in the N95's layout and speaks the same "PP routing" SMS protocol
 +# (it subscribes to 02 08): with these it switches SMS reception on (02 06) and acknowledges an incoming message
-+# (02 09 tid 08). The message stays in the SMS stack's reassembly store (c:\private\101f7989\sms\smsreast.dat): no
-+# watcher takes it to the Inbox yet (2026-12-19; isi-replies.txt has the answers found on the way).
++# (02 09 tid 08). The message reaches the Inbox once the SIM's service table can be read (sim_service_table
++# below): the SMS watcher looks the sender up in every contact store before it stores a message, the SIM
++# contact stores wait for VPbkSimServer, and that waited for ETel GetServiceTable for ever (2026-12-19).
 +sim_home_plmn = true
 +sms_protocol = "pp-routing"
++sim_service_table = 0x50                   # SIM 13 {service} -> 14 {service, 50 = not available}: GetServiceTable completes (empty table) [V nokiatsy 0x80991554]
  # SIM_STATUS service 01 = SIM lock / autolock: SAStartupService 0x80955ea6 maps 8/9/10/1 to its results
  # 108..111 and leaves anything else (06) unanswered; 01 = OK (no lock) [V branch table, I meaning]
  sim_service_status = { "0x01" = 0x01 }

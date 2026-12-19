@@ -77,10 +77,12 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer; the phone's software did not turn its screen in the test |
 | Calls | *Call the phone* rings it with the caller's number; Answer, Mute, Hold and End call work; the other side's voice as on the N95 |
 | SIM card | in or out (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
+| Incoming text message | any sender and text, while the phone runs: "1 new message" appears and the message is in the Inbox (engine patches 0015 and 0016) |
+| Lock switch | the phone locks its touch screen after a few minutes without a touch; L (the lock switch) unlocks it |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: an incoming text message does not reach the phone; the engine has no camera, GPS, Bluetooth, WLAN, FM radio or proximity sensor for this
+Not working on the 5800 yet: the engine has no camera, GPS, Bluetooth, WLAN, FM radio or proximity sensor for this
 phone (on the N95 each of these needed its own driver work); the power key opens no menu; some things take
 seconds, the dialler most of all.
 
