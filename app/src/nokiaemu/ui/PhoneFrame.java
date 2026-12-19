@@ -544,6 +544,9 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
+    /** The folder shared with the phone: phone-files. */
+    Path filesDir() { return filesDir; }
+
     /** The sound of calls, played by this PC. */
     nokiaemu.audio.CallAudio callAudio() { return callAudio; }
 
@@ -616,6 +619,13 @@ public final class PhoneFrame extends JFrame {
         EngineProcess.Options o = new EngineProcess.Options(
                 settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir,
                 settings.getBool("gps", true) ? settings.get("gpsPosition", GpsPosition.DEFAULT) : null);
+        if (settings.getBool("wlanNearby", false)) {
+            // the phone reads the list at every search: bring it up to date while it starts
+            Thread t = new Thread(() -> nokiaemu.util.WlanNetworks.update(filesDir.resolve("wlan-networks.json"), true,
+                    settings.get("wlanKey", nokiaemu.util.WlanNetworks.DEFAULT_KEY)), "wlan-networks");
+            t.setDaemon(true);
+            t.start();
+        }
         lifecycle.execute(() -> run(my, drives, o));
     }
 

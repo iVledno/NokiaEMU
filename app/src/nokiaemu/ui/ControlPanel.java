@@ -29,6 +29,7 @@ import nokiaemu.util.CallText;
 import nokiaemu.util.GpsPosition;
 import nokiaemu.util.Settings;
 import nokiaemu.util.SmsPdu;
+import nokiaemu.util.WlanNetworks;
 
 /**
  * The phone's surroundings: battery and charger, SIM card, calls, incoming text messages, sound, clock
@@ -72,6 +73,8 @@ final class ControlPanel extends JDialog {
         root.add(section(message()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(gps()));
+        root.add(Box.createVerticalStrut(10));
+        root.add(section(wlan()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(soundAndClock()));
         root.add(Box.createVerticalStrut(10));
@@ -392,6 +395,67 @@ final class ControlPanel extends JDialog {
         return p;
     }
 
+    private JPanel wlan() {
+        JPanel p = column();
+        p.add(Theme.heading("WLAN"), wide(0));
+        JCheckBox nearby = Theme.check("Show the WLAN networks around this PC on the phone");
+        nearby.setSelected(settings.getBool("wlanNearby", false));
+        JTextField key = Theme.field(settings.get("wlanKey", WlanNetworks.DEFAULT_KEY), 14);
+        JButton refresh = Theme.button("Look again", false);
+        JLabel result = Theme.muted(" ");
+        Runnable look = () -> {
+            boolean on = nearby.isSelected();
+            String k = settings.get("wlanKey", WlanNetworks.DEFAULT_KEY);
+            refresh.setEnabled(false);
+            result.setText(on ? "Asking Windows for the networks..." : " ");
+            Thread t = new Thread(() -> {
+                String said = WlanNetworks.update(phone.filesDir().resolve("wlan-networks.json"), on, k);
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    result.setText(said);
+                    refresh.setEnabled(nearby.isSelected());
+                });
+            }, "wlan-networks");
+            t.setDaemon(true);
+            t.start();
+        };
+        Runnable keyChanged = () -> {
+            String k = key.getText();
+            if (k.equals(settings.get("wlanKey", WlanNetworks.DEFAULT_KEY))) return;
+            if (!WlanNetworks.validKey(k)) {
+                say("A WLAN key has 8 to 63 letters, digits or signs.", Theme.WARN);
+                return;
+            }
+            settings.set("wlanKey", k);
+            if (nearby.isSelected()) look.run();
+        };
+        nearby.addActionListener(e -> {
+            settings.set("wlanNearby", nearby.isSelected());
+            key.setEnabled(nearby.isSelected());
+            look.run();
+        });
+        refresh.addActionListener(e -> look.run());
+        key.addActionListener(e -> keyChanged.run());
+        key.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) { keyChanged.run(); }
+        });
+        key.setEnabled(nearby.isSelected());
+        refresh.setEnabled(nearby.isSelected());
+        p.add(nearby, wide(1));
+        p.add(Theme.label("Key for protected ones"), at(0, 2));
+        GridBagConstraints c = at(1, 2);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(key, c);
+        p.add(refresh, at(2, 2));
+        p.add(result, wide(3));
+        p.add(Theme.muted("<html>The phone always finds \"Nokia Emulator\" (open) and \"Nokia Emulator WPA2\" (key: nokiaemu).<br>"
+                + "Networks around the PC appear with their real names and signal, those the phone's 2.4 GHz<br>"
+                + "radio could see. They are copies: the phone goes online through this PC, and a protected<br>"
+                + "one opens with the key above, not its real key. Your own list: phone-files\\wlan-networks.json.</html>"), wide(4));
+        return p;
+    }
+
     private JPanel soundAndClock() {
         JPanel p = column();
         p.add(Theme.heading("Sound and clock  ↻"), wide(0));
@@ -441,8 +505,6 @@ final class ControlPanel extends JDialog {
                 + "Bluetooth headsets and the PC's own Bluetooth (files go to and from a virtual \"My PC\") ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
                 + "taking the SIM out while the phone is on (it needs a restart).<br>"
-                + "WLAN: the phone finds the networks \"Nokia Emulator\" (open) and \"Nokia Emulator WPA2\"<br>"
-                + "(key: nokiaemu) and goes online through them; edit them in phone-files\\wlan-networks.json.<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"
                 + "Connection – Access points, name: internet) and pick it when the browser asks.<br>"
                 + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");
