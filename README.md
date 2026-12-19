@@ -23,7 +23,7 @@ No firmware is included. You need your own firmware files for the phone.
 | Sound in calls | the other side's voice, played by the PC in place of the network once the call connects: a sentence you type in Controls, spoken by Windows' own voice (again with *Say it*). Optionally your microphone is recorded during the call to `phone-files/calls`. Switch it off in Controls – Calls |
 | Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
 | Files from the PC | pictures, music, videos and other files put in `phone-files/to-phone` are copied to the phone's mass memory at its next start; the phone's own folders are copied out to `phone-files/from-phone` (menu: *Files for the phone...*) |
-| Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images`. Video mode records clips too (640×480 MP4 down to 176×144 3GP, made by the phone's own encoder, without sound): they are saved in the Gallery and copied to `phone-files/from-phone/Videos` |
+| Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images`. Video mode records clips too (640×480 MP4 down to 176×144 3GP, made by the phone's own encoder, without sound): they are saved in the Gallery and copied to `phone-files/from-phone/Videos`. *Options → Use secondary camera* switches to the front camera (portrait, mirrored, 320×240 photos and small clips); it sees the newest picture in `phone-files/camera-front`, or the main camera's picture when that folder is empty |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
 | GPS | the phone's own GPS receiver has a fix at a place you choose (Controls – GPS position, applies when the phone restarts): coordinates, altitude and satellite signal bars in Tools – Connectivity – GPS data, and for any app that asks the phone where it is. The position stands still |
@@ -41,8 +41,7 @@ No firmware is included. You need your own firmware files for the phone.
 - **Sound in video clips**, and **playing videos on the phone**: the phone's sound recorder and video player need
   its signal-processor chip. Clips are recorded without sound whatever the Camera's setting says, and the phone
   answers "Unable to play media clip"; they play on the PC (`phone-files/from-phone/Videos`).
-- The front camera; the camera's picture is a still, not live video from a webcam, so a clip shows a picture
-  that does not move.
+- The cameras' picture is a still, not live video from a webcam, so a clip shows a picture that does not move.
 - Bluetooth **headsets** and the PC's own Bluetooth radio: the phone only knows the virtual "My PC" (search, pair,
   files both ways).
 - WLAN beyond the virtual networks: the PC's real WLAN networks are not shown, only the list in

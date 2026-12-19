@@ -137,20 +137,24 @@ exchange_files() {
 
 # What the camera sees: E:\System\Data\n95cam, made again only when the picture changes or the phone was reset.
 camera_pictures() {
-  local img="$DRIVES/nvmemory2.img" tool work="$HOME_DIR/camera" pic="" stamp
+  local img="$DRIVES/nvmemory2.img" tool work="$HOME_DIR/camera" pic="" front="" stamp
+  newest() { find "$1" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.bmp' -o -iname '*.gif' -o -iname '*.webp' \) -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -1 | cut -d' ' -f2-; }
   tool="$(dirname "$(readlink -f "$0")")/campics.py"
   [ -f "$tool" ] && command -v mcopy > /dev/null || return 0
   python3 -c "import PIL" 2> /dev/null || { echo "NOKIAEMU: the camera has no picture (python3-pil is missing, re-run engine/setup.sh)"; return 0; }
   if [ -n "$FILES" ] && mkdir -p "$FILES/camera" 2> /dev/null; then
-    pic="$(find "$FILES/camera" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.bmp' -o -iname '*.gif' -o -iname '*.webp' \) -printf '%T@ %p\n' 2> /dev/null | sort -rn | head -1 | cut -d' ' -f2-)"
+    pic="$(newest "$FILES/camera")"
   fi
-  stamp="${pic:-drawn} $( [ -n "$pic" ] && stat -c '%Y %s' "$pic" 2> /dev/null) $(stat -c %Y "$tool")"
+  # the front (secondary) camera's own picture; without one it shows the main picture
+  [ -n "$FILES" ] && mkdir -p "$FILES/camera-front" 2> /dev/null && front="$(newest "$FILES/camera-front")"
+  stamp="${pic:-drawn} $( [ -n "$pic" ] && stat -c '%Y %s' "$pic" 2> /dev/null) front ${front:-same} $( [ -n "$front" ] && stat -c '%Y %s' "$front" 2> /dev/null) $(stat -c %Y "$tool")"
   export MTOOLS_SKIP_CHECK=1
   if [ "$(cat "$work/stamp" 2> /dev/null)" = "$stamp" ] && mdir -i "$img" ::/System/Data/n95cam/view.raw > /dev/null 2>&1; then return 0; fi
   rm -rf "$work"
-  python3 "$tool" "$work" "$pic" > /dev/null || { echo "NOKIAEMU: the camera's picture could not be made"; return 0; }
+  python3 "$tool" "$work" "$pic" "$front" > /dev/null || { echo "NOKIAEMU: the camera's picture could not be made"; return 0; }
   mmd -i "$img" -D s ::/System ::/System/Data ::/System/Data/n95cam > /dev/null 2>&1
-  if mcopy -i "$img" -o "$work"/view.raw "$work"/still-*.jpg ::/System/Data/n95cam/ 2> /dev/null; then
+  mdel -i "$img" '::/System/Data/n95cam/front-*' > /dev/null 2>&1 < /dev/null
+  if mcopy -i "$img" -o "$work"/*.raw "$work"/*.jpg ::/System/Data/n95cam/ 2> /dev/null; then
     echo "$stamp" > "$work/stamp"
     [ -n "$pic" ] && echo "NOKIAEMU: the camera now sees $(basename "$pic")" || echo "NOKIAEMU: the camera now sees the drawn landscape"
   else
