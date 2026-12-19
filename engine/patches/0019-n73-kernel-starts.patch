@@ -1,0 +1,17 @@
+diff --git a/tools/baseport_variant.py b/tools/baseport_variant.py
+index 1828421..68864f9 100644
+--- a/tools/baseport_variant.py
++++ b/tools/baseport_variant.py
+@@ -91,6 +91,12 @@ def main():
+         ci.append((re.compile(r'^(\tGBLL\t%s.*)$' % cfg, re.M),
+                    '\\1\n; tools/baseport_variant.py --unaligned: no alignment checking (Symbian^3 user code)\n'
+                    'InitialMMUCR\tEQU\tMMUCR_W+MMUCR_SBO+MMUCR_I+MMUCR_IT+MMUCR_DT+MMUCR_TRE+MMUCR_FA'))
++    if a.cpu == 'arm926':
++        # The ARM1136 control register value that patch 0026 puts into syborg's config.inc must not reach an
++        # ARM926 kernel: it has no MMUCR_R, and the moving model's bootstrap maps ROM, the exception vectors and
++        # the temporary identity mapping PERM_RORO, which on ARMv5 is AP 00 with the R bit. Without R the
++        # instruction after the MMU is switched on aborts (nokiaemu, N73). bootcpu.inc's ARM926 default has it.
++        ci.append((re.compile(r'^\tINIT_NUMERIC_CONSTANT\tInitialMMUCR,.*\n', re.M), ''))
+     sub(os.path.join(dst, 'config.inc'), ci)
+     # bld.inf: config/bootstrap prefixes, bootstrap memory model, ROM include exports, tshell ROM target
+     sub(os.path.join(dst, 'bld.inf'), [

@@ -11,9 +11,6 @@
 # The files of the plain N73, RM-132 version 3.0717.1.4.1, are taken as well (the engine knows that phone
 # as nokia-n73-rm132; its language pack .V16 is Chinese); the script then says what to change in phone.json.
 # Takes a few minutes. Safe to run again.
-#
-# Not yet run with firmware: no N73 firmware was on the PC this was written on. It follows setup-5800.sh,
-# which was.
 set -uo pipefail
 
 FW="${1:-}"
@@ -38,6 +35,11 @@ if have RM-133; then DEVICE=nokia-n73-rm133
 elif have RM-132; then DEVICE=nokia-n73-rm132
 else die "the files were not recognised as N73 firmware (RM-133 or RM-132)"
 fi
+# The N73's kernel is the engine's "moving memory model" build for the ARM926 processor. In an engine set up
+# before engine patch 0019 its generated settings carry a processor control value meant for the N95's processor,
+# and that kernel stops in its first instructions (black screen). Take the line out; the build below redoes the kernel.
+CFG=build/epocroot/sf/adapt/qemu/baseport/syborgmv/config.inc
+[ -f "$CFG" ] && sed -i '/^\tINIT_NUMERIC_CONSTANT\tInitialMMUCR,/d' "$CFG"
 python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die "tools/fw/inventory.py failed (the engine's N73 model is made for RM-133 4.0839.42.2.1 and RM-132 3.0717.1.4.1)"
 say "building the phone image"
 python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
