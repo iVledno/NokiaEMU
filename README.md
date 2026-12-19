@@ -74,7 +74,7 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Phone software | boots through the first-start questions (region, date, time) to the home screen; menu and built-in apps open |
 | Touch screen | the mouse on the screen is the finger: click to tap, hold and move to drag or scroll |
 | Keys | Call, Menu and End on the picture; on the PC keyboard also Power (F4), Volume (F11/F12), Camera (C) and the lock switch (L) |
-| Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer; the phone's software did not turn its screen in the test |
+| Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer: the menu and the applications redraw in landscape and touch follows (engine patch 0017) (checked in the menu and the Music folder; the home screen was not checked). It turns only while the screen is lit and unlocked |
 | Calls | *Call the phone* rings it with the caller's number; Answer, Mute, Hold and End call work; the other side's voice as on the N95 |
 | SIM card | in or out (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
 | Incoming text message | any sender and text, while the phone runs: "1 new message" appears and the message is in the Inbox (engine patches 0015 and 0016) |

@@ -43,9 +43,18 @@ index 4bac996..220ffeb 100644
 +                 # EStdKeyDevice7 is the camera key, full press [V run: starts Camera, which panics here (no camera)];
 +                 # not given a host key.
 diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
-index 5b2bdea..2c5c007 100644
+index 5b2bdea..e191460 100644
 --- a/models/nokia-5800-rm356/model.toml
 +++ b/models/nokia-5800-rm356/model.toml
+@@ -163,7 +163,7 @@ name = "d_display"
+ kind = "ldd"
+ family = "nokia-omap2"
+ role = "DisplayDriver (board config: 27 caps words, portrait panel, 960-byte stride)"
+-config = { panel = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked black)
++config = { panel = 1, top_right = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked black)
+ 
+ [[standins]]
+ name = "secldd"
 @@ -229,7 +229,19 @@ role = "second NVMemory (E:) on local drive 2"
  # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
  # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout

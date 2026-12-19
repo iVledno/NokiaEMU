@@ -1,0 +1,48 @@
+diff --git a/src/standins/accelerometer/accelerometer.cpp b/src/standins/accelerometer/accelerometer.cpp
+index 98aa0e8..3c7e61a 100644
+--- a/src/standins/accelerometer/accelerometer.cpp
++++ b/src/standins/accelerometer/accelerometer.cpp
+@@ -404,6 +404,9 @@ void DAccChannel::Sample()
+ 		for (TInt i = 0; i < 3; ++i)
+ 			{
+ 			TInt c = v[i] * KPnsCountsPerG / 1000;
++			if (c == 0)		// never exactly 0: the 5800's orientationssy (0x822b3b60) gives up on a sample with any axis
++				c = 1;		// at 0 (KErrArgument), so the clean vectors the host sets ((1000,0,0), (0,1000,0)) never
++							// produced an orientation and the UI never turned. A real LIS302DL has noise [V run 2026-12-19]
+ 			b[i] = (TInt8)(c > 127 ? 127 : c < -128 ? -128 : c);
+ 			}
+ 		if (iPnsDefined[0])
+diff --git a/src/standins/d_display/d_display.cpp b/src/standins/d_display/d_display.cpp
+index cbde1d1..cb82b8e 100644
+--- a/src/standins/d_display/d_display.cpp
++++ b/src/standins/d_display/d_display.cpp
+@@ -54,6 +54,7 @@ static TInt PitchTurned = 0;			// d_display.pitch_turned: the stride while the p
+ static TUint PanelRows = 240;			// d_display.rows
+ static TBool PartialCtls = ETrue;		// d_display.partial: controls 3..5 are the partial display mode
+ static TBool PartialBelle = EFalse;		// d_display.partial_belle: controls 7/8/9 are Belle's partial display mode
++static TBool TopRight = EFalse;			// d_display.top_right (see SetFbOrientation)
+ static TBool PanelCopy = EFalse;		// d_display.panel: the panel shows what ctl 8/9 posted (see PanelUpdate)
+ static TBool Posting = EFalse;			// d_display.posting: the posting (overlay) API ctl 15..22 + 44/45, req 0x2001/0x2002,
+ 										// as the C6-00's d_display.ldd (docs/research/c6-posting-api.md); off = ignored as before
+@@ -85,6 +86,7 @@ static void ReadDisplayConfig()
+ 	// Belle's (808) partial mode on controls 7/8/9 (r_display ord15/17/24): the screensaver's big clock
+ 	PartialBelle = BoardConfigInt("d_display.partial_belle", 0) != 0;
+ 	PanelCopy = BoardConfigInt("d_display.panel", 0) != 0;
++	TopRight = BoardConfigInt("d_display.top_right", 0) != 0;
+ 	Posting = BoardConfigInt("d_display.posting", 0) != 0;
+ 	Kern::Printf("SYBSTUB: DisplayDriver %s panel, %d caps words, stride %d, %d panel rows",
+ 				 NativeLandscape ? "landscape" : "portrait", CapsWords, FbPitch, PanelRows);
+@@ -142,7 +144,12 @@ enum { KFbOrientation = 4, KFbPartialStart = 14, KFbPartialEnd = 15, KFbPartialM
+ // by index quarter turns the other way [I: no landscape use seen yet on such a phone].
+ static void SetFbOrientation()
+ 	{
+-	WriteReg(KHwBaseClcd, KFbOrientation, (NativeLandscape ? 3 - Rotation : 4 - Rotation) & 3);
++	TUint o = (NativeLandscape ? 3 - Rotation : 4 - Rotation) & 3;
++	if (TopRight && (o & 1))	// d_display.top_right (the 5800): a quarter-turned picture's top is at the screen's RIGHT
++		o ^= 2;					// edge. The 5800 is turned anticlockwise for landscape (keys at the right, its rule
++								// "DisplayRightUp"), and its digitiser agrees: with the top at the left every landscape
++								// tap landed 180 degrees away [V run 2026-12-19: Options opened from the opposite corner]
++	WriteReg(KHwBaseClcd, KFbOrientation, o);
+ 	}
+ 
+ static void SetPartial(TBool aOn, TUint aStart, TUint aEnd, TBool aFullColour)
