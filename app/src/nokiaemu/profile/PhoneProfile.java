@@ -147,6 +147,9 @@ public final class PhoneProfile {
     /** True when the engine emulates this part of the phone. */
     public boolean has(String feature) { return features == null || features.contains(feature); }
 
+    /** True only when the profile itself lists the feature (for hardware most phones do not have, like a proximity sensor). */
+    public boolean names(String feature) { return features != null && features.contains(feature); }
+
     public State state(String name) {
         for (State s : states) if (s.name().equals(name)) return s;
         throw new IllegalArgumentException("unknown state " + name);

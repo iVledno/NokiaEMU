@@ -1,5 +1,5 @@
 diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
-index 5b2bdea..becf41b 100644
+index 5b2bdea..0f002c3 100644
 --- a/models/nokia-5800-rm356/model.toml
 +++ b/models/nokia-5800-rm356/model.toml
 @@ -121,7 +121,7 @@ place = "after-firmware"                   # our kernel side (to 0x8031xxxx) doe
@@ -20,7 +20,7 @@ index 5b2bdea..becf41b 100644
 +rom_name = "proximityldd"
 +kind = "ldd"
 +family = "common"
-+role = "proximityldd.ldd for prxssy.dll: channel opens, no event ever comes (nothing near the sensor). Without it the phone has no Sensor:Event.Proximity context and a tap does not turn the display back on after the light timeout"
++role = "proximityldd.ldd for prxssy.dll: the host's syborg-sensor switch bit 1 (set = covered). Without it the phone has no Sensor:Event.Proximity context and a tap does not turn the display back on after the light timeout"
 +
 +[[standins]]
 +name = "proximitypdd"
@@ -35,37 +35,208 @@ index 5b2bdea..becf41b 100644
  file = "accelerometer"
 diff --git a/src/standins/proximity/proximity.cpp b/src/standins/proximity/proximity.cpp
 new file mode 100644
-index 0000000..d3ae74c
+index 0000000..7ee12a6
 --- /dev/null
 +++ b/src/standins/proximity/proximity.cpp
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,178 @@
 +// proximityldd.ldd stand-in (Nokia 5800: the proximity sensor's driver; kernel side, not in our ROM). The
 +// sensor server's prxssy.dll loads "proximityldd.ldd" and "proximitypdd.pdd" and opens channel "proximity".
 +// Without the channel the phone has no proximity context (Sensor:Event.Proximity), and its Context Framework
 +// rule that turns the display back on after the light timed out (TubeActivityActions.rul: Activity Active and
 +// proximity not "Discernible") never matches: a tap no longer woke the screen, only the lock switch did.
-+// Controls return 0 and requests (sensor events) stay pending: nothing is ever near the sensor.
-+#include "tablestub.h"
-+NO_CONTROLS
-+TABLE_STUB_LDD2("proximity", KCtl, 1, EFalse)
++//
++// The channel's protocol, read from prxssy.dll (RM-356 31.0.101, 0x807a9770):
++//   control 2 (ptr)   at open; must return 0
++//   request 1         "switch the sensor on", waited for synchronously when a client starts listening (the
++//                     phone does that for the length of a call or an alarm); status 0 = done
++//   control 3         start reporting, then request 0 is issued and re-issued after every completion:
++//                     status 0 = nothing near (the SSY reports state 1, "Indiscernible"),
++//                     status 1 = something near (state 2, "Discernible")
++//   control 0         stop reporting
++// The sensor is QEMU's syborg-sensor switch bit `proximity.bit` (default 1; set = covered), polled every
++// 100 ms; the emulator window's control sets it (qom-set /machine/sensor switches).
++#include <kernel/kern_priv.h>
++#include "syborg.h"
++#include "boardconfig.h"
++
++enum { KRegId = 0, KRegSwitches = 6, KRegSwitchSeq = 7 };
++const TUint32 KSensorId = 0xc51d0030;
++const TInt KPollMs = 100;
++static inline TUint32 Reg(TInt aReg) { return ReadReg(KHwBaseSensor, aReg); }
++
++class DPrxDevice : public DLogicalDevice
++	{
++public:
++	DPrxDevice()
++		{
++		iVersion = TVersion(255, 255, 0xffff);
++		iParseMask = KDeviceAllowUnit | KDeviceAllowInfo;
++		iUnitsMask = 0xffffffffu;
++		}
++	virtual TInt Install() { _LIT(KName, "proximity"); Kern::Printf("SYBSTUB: install proximity"); return SetName(&KName); }
++	virtual void GetCaps(TDes8&) const {}
++	virtual TInt Create(DLogicalChannelBase*& aChannel);
++	};
++
++class DPrxChannel : public DLogicalChannel
++	{
++public:
++	DPrxChannel() : iTimer(TimerFn, this), iDfc(DfcFn, this, 1) {}
++	~DPrxChannel();
++	virtual TInt DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer);
++	virtual void HandleMsg(TMessageBase* aMsg);
++private:
++	static void TimerFn(TAny* aPtr) { ((DPrxChannel*)aPtr)->iDfc.Add(); }
++	static void DfcFn(TAny* aPtr) { ((DPrxChannel*)aPtr)->Poll(); }
++	void Poll();
++	void Complete(TInt aValue);
++	TBool Near() const { return iHw && (Reg(KRegSwitches) >> iBit & 1); }
++	NTimer iTimer;
++	TDfc iDfc;
++	TBool iHw;
++	TInt iBit;
++	TBool iReporting;		// control 3 .. control 0
++	TBool iOwed;			// the state changed (or reporting just started) with no request waiting
++	TBool iNear;			// the state last reported
++	DThread* iClient;		// of the waiting request 0
++	TRequestStatus* iStatus;
++	};
++
++TInt DPrxDevice::Create(DLogicalChannelBase*& aChannel)
++	{
++	aChannel = new DPrxChannel;
++	return aChannel ? KErrNone : KErrNoMemory;
++	}
++
++DPrxChannel::~DPrxChannel()
++	{
++	iTimer.Cancel();
++	iDfc.Cancel();
++	Complete(KErrCancel);
++	}
++
++TInt DPrxChannel::DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer)
++	{
++	iHw = Reg(KRegId) == KSensorId;
++	iBit = BoardConfigInt("proximity.bit", 1);
++	Kern::Printf("SYBSTUB: proximity open unit %d ver %d.%d.%d by %O (switch bit %d%s)", aUnit, aVer.iMajor, aVer.iMinor,
++				 aVer.iBuild, &Kern::CurrentThread(), iBit, iHw ? "" : ", no sensor device");
++	SetDfcQ(Kern::DfcQue0());
++	iDfc.SetDfcQ(iDfcQ);
++	iMsgQ.Receive();
++	return KErrNone;
++	}
++
++void DPrxChannel::Complete(TInt aValue)
++	{
++	if (iStatus)
++		{
++		Kern::RequestComplete(iClient, iStatus, aValue);
++		Kern::SafeClose((DObject*&)iClient, NULL);
++		}
++	}
++
++void DPrxChannel::Poll()
++	{
++	if (!iReporting)
++		return;
++	TBool near = Near();
++	if (near != iNear || iOwed)
++		{
++		if (iStatus)
++			{
++			if (near != iNear)
++				Kern::Printf("SYBSTUB: proximity %s", near ? "covered" : "clear");
++			iNear = near;
++			iOwed = EFalse;
++			Complete(near ? 1 : 0);
++			}
++		else
++			iOwed = ETrue;
++		}
++	iTimer.OneShot(NKern::TimerTicks(KPollMs));
++	}
++
++void DPrxChannel::HandleMsg(TMessageBase* aMsg)
++	{
++	TThreadMessage& m = *(TThreadMessage*)aMsg;
++	TInt id = m.iValue;
++	if (id == (TInt)ECloseMsg)
++		{
++		iTimer.Cancel();
++		iDfc.Cancel();
++		iReporting = EFalse;
++		Complete(KErrCancel);
++		m.Complete(KErrNone, EFalse);
++		return;
++		}
++	if (id == KMaxTInt)
++		{
++		Complete(KErrCancel);
++		m.Complete(KErrNone, ETrue);
++		return;
++		}
++	if (id < 0)
++		{
++		TRequestStatus* s = (TRequestStatus*)m.Ptr0();
++		DThread* t = m.Client();
++		if (~id == 0)
++			{
++			Complete(KErrCancel);		// issued again while waiting: does not happen
++			iClient = t;
++			iClient->Open();
++			iStatus = s;
++			}
++		else
++			{
++			Kern::Printf("SYBSTUB: proximity request %d completed 0 by %O", ~id, t);
++			Kern::RequestComplete(t, s, KErrNone);
++			}
++		m.Complete(KErrNone, ETrue);
++		return;
++		}
++	if (id == 3)
++		{
++		iReporting = ETrue;
++		iOwed = ETrue;					// the first request gets the present state
++		iTimer.Cancel();
++		iTimer.OneShot(NKern::TimerTicks(KPollMs));
++		}
++	else if (id == 0)
++		{
++		iReporting = EFalse;
++		iTimer.Cancel();
++		iDfc.Cancel();
++		Complete(KErrCancel);
++		}
++	Kern::Printf("SYBSTUB: proximity ctl %d by %O", id, m.Client());
++	m.Complete(KErrNone, ETrue);
++	}
++
++DECLARE_STANDARD_LDD()
++	{
++	return new DPrxDevice;
++	}
 diff --git a/src/standins/proximity/proximity.mmp b/src/standins/proximity/proximity.mmp
 new file mode 100644
-index 0000000..55ba795
+index 0000000..291be7f
 --- /dev/null
 +++ b/src/standins/proximity/proximity.mmp
-@@ -0,0 +1,12 @@
-+// proximity.ldd stand-in (see proximity.cpp)
+@@ -0,0 +1,14 @@
++// proximityldd.ldd stand-in (see proximity.cpp)
 +#include "../../variant.mmh"
 +#include <kernel/kern_ext.mmh>
 +target			VariantTarget(proximity,ldd)
 +linkas			proximity.ldd
 +targettype		ldd
++OS_LAYER_SYSTEMINCLUDE_SYMBIAN
++userinclude		../../specific
++userinclude		../_shared
 +sourcepath		.
 +source			proximity.cpp
 +noexportlibrary
 +vendorid		0x70000001
 +capability		all
-+userinclude		../_shared
 diff --git a/src/standins/proximity/proximitypdd.cpp b/src/standins/proximity/proximitypdd.cpp
 new file mode 100644
 index 0000000..bf69751

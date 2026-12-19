@@ -70,6 +70,10 @@ final class ControlPanel extends JDialog {
         root.add(Box.createVerticalStrut(10));
         root.add(section(calls()));
         root.add(Box.createVerticalStrut(10));
+        if (profile.names("proximity")) {
+            root.add(section(proximity()));
+            root.add(Box.createVerticalStrut(10));
+        }
         if (profile.has("sms")) {
             root.add(section(message()));
             root.add(Box.createVerticalStrut(10));
@@ -214,6 +218,18 @@ final class ControlPanel extends JDialog {
         c.fill = GridBagConstraints.HORIZONTAL;
         p.add(operator, c);
         p.add(note, wide(3));
+        return p;
+    }
+
+    private JPanel proximity() {
+        JPanel p = column();
+        p.add(Theme.heading("Proximity sensor"), wide(0));
+        JCheckBox covered = Theme.check("Something covers the sensor (the phone is at your ear)");
+        covered.addActionListener(e -> report(phone.setProximity(covered.isSelected()), covered.isSelected()
+                ? "Sensor covered – in a call the phone turns its screen off and ignores touches"
+                : "Sensor clear – the screen comes back"));
+        p.add(covered, wide(1));
+        p.add(Theme.muted("<html>The phone only looks at this sensor during a call or while an alarm rings.</html>"), wide(2));
         return p;
     }
 
@@ -508,7 +524,6 @@ final class ControlPanel extends JDialog {
         if (!profile.has("camera")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
                     + "camera · GPS · Bluetooth · WLAN · FM radio ·<br>"
-                    + "covering the proximity sensor ·<br>"
                     + "the power key's menu · taking the SIM out while the phone is on (it needs a restart).<br>"
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
                     + "When the phone has turned its light off, a click on the screen brings it back. L is the lock switch.<br>"

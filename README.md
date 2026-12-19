@@ -80,13 +80,34 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Incoming text message | any sender and text, while the phone runs: "1 new message" appears and the message is in the Inbox (engine patches 0015 and 0016) |
 | Screen light | after a minute or so without a touch the phone dims and then turns off its light; a tap or a key brings it back (engine patch 0018: the phone waits for its proximity sensor's driver before it turns the light on again; the emulator keeps showing the picture while the light is off) |
 | Lock switch | L locks the touch screen and keys, L again unlocks |
+| Proximity sensor | *Controls → Proximity sensor*: tick "Something covers the sensor" during a call and the phone turns its light off and stops taking touches, as at your ear; untick and it comes back (engine patch 0018). The emulator keeps showing the picture while the phone's light is off |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
 Not working on the 5800 yet: the engine has no camera, GPS, Bluetooth, WLAN or FM radio for this
 phone (on the N95 each of these needed its own driver work); the power key opens no menu; some things take
-seconds, the dialler most of all. The proximity sensor is there but nothing can be held near it: the screen stays on
-during a call.
+seconds, the dialler most of all.
+
+## Nokia N73
+
+The N73 is in the phone list with a skin cut from a photograph, and every key on the picture can be
+clicked: the soft keys, Call and End, the navigation key, Menu, the pencil key, Multimedia, C and the
+keypad. **It has not been switched on yet: no N73 firmware was on the PC this was made on, so nothing below
+the picture is checked.** Pressing *Switch on* without the firmware says that no phone image is built.
+
+Its firmware is added to an installed engine with `bash engine/setup-n73.sh /mnt/c/path/to/unpacked/firmware`.
+The folder must hold the two flash files of the N73 Music Edition, RM-133, version 4.0839.42.2.1:
+`N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx` and `N73_rofx_4.0839.42.2.1_PRD.V05` (the language pack with
+English). The script follows the 5800's, which was run; this one was not.
+
+| | |
+|---|---|
+| Picture and keys | made and checked in the app window without an engine: the keys lie where the photograph shows them |
+| Phone software | not checked here. The engine's own notes for this model say: first start asks city, time and date, then the home screen ("Offline", no SIM) after about half a minute; the menu opens, applications start, the power key's menu switches the phone off |
+| PC keys | as on the N95; the pencil key is F1 or E |
+| SIM, calls, text messages, battery, sound, clock, files | not checked. The engine's notes list the N73 with the same kind of modem link as the N95 but report it in Offline without a SIM; the work that made these go on the N95 and the 5800 (engine patches 0003-0005, 0015, 0016) has not been tried on it |
+| Camera, Bluetooth, FM radio | the engine has no driver stand-ins for them on this phone (`"features": []` in its `phone.json` hides those controls) |
+| GPS, WLAN | the N73 has neither |
 
 ## Internet on the phone
 
@@ -105,7 +126,7 @@ The access point is kept with the phone's state.
 
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
@@ -174,13 +195,18 @@ position, slide states, key areas and PC keys) and the pictures it names.
   (two phones side by side, slide open on the left and closed on the right, 1000×1000) and run
   `phones\n95-8gb-photo\make-skin.bat`. Other photos need the positions in `MakeSkin.java` adjusted.
 
-`phone.json` for both skins is written by `phones/n95-8gb-photo/make-profile.js`.
+- `phones/n73-photo` — the Nokia N73 cut from a photo of the phone. **The photo is not part of this
+  repository.** Put your own photo (the phone upright on white, 1414×2000, the screen's picture at
+  432,289 and 606×811) at `phones/n73-photo/source/photo.webp` and run `phones\n73-photo\make-skin.bat`.
+  Its `phone.json` is written by `phones/n73-photo/make-profile.js`.
+
+`phone.json` for both N95 skins is written by `phones/n95-8gb-photo/make-profile.js`.
 
 To add another phone: build its image with qembian, create a folder with pictures and a
 `phone.json` that names the engine device, and it appears in the phone list. Each phone needs its own
 `vncDisplay` and `qmpPort`. `"touch": true` makes the screen a touch screen; `"accel"` in a state is what
 the accelerometer reads in that position; `"features"` lists what the engine has for the phone
-(`sms`, `camera`, `gps`, `bluetooth`, `wlan`; left out: all of them).
+(`sms`, `camera`, `gps`, `bluetooth`, `wlan`; left out: all of them; `proximity` only counts when it is listed).
 
 ## Develop
 

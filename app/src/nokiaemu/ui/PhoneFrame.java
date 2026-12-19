@@ -539,6 +539,21 @@ public final class PhoneFrame extends JFrame {
 
     // ---------------------------------------------------------------- the phone's surroundings
 
+    /** Covers or uncovers the phone's proximity sensor (the engine's sensor switch 1). Returns null, or why it could not. */
+    String setProximity(boolean covered) {
+        if (qmp == null) return "The phone is not running yet.";
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                q.qomSetInt("/machine/sensor", "switches", covered ? 2 : 0);
+            } catch (IOException e) {
+                // an engine without the sensor, or a dead link
+            }
+        });
+        return null;
+    }
+
     /** Tells the phone its battery level and whether the charger is in. Returns null, or why it could not. */
     String setBattery(int percent, boolean charger) {
         int pct = Math.max(0, Math.min(100, percent));

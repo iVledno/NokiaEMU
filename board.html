@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nokia Emulator – work board</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #667085; --line: #e3e6ec;
+    --done: #1f9d61; --doing: #2f6fed; --todo: #98a2b3; --blocked: #d9822b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171d; --card: #1d222b; --ink: #e8ebf1; --muted: #9aa4b5; --line: #2c333f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 22px 28px 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+  h1 { font-size: 22px; margin: 0; }
+  #updated { color: var(--muted); font-size: 13px; }
+  #now { margin: 6px 28px 0; padding: 10px 14px; background: var(--card); border: 1px solid var(--line);
+         border-left: 4px solid var(--doing); border-radius: 8px; }
+  #now b { color: var(--doing); }
+  #total { margin: 12px 28px 0; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--done); transition: width .5s; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; padding: 18px 28px 40px; align-items: start; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 10px; }
+  h2 { font-size: 17px; margin: 0 0 2px; }
+  .about { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .count { color: var(--muted); font-size: 12px; margin: 6px 0 10px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 7px 0; border-top: 1px solid var(--line); }
+  .mark { width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--todo); }
+  .done .mark { background: var(--done); border-color: var(--done); }
+  .doing .mark { border-color: var(--doing); border-top-color: transparent; animation: spin 1s linear infinite; }
+  .blocked .mark { background: var(--blocked); border-color: var(--blocked); border-radius: 3px; }
+  .done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  .doing .name { font-weight: 600; }
+  .note { display: block; color: var(--muted); font-size: 12.5px; }
+  .blocked .note { color: var(--blocked); }
+  .legend { color: var(--muted); font-size: 12.5px; padding: 0 28px 30px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .doing .mark { animation: none; border-top-color: var(--doing); } }
+</style>
+</head>
+<body>
+<header><h1>Nokia Emulator – work board</h1><span id="updated">loading…</span></header>
+<div id="now" hidden></div>
+<div id="total"><div class="bar"><i id="totalbar" style="width:0"></i></div></div>
+<main id="board"></main>
+<p class="legend">Filled green = done and checked · turning blue ring = being worked on now · grey ring = waiting ·
+orange square = cannot be done or is waiting for something (the reason is under it). This page re-reads
+<code>board-data.js</code> every few seconds; leave it open.</p>
+<script>
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function render(b) {
+  document.getElementById('updated').textContent = 'last change: ' + b.updated;
+  const now = document.getElementById('now');
+  now.hidden = !b.now;
+  now.innerHTML = b.now ? '<b>Now:</b> ' + esc(b.now) : '';
+  let all = 0, allDone = 0, html = '';
+  for (const p of b.projects) {
+    const done = p.tasks.filter(t => t.s === 'done').length;
+    all += p.tasks.length; allDone += done;
+    html += '<section><h2>' + esc(p.name) + '</h2><p class="about">' + esc(p.about || '') + '</p>'
+      + '<div class="bar"><i style="width:' + (p.tasks.length ? 100 * done / p.tasks.length : 0) + '%"></i></div>'
+      + '<p class="count">' + done + ' of ' + p.tasks.length + ' done</p><ul>';
+    for (const t of p.tasks)
+      html += '<li class="' + esc(t.s) + '"><span class="mark"></span><span><span class="name">' + esc(t.t) + '</span>'
+        + (t.n ? '<span class="note">' + esc(t.n) + '</span>' : '') + '</span></li>';
+    html += '</ul></section>';
+  }
+  document.getElementById('board').innerHTML = html;
+  document.getElementById('totalbar').style.width = (all ? 100 * allDone / all : 0) + '%';
+}
+let last = '';
+function load() {
+  const s = document.createElement('script');
+  s.src = 'board-data.js?' + Date.now();
+  s.onload = () => { const j = JSON.stringify(window.BOARD); if (j !== last) { last = j; render(window.BOARD); } s.remove(); };
+  s.onerror = () => { document.getElementById('updated').textContent = 'board-data.js not found next to this file'; s.remove(); };
+  document.head.appendChild(s);
+}
+load(); setInterval(load, 4000);
+</script>
+</body>
+</html>

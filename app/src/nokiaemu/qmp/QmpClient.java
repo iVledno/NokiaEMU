@@ -70,6 +70,12 @@ public final class QmpClient implements AutoCloseable {
                 + Json.quote(property) + ",\"value\":" + Json.quote(value) + "}}");
     }
 
+    /** Sets a number property of an engine device (for example the sensor's "switches"). */
+    public void qomSetInt(String path, String property, long value) throws IOException {
+        command("{\"execute\":\"qom-set\",\"arguments\":{\"path\":" + Json.quote(path) + ",\"property\":"
+                + Json.quote(property) + ",\"value\":" + value + "}}");
+    }
+
     /** Reads a property of an engine device as text. */
     public String qomGet(String path, String property) throws IOException {
         Object r = command("{\"execute\":\"qom-get\",\"arguments\":{\"path\":" + Json.quote(path) + ",\"property\":"
