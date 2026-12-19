@@ -31,16 +31,16 @@ final class Lettering {
 
     private static final int KY = 2164;     // the keypad boxes below were measured from this row down
     private static final Item[] KEYPAD = {
-        k("text", "1", 265, 100, 315, 170), k("voicemail", "", 322, 130, 385, 172),
+        k("text", "1", 283, 110, 325, 173), k("voicemail", "", 335, 136, 393, 175),
         k("text", "2", 540, 115, 590, 180), k("text", "abc", 592, 130, 660, 180),
         k("text", "def", 800, 125, 870, 175), k("text", "3", 880, 105, 935, 170),
-        k("text", "4", 258, 235, 318, 300), k("text", "ghi", 320, 250, 390, 305),
+        k("text", "4", 283, 234, 332, 300), k("text", "ghi", 338, 256, 400, 305),
         k("text", "5", 540, 245, 590, 305), k("text", "jkl", 598, 258, 660, 310),
         k("text", "mno", 795, 258, 875, 300), k("text", "6", 880, 235, 935, 300),
-        k("text", "7", 262, 355, 312, 420), k("text", "pqrs", 312, 378, 395, 425),
+        k("text", "7", 283, 358, 324, 416), k("text", "pqrs", 328, 386, 406, 429),
         k("text", "8", 540, 370, 590, 430), k("text", "tuv", 595, 385, 662, 430),
         k("text", "wxyz", 790, 380, 880, 428), k("text", "9", 882, 355, 935, 420),
-        k("star", "", 258, 490, 320, 550), k("text", "+", 335, 512, 372, 548),
+        k("star", "", 280, 493, 330, 546), k("text", "+", 349, 514, 381, 546),
         k("text", "0", 540, 515, 590, 570), k("space", "", 600, 548, 660, 572),
         k("shift", "", 818, 512, 858, 552), k("text", "#", 880, 490, 938, 550),
     };
@@ -52,7 +52,7 @@ final class Lettering {
     static void apply(BufferedImage img, boolean keypad) {
         model(img);
         logo(img, moved(455, 1600, 765, 1690));
-        if (keypad) for (Item it : KEYPAD) redraw(img, it, 150, WHITE);
+        if (keypad && System.getenv("NO_KEYPAD_LETTERING") == null) for (Item it : KEYPAD) redraw(img, it, 150, WHITE);
     }
 
     /** The boxes were measured before the art was enlarged about the screen (MakeSkin.regrow): this moves one along. */

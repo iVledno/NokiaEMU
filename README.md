@@ -192,10 +192,10 @@ position, slide states, key areas and PC keys) and the pictures it names.
 - `phones/5800-xm-photo` — the 5800 cut from a photo of the phone. **The photo is not part of this
   repository.** Put your own photo (the phone upright on white, 469×1000) at
   `phones/5800-xm-photo/source/photo.png` and run `phones\5800-xm-photo\make-skin.bat`.
-- `phones/n95-8gb-photo` — a skin cut from a photo of the phone. **The photo is not part of this
-  repository.** To build it, put your own photo at `phones/n95-8gb-photo/source/photo.png`
-  (two phones side by side, slide open on the left and closed on the right, 1000×1000) and run
-  `phones\n95-8gb-photo\make-skin.bat`. Other photos need the positions in `MakeSkin.java` adjusted.
+- `phones/n95-8gb-photo` — a skin cut from two front-on photos of the phone. **The photos are not part
+  of this repository.** To build it, put your own at `phones/n95-8gb-photo/source/open.png` (keypad slid
+  out, transparent background, 400×600) and `source/closed.png` (closed, on white, 500×650) and run
+  `phones\n95-8gb-photo\make-skin.bat`. Other photos need the positions in `compose.py` adjusted.
 
 - `phones/n73-photo` — the Nokia N73 cut from a photo of the phone. **The photo is not part of this
   repository.** Put your own photo (the phone upright on white, 1414×2000, the screen's picture at

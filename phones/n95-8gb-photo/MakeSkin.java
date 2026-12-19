@@ -10,9 +10,9 @@ import java.util.ArrayDeque;
 import javax.imageio.ImageIO;
 
 /**
- * Builds the photo skin from source/photo-4x.png: the 1000x1000 picture source/photo.png (the phone
- * twice: slide open on the left, closed on the right) enlarged four times with Real-ESRGAN, see
- * make-skin.bat. Only the lettering is redrawn (Lettering.java); the numbers below are positions in the 1000x1000 picture.
+ * Builds the photo skin from source/photo-4x.png: a 4000x4000 picture with the phone twice (slide open
+ * on the left, closed on the right), which compose.py puts together from two photos enlarged four
+ * times with Real-ESRGAN, see make-skin.bat. Only the lettering is redrawn (Lettering.java); the numbers below are positions in the 1000x1000 picture.
  *
  *   javac -d out/skin phones/n95-8gb-photo/*.java && java -cp out/skin MakeSkin   (from the repository root)
  *

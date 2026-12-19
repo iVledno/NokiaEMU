@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 00:00",
-  now: "N95: building the new skin from the two photos you sent",
+  updated: "20 Dec 2026, 00:40",
+  now: "Next: taking the SIM out while the phone is on, then typing with the PC keyboard",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -24,9 +24,9 @@ window.BOARD = {
         { t: "WLAN – search, connect (open and WPA2), go online", s: "done", n: "virtual networks from phone-files/wlan-networks.json" },
         { t: "TV-out window and files exchange", s: "done" },
         { t: "Upscale the two new photos and compare with the current skin", s: "done", n: "result: upscaled, both new photos are sharper than the current skin (pencil and C key symbols are readable); the closed one with the map is the best" },
-        { t: "New skin, closed and landscape: from the closed photo (map)", s: "todo", n: "the pictured map screen is replaced by the live screen" },
-        { t: "New skin, keypad open: closed photo on top, keypad from the open photo", s: "todo", n: "both are straight-on shots, so the keypad can be joined below; check the seam looks right" },
-        { t: "New key positions for the new skin", s: "todo", n: "every key clickable again; the old skin stays as a fallback" },
+        { t: "New skin, closed and landscape: from the closed photo (map)", s: "done", n: "the pictured map screen is replaced by the live screen" },
+        { t: "New skin, keypad open: closed photo on top, keypad from the open photo", s: "done", n: "keypad lettering redrawn (the upscaler garbles small letters)" },
+        { t: "Key positions checked on the new skin", s: "done", n: "every key area sits on its key (checked with an overlay); not yet clicked through in the app window" },
         { t: "Power key: short press opens the profile list", s: "done", n: "F4 shows Switch off!, General, Silent, Meeting, Outdoor, Pager" },
         { t: "Power key: Switch off, and the app notices the phone is off", s: "done", n: "the phone shuts down and the engine ends" },
         { t: "Take the SIM out while the phone is on", s: "todo", n: "send the modem's \"SIM removed\" notice live instead of needing a restart" },
