@@ -1,0 +1,16 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index 5b2bdea..2a9e079 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -229,7 +229,10 @@ role = "second NVMemory (E:) on local drive 2"
+ # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
+ # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout
+ # (docs/devices/nokia-5730-rm465/sim-state.md)
+-indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0" }]
++# With a SIM ([sim] present) the status is 01 = present and ready: the phone then starts in its normal profile
++# with the network shown, not in Offline (2026-12-19).
++indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0", sim = false },
++               { res = 0x09, msg = 0xEF, data = "05 01", channel = 35, after = "09 C0", sim = true }]
+ # SIM_STATUS service 01 = SIM lock / autolock: SAStartupService 0x80955ea6 maps 8/9/10/1 to its results
+ # 108..111 and leaves anything else (06) unanswered; 01 = OK (no lock) [V branch table, I meaning]
+ sim_service_status = { "0x01" = 0x01 }

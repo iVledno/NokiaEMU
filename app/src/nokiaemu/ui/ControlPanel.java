@@ -70,8 +70,10 @@ final class ControlPanel extends JDialog {
         root.add(Box.createVerticalStrut(10));
         root.add(section(calls()));
         root.add(Box.createVerticalStrut(10));
-        root.add(section(message()));
-        root.add(Box.createVerticalStrut(10));
+        if (profile.has("sms")) {
+            root.add(section(message()));
+            root.add(Box.createVerticalStrut(10));
+        }
         if (profile.has("gps")) {
             root.add(section(gps()));
             root.add(Box.createVerticalStrut(10));
@@ -505,10 +507,10 @@ final class ControlPanel extends JDialog {
         p.add(Theme.heading("Not available yet"), wide(0));
         if (!profile.has("camera")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
-                    + "camera · GPS · Bluetooth · WLAN · FM radio · the proximity sensor ·<br>"
+                    + "incoming text messages · camera · GPS · Bluetooth · WLAN · FM radio ·<br>"
+                    + "the proximity sensor · turning the screen with the phone (the phone is told, but does not turn it) ·<br>"
                     + "the power key's menu · taking the SIM out while the phone is on (it needs a restart).<br>"
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
-                    + "Turning the phone on its side (above) turns the screen in the applications that allow it.<br>"
                     + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
             return p;
         }

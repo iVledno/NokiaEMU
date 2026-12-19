@@ -41,7 +41,7 @@ public final class PhoneProfile {
     public final List<KeyDef> keys;
     /** True for a phone with a touch screen: the mouse on the screen is a finger. */
     public final boolean touch;
-    /** What the engine can do for this phone ("camera", "gps", "bluetooth", "wlan"); null when the file does not say: everything. */
+    /** What the engine can do for this phone ("sms", "camera", "gps", "bluetooth", "wlan"); null when the file does not say: everything. */
     private final Set<String> features;
 
     private PhoneProfile(Path dir, Map<String, Object> m) {

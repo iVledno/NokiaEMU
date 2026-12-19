@@ -74,12 +74,13 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Phone software | boots through the first-start questions (region, date, time) to the home screen; menu and built-in apps open |
 | Touch screen | the mouse on the screen is the finger: click to tap, hold and move to drag or scroll |
 | Keys | Call, Menu and End on the picture; on the PC keyboard also Power (F4), Volume (F11/F12), Camera (C) and the lock switch (L) |
-| Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer |
+| Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer; the phone's software did not turn its screen in the test |
 | Calls | *Call the phone* rings it with the caller's number; Answer, Mute, Hold and End call work; the other side's voice as on the N95 |
-| SIM, battery, text message, clock, sound | the same controls as the N95 |
+| SIM card | in or out (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
+| Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: the engine has no camera, GPS, Bluetooth, WLAN, FM radio or proximity sensor for this
+Not working on the 5800 yet: an incoming text message does not reach the phone; the engine has no camera, GPS, Bluetooth, WLAN, FM radio or proximity sensor for this
 phone (on the N95 each of these needed its own driver work); the power key opens no menu; some things take
 seconds, the dialler most of all.
 
@@ -172,7 +173,7 @@ To add another phone: build its image with qembian, create a folder with picture
 `phone.json` that names the engine device, and it appears in the phone list. Each phone needs its own
 `vncDisplay` and `qmpPort`. `"touch": true` makes the screen a touch screen; `"accel"` in a state is what
 the accelerometer reads in that position; `"features"` lists what the engine has for the phone
-(`camera`, `gps`, `bluetooth`, `wlan`; left out: all of them).
+(`sms`, `camera`, `gps`, `bluetooth`, `wlan`; left out: all of them).
 
 ## Develop
 
