@@ -39,17 +39,19 @@ No firmware is included. You need your own firmware files for the phone.
 
 - **The phone's own call audio**: the voice in a call is played by the PC app (see above), so the phone's volume keys,
   loudspeaker and mute do not change it, and the microphone is only recorded, not heard by anyone.
-- **Sound in video clips**, and **playing videos on the phone**: the phone's sound recorder and video player need
-  its signal-processor chip. Clips are recorded without sound whatever the Camera's setting says, and the phone
-  answers "Unable to play media clip"; they play on the PC (`phone-files/from-phone/Videos`).
-- The cameras' picture is a still, not live video from a webcam, so a clip shows a picture that does not move.
+- **Sound in video clips**, and **playing videos on the phone**: both need the phone's signal-processor chip
+  (OMAP2420 IVA/DSP), which is not emulated. Clips are recorded without sound whatever the Camera's setting says.
+  For playing, the firmware does carry a software MPEG-4/H.263 decoder and the player can be made to find it, but
+  it then requires the chip's picture post-processor to put the frames on the screen, and there is no software
+  one: the phone answers "Unable to play media clip". Clips play on the PC (`phone-files/from-phone/Videos`).
+- The cameras' picture is a still, not live video from a webcam (the app has no way to read a webcam, and the
+  picture is copied to the phone when it starts), so a clip shows a picture that does not move.
 - Bluetooth **headsets** and the PC's own Bluetooth radio: the phone only knows the virtual "My PC" (search, pair,
   files both ways).
 - WLAN: the phone never talks to a real access point – every network, also a copy of one around the PC, is
   virtual and leads to the PC's connection. WEP, WPA-Enterprise and ad-hoc networks are not there.
-- The accelerometer is connected to the engine but always reports the phone held upright: no
-  application was seen to react to turning it, so the app has no control for it.
-  USB itself is not emulated; use the files folder instead.
+- The accelerometer always reports the phone held upright (on this firmware only the Camera uses it, to turn
+  photos; the screen never turned by itself on an N95 8GB). USB is not emulated; use the files folder instead.
 - Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
   the battery, so it cannot be changed while on either).
 - Most web sites: the phone's 2008 browser cannot open today's HTTPS-only sites. Plain `http://`
