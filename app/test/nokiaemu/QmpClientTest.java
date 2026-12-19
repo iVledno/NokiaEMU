@@ -71,6 +71,18 @@ final class QmpClientTest {
         }
     }
 
+    static void testPointerSendsPositionAndButton() throws Exception {
+        try (Fake f = new Fake(HELLO, OK, OK, OK, OK); QmpClient q = new QmpClient("127.0.0.1", f.port())) {
+            q.connect();
+            q.pointer(100, 32767, Boolean.TRUE);
+            q.pointer(200, 300, null);
+            q.pointer(200, 300, Boolean.FALSE);
+            eq("{\"execute\":\"input-send-event\",\"arguments\":{\"events\":[{\"type\":\"abs\",\"data\":{\"axis\":\"x\",\"value\":100}},{\"type\":\"abs\",\"data\":{\"axis\":\"y\",\"value\":32767}},{\"type\":\"btn\",\"data\":{\"down\":true,\"button\":\"left\"}}]}}", f.received.get(1));
+            check(!f.received.get(2).contains("btn"), "a move sends no button");
+            check(f.received.get(3).contains("\"down\":false"), "lifting the finger sends down:false");
+        }
+    }
+
     static void testSkipsEventsAndReadsStatus() throws Exception {
         String status = "{\"timestamp\": {}, \"event\": \"RESUME\"}\r\n{\"return\": {\"status\": \"running\", \"running\": true}}";
         try (Fake f = new Fake(HELLO, OK, status); QmpClient q = new QmpClient("127.0.0.1", f.port())) {

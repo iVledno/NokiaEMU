@@ -49,6 +49,11 @@ public final class PhoneView extends JComponent {
         void keyUp(KeyDef key);
     }
 
+    /** The finger on a touch phone's screen, in screen pixels; down is true to touch, false to lift, null while it moves. */
+    public interface TouchSink {
+        void touch(int x, int y, Boolean down);
+    }
+
     private final PhoneProfile profile;
     private final Map<String, BufferedImage> art = new HashMap<>();
     /** The artwork resampled to exactly the pixels it covers on screen, per state, for sizedFor. */
@@ -60,6 +65,8 @@ public final class PhoneView extends JComponent {
     private Supplier<BufferedImage> frameSource = () -> null;
     private KeySink sink;
     private KeyDef mouseKey;
+    private TouchSink touchSink;
+    private Point finger;
     private String statusTitle = "";
     private List<String> statusLines = List.of();
     private boolean showScreen;
@@ -83,6 +90,11 @@ public final class PhoneView extends JComponent {
             public void mousePressed(MouseEvent e) {
                 if (!SwingUtilities.isLeftMouseButton(e)) return;
                 KeyDef k = keyAt(e.getPoint());
+                Point f = k == null ? screenPoint(e.getPoint()) : null;
+                if (f != null && touchSink != null) {
+                    finger = f;
+                    touchSink.touch(f.x, f.y, Boolean.TRUE);
+                }
                 if (k == null) return;
                 mouseKey = k;
                 setPressed(k.name(), true);
@@ -93,12 +105,27 @@ public final class PhoneView extends JComponent {
             public void mouseReleased(MouseEvent e) {
                 if (SwingUtilities.isLeftMouseButton(e)) releaseMouseKey();
             }
+
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (finger == null || touchSink == null) return;
+                Point f = screenPointClamped(e.getPoint());
+                if (f.equals(finger)) return;
+                finger = f;
+                touchSink.touch(f.x, f.y, null);
+            }
         };
         addMouseListener(m);
+        addMouseMotionListener(m);
     }
 
     /** Releases the key held with the mouse, if any (also called when the window loses focus). */
     public void releaseMouseKey() {
+        if (finger != null) {
+            Point f = finger;
+            finger = null;
+            if (touchSink != null) touchSink.touch(f.x, f.y, Boolean.FALSE);
+        }
         if (mouseKey == null) return;
         KeyDef k = mouseKey;
         mouseKey = null;
@@ -107,6 +134,32 @@ public final class PhoneView extends JComponent {
     }
 
     public void setKeySink(KeySink sink) { this.sink = sink; }
+
+    public void setTouchSink(TouchSink sink) { this.touchSink = sink; }
+
+    /** The screen pixel under a component point on a touch phone whose screen is on, or null. */
+    public Point screenPoint(Point p) {
+        if (!profile.touch || !showScreen) return null;
+        Point f = screenPointClamped(p);
+        try {
+            Point2D a = artToComponent().inverseTransform(p, null);
+            return profile.screen.contains(a.getX(), a.getY()) ? f : null;
+        } catch (java.awt.geom.NoninvertibleTransformException e) {
+            return null;
+        }
+    }
+
+    /** The screen pixel nearest to a component point (a finger that slides off the glass stays at its edge). */
+    private Point screenPointClamped(Point p) {
+        Rectangle sc = profile.screen;
+        try {
+            Point2D a = artToComponent().inverseTransform(p, null);
+            int x = (int) Math.floor(a.getX() - sc.x), y = (int) Math.floor(a.getY() - sc.y);
+            return new Point(Math.max(0, Math.min(sc.width - 1, x)), Math.max(0, Math.min(sc.height - 1, y)));
+        } catch (java.awt.geom.NoninvertibleTransformException e) {
+            return new Point(0, 0);
+        }
+    }
 
     public void setFrameSource(Supplier<BufferedImage> source) { this.frameSource = source; }
 

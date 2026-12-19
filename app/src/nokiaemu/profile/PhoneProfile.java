@@ -20,7 +20,8 @@ public final class PhoneProfile {
 
     /** One slide position: its artwork, how the whole phone is turned, and the key that tells the phone. */
     /** view is the part of the artwork shown in this state (art units). */
-    public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey) { }
+    /** accel: what the phone's accelerometer reads in this position ("x,y,z" in milli-g), or null when it has none. */
+    public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey, String accel) { }
 
     public final Path dir;
     public final String id;
@@ -38,6 +39,10 @@ public final class PhoneProfile {
     public final Rectangle screen;
     public final List<State> states;
     public final List<KeyDef> keys;
+    /** True for a phone with a touch screen: the mouse on the screen is a finger. */
+    public final boolean touch;
+    /** What the engine can do for this phone ("camera", "gps", "bluetooth", "wlan"); null when the file does not say: everything. */
+    private final Set<String> features;
 
     private PhoneProfile(Path dir, Map<String, Object> m) {
         this.dir = dir;
@@ -59,6 +64,14 @@ public final class PhoneProfile {
         Map<String, Object> sc = obj(m, "screen");
         screen = new Rectangle(num(sc, "x"), num(sc, "y"), num(sc, "w"), num(sc, "h"));
         if (screen.width <= 0 || screen.height <= 0) throw bad("screen", "w and h must be positive");
+        touch = Boolean.TRUE.equals(m.get("touch"));
+        if (m.containsKey("features")) {
+            Set<String> f = new LinkedHashSet<>();
+            for (Object o : list(m, "features")) f.add(String.valueOf(o));
+            features = Set.copyOf(f);
+        } else {
+            features = null;
+        }
 
         List<State> st = new ArrayList<>();
         for (Object o : list(m, "states")) {
@@ -73,7 +86,9 @@ public final class PhoneProfile {
                 view = new Rectangle(num(v, "x"), num(v, "y"), num(v, "w"), num(v, "h"));
                 if (view.width <= 0 || view.height <= 0 || !new Rectangle(0, 0, artWidth, artHeight).contains(view)) throw bad("states[" + sname + "].view", "must lie inside the artwork");
             }
-            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), view, rot, enter));
+            String accel = s.get("accel") instanceof String a ? a : null;
+            if (accel != null && !accel.matches("-?\\d{1,5},-?\\d{1,5},-?\\d{1,5}")) throw bad("states[" + sname + "].accel", "must be \"x,y,z\" in milli-g");
+            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), view, rot, enter, accel));
         }
         if (st.isEmpty()) throw bad("states", "needs at least one state");
         states = List.copyOf(st);
@@ -128,6 +143,9 @@ public final class PhoneProfile {
             throw new IllegalArgumentException("phone profile " + f + ": " + e.getMessage());
         }
     }
+
+    /** True when the engine emulates this part of the phone. */
+    public boolean has(String feature) { return features == null || features.contains(feature); }
 
     public State state(String name) {
         for (State s : states) if (s.name().equals(name)) return s;

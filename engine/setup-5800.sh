@@ -1,0 +1,37 @@
+#!/bin/bash
+# Adds the Nokia 5800 XpressMusic (RM-356) to an engine that engine/setup.sh has already built.
+#
+#   wsl -d Ubuntu -u root -- bash /mnt/c/.../engine/setup-5800.sh /mnt/c/path/to/unpacked/firmware
+#
+# The firmware folder must hold the unpacked RM-356 31.0.101 files: RM-356_31.0.101_prd.core.C00,
+# RM-356_31.0.101_prd.rofs2.V05, RM-356_31.0.101_C01_prd.rofs3.fpsx and (optional) the user area
+# RM356_31.0.008_020_xxx_U01.uda.fpsx. They are your own files; nothing here downloads firmware. Unpack the
+# firmware archive with an unpacker (for a .rar: "unar" in WSL); a firmware installer (.exe) is never run.
+# Takes a few minutes. Safe to run again.
+set -uo pipefail
+
+FW="${1:-}"
+ENGINE="${NOKIAEMU_ENGINE:-$HOME/qembian}"
+DEVICE=nokia-5800-rm356
+
+say() { echo "NOKIAEMU-SETUP: $*"; }
+die() { echo "NOKIAEMU-SETUP-ERROR: $*" >&2; exit 3; }
+
+[ "$(id -u)" = 0 ] || die "run this as root inside WSL (wsl -u root)"
+[ -d "$ENGINE/.git" ] || die "the engine is not in $ENGINE yet: run engine/setup.sh first"
+[ -n "$FW" ] && [ -d "$FW" ] || die "give the folder with the unpacked RM-356 31.0.101 firmware as the first argument"
+for f in RM-356_31.0.101_prd.core.C00 RM-356_31.0.101_prd.rofs2.V05 RM-356_31.0.101_C01_prd.rofs3.fpsx; do
+    [ -f "$FW/$f" ] || die "the firmware folder has no $f"
+done
+cd "$ENGINE"
+
+if [ ! -d roms/RM-356/31.0.101 ]; then
+    say "taking the firmware into the engine's store"
+    python3 tools/fw/store.py import "$FW" < /dev/null || die "tools/fw/store.py import failed"
+fi
+python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die "tools/fw/inventory.py failed"
+say "building the phone image"
+python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
+ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}')"
+[ -f "$ROMDIR/hybrid.img" ] || die "the build finished but $ROMDIR/hybrid.img is missing"
+say "Nokia 5800 XpressMusic ready"

@@ -96,7 +96,8 @@ public final class PhoneFrame extends JFrame {
         this.view = new PhoneView(profile);
         this.engine = new EngineProcess(profile, root.resolve("engine").resolve("launch.sh"));
         this.screenshotDir = root.resolve("screenshots");
-        this.filesDir = root.resolve("phone-files");
+        // the first phone keeps the folder it always had; every other phone has its own inside it
+        this.filesDir = profile.id.startsWith("n95-8gb") ? root.resolve("phone-files") : root.resolve("phone-files").resolve(profile.id);
         this.callAudio = new nokiaemu.audio.CallAudio(filesDir.resolve("calls"),
                 text -> SwingUtilities.invokeLater(() -> { if (controls != null) controls.notice(text); }));
         callAudio.setEnabled(settings.getBool("callVoice", true));
@@ -133,6 +134,7 @@ public final class PhoneFrame extends JFrame {
             @Override
             public void keyUp(KeyDef key) { sendKey(key, false); }
         });
+        view.setTouchSink(this::sendTouch);
         installMouse();
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher);
         addWindowListener(new WindowAdapter() {
@@ -358,6 +360,7 @@ public final class PhoneFrame extends JFrame {
         stateItems.get(s.name()).setSelected(true);
         repack();
         if (s.enterKey() != null && !s.enterKey().equals(before.enterKey())) tap(s.enterKey());
+        sendAccel(s);
     }
 
     private void showKeys() {
@@ -379,7 +382,7 @@ public final class PhoneFrame extends JFrame {
             @Override
             public void mousePressed(MouseEvent e) {
                 if (e.isPopupTrigger()) { popup(e); return; }
-                if (SwingUtilities.isLeftMouseButton(e) && view.keyAt(e.getPoint()) == null && view.onBody(e.getPoint())) {
+                if (SwingUtilities.isLeftMouseButton(e) && view.keyAt(e.getPoint()) == null && view.screenPoint(e.getPoint()) == null && view.onBody(e.getPoint())) {
                     dragFrom = SwingUtilities.convertPoint(view, e.getPoint(), PhoneFrame.this);
                 }
             }
@@ -486,6 +489,34 @@ public final class PhoneFrame extends JFrame {
                 // see sendKey
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    /** The mouse as a finger on the touch screen. */
+    private void sendTouch(int x, int y, Boolean down) {
+        int ax = Math.round(x * 32767f / Math.max(1, profile.screen.width - 1)), ay = Math.round(y * 32767f / Math.max(1, profile.screen.height - 1));
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                q.pointer(ax, ay, down);
+            } catch (IOException e) {
+                // see sendKey
+            }
+        });
+    }
+
+    /** Tells the phone's accelerometer how the phone is held in this position. */
+    private void sendAccel(PhoneProfile.State s) {
+        if (s.accel() == null) return;
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                q.qomSet("/machine/sensor", "accel", s.accel());
+            } catch (IOException e) {
+                // an engine without the sensor, or a dead link
             }
         });
     }
@@ -611,7 +642,8 @@ public final class PhoneFrame extends JFrame {
 
     private void confirmReset() {
         int a = JOptionPane.showConfirmDialog(this,
-                "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files.\n\nA factory-new phone locks its keys after an idle minute. To open the lock press the\nleft soft key and then the right soft key, or use \"Unlock keys\" in the menu.",
+                "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files."
+                + (profile.key("lsk") == null ? "" : "\n\nA factory-new phone locks its keys after an idle minute. To open the lock press the\nleft soft key and then the right soft key, or use \"Unlock keys\" in the menu."),
                 "Reset phone", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (a == JOptionPane.OK_OPTION) restart("--reset");
     }
@@ -641,7 +673,7 @@ public final class PhoneFrame extends JFrame {
         EngineProcess.Options o = new EngineProcess.Options(
                 settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir,
                 settings.getBool("gps", true) ? settings.get("gpsPosition", GpsPosition.DEFAULT) : null);
-        if (settings.getBool("wlanNearby", false)) {
+        if (profile.has("wlan") && settings.getBool("wlanNearby", false)) {
             // the phone reads the list at every search: bring it up to date while it starts
             Thread t = new Thread(() -> nokiaemu.util.WlanNetworks.update(filesDir.resolve("wlan-networks.json"), true,
                     settings.get("wlanKey", nokiaemu.util.WlanNetworks.DEFAULT_KEY)), "wlan-networks");
@@ -696,6 +728,7 @@ public final class PhoneFrame extends JFrame {
             // starting is lost, so the window's position is sent now that the phone is up.
             // The phone only acts on a change, so the first position is sent before the wanted one.
             sleep(15_000);
+            if (my == session && !shuttingDown) sendAccel(view.state());
             String first = profile.states.get(0).enterKey(), enter = view.state().enterKey();
             if (my == session && !shuttingDown && enter != null && first != null && !enter.equals(first)) {
                 tap(first);
@@ -821,10 +854,14 @@ public final class PhoneFrame extends JFrame {
         try {
             Files.createDirectories(in);
             Files.createDirectories(filesDir.resolve("from-phone"));
-            Files.createDirectories(filesDir.resolve("camera"));
-            Files.createDirectories(filesDir.resolve("camera-front"));
-            Files.createDirectories(filesDir.resolve("bluetooth"));
-            Files.createDirectories(filesDir.resolve("bluetooth-send"));
+            if (profile.has("camera")) {
+                Files.createDirectories(filesDir.resolve("camera"));
+                Files.createDirectories(filesDir.resolve("camera-front"));
+            }
+            if (profile.has("bluetooth")) {
+                Files.createDirectories(filesDir.resolve("bluetooth"));
+                Files.createDirectories(filesDir.resolve("bluetooth-send"));
+            }
             Desktop.getDesktop().open(filesDir.toFile());
         } catch (IOException | UnsupportedOperationException e) {
             // the folder's place is in the message below either way
@@ -832,11 +869,12 @@ public final class PhoneFrame extends JFrame {
         JOptionPane.showMessageDialog(this, "Put pictures, music, videos or other files in\n" + in
                 + "\n\nAt the next start of the phone (Restart phone) they are copied to its mass memory (E:):\n"
                 + "pictures to Images, music to Sounds, videos to Videos, the rest to Others.\n"
-                + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\".\n\n"
+                + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\"."
+                + (!profile.has("camera") ? "" : "\n\n"
                 + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs;\n"
                 + "one in \"camera-front\" is what its front camera sees (Camera > Options > Use secondary camera).\n"
                 + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.\n"
-                + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it.",
+                + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it."),
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

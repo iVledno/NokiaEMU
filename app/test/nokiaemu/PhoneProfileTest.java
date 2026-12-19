@@ -93,6 +93,39 @@ final class PhoneProfileTest {
         }
     }
 
+    static void testTouchAccelAndFeatures() throws Exception {
+        PhoneProfile plain = PhoneProfile.load(fixture(GOOD));
+        eq(false, plain.touch);
+        check(plain.has("camera") && plain.has("wlan"), "a profile that lists no features has them all");
+        eq(null, plain.states.get(0).accel());
+        PhoneProfile p = PhoneProfile.load(fixture(GOOD.replace("\"states\":[{\"name\":\"closed\",", "\"touch\":true,\"features\":[\"gps\"],\"states\":[{\"name\":\"closed\",\"accel\":\"0,1000,0\",")));
+        eq(true, p.touch);
+        check(p.has("gps") && !p.has("camera"), "only the listed features");
+        eq("0,1000,0", p.states.get(0).accel());
+        check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(fixture(GOOD.replace("{\"name\":\"closed\",", "{\"name\":\"closed\",\"accel\":\"up\",")))).contains("accel"), "bad accel is named");
+    }
+
+    static void testShipped5800Profile() {
+        PhoneProfile p = PhoneProfile.load(Path.of("phones", "5800-xm"));
+        eq("nokia-5800-rm356", p.engineDevice);
+        eq(360, p.screen.width);
+        eq(640, p.screen.height);
+        eq(true, p.touch);
+        PhoneProfile n95 = PhoneProfile.load(Path.of("phones", "n95-8gb"));
+        check(p.vncDisplay != n95.vncDisplay && p.qmpPort != n95.qmpPort, "the two phones use different engine ports");
+        for (PhoneProfile.State s : p.states) {
+            check(Files.exists(s.image()), "artwork exists: " + s.image());
+            check(s.accel() != null, "state " + s.name() + " tells the accelerometer how the phone is held");
+        }
+        Rectangle2D art = new Rectangle2D.Double(0, 0, p.artWidth, p.artHeight);
+        for (String must : new String[] {"call", "menu", "end"}) {
+            KeyDef k = p.key(must);
+            check(k != null && k.drawn() && art.contains(k.x(), k.y(), k.w(), k.h()), "key " + must + " is drawn on the picture");
+            check(!new Rectangle2D.Double(k.x(), k.y(), k.w(), k.h()).intersects(p.screen), "key " + must + " does not cover the screen");
+        }
+        for (String side : new String[] {"power", "volup", "voldown", "camera", "lock"}) check(p.key(side) != null, "key " + side);
+    }
+
     /** The key map shared by the drawn skin and the photo skin (whose pictures are built locally). */
     static void testKeyMapOfBothSkins() {
         for (String skin : new String[] {"n95-8gb", "n95-8gb-photo"}) checkKeyMap(PhoneProfile.load(Path.of("phones", skin)));

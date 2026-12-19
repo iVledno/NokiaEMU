@@ -72,15 +72,19 @@ final class ControlPanel extends JDialog {
         root.add(Box.createVerticalStrut(10));
         root.add(section(message()));
         root.add(Box.createVerticalStrut(10));
-        root.add(section(gps()));
-        root.add(Box.createVerticalStrut(10));
-        root.add(section(wlan()));
-        root.add(Box.createVerticalStrut(10));
+        if (profile.has("gps")) {
+            root.add(section(gps()));
+            root.add(Box.createVerticalStrut(10));
+        }
+        if (profile.has("wlan")) {
+            root.add(section(wlan()));
+            root.add(Box.createVerticalStrut(10));
+        }
         root.add(section(soundAndClock()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(slide(profile)));
         root.add(Box.createVerticalStrut(10));
-        root.add(section(notYet()));
+        root.add(section(notYet(profile)));
         root.add(Box.createVerticalStrut(12));
 
         JPanel foot = new JPanel(new BorderLayout(10, 0));
@@ -480,7 +484,7 @@ final class ControlPanel extends JDialog {
 
     private JPanel slide(PhoneProfile profile) {
         JPanel p = column();
-        p.add(Theme.heading("Slide"), wide(0));
+        p.add(Theme.heading(profile.touch ? "How the phone is held" : "Slide"), wide(0));
         ButtonGroup g = new ButtonGroup();
         int y = 1;
         for (PhoneProfile.State s : profile.states) {
@@ -496,9 +500,18 @@ final class ControlPanel extends JDialog {
         return p;
     }
 
-    private JPanel notYet() {
+    private JPanel notYet(PhoneProfile profile) {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
+        if (!profile.has("camera")) {
+            p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
+                    + "camera · GPS · Bluetooth · WLAN · FM radio · the proximity sensor ·<br>"
+                    + "the power key's menu · taking the SIM out while the phone is on (it needs a restart).<br>"
+                    + "The screen is the touch screen: click and drag on it with the mouse.<br>"
+                    + "Turning the phone on its side (above) turns the screen in the applications that allow it.<br>"
+                    + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
+            return p;
+        }
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
                 + "sound in video clips · playing videos on the phone ·<br>"
                 + "the phone's own volume and mute in calls · turning the phone (accelerometer) ·<br>"

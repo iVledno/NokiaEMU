@@ -161,7 +161,11 @@ camera_pictures() {
     echo "NOKIAEMU: the camera's picture could not be copied to the phone (is its memory full?)"
   fi
 }
-[ -f "$DRIVES/nvmemory2.img" ] && camera_pictures
+# what this phone model has in the engine: the camera and GPS of the N95 image, the Bluetooth/WLAN radio's other end
+MODELDIR="$ENGINE/models/${DEVICE%%@*}"
+HAS_CAMERA=""; [ -f "$MODELDIR/camera-patches.txt" ] && HAS_CAMERA=1
+HAS_RADIO=""; grep -q '^name = "hostbridge"' "$MODELDIR/model.toml" 2> /dev/null && HAS_RADIO=1
+[ -n "$HAS_CAMERA" ] && [ -f "$DRIVES/nvmemory2.img" ] && camera_pictures
 
 # Where the GPS receiver is: E:\System\Data\n95gps\position.bin, read by the positioner in the phone image
 # ("NGPS", latitude and longitude as doubles, then altitude, accuracy, speed and heading as floats).
@@ -184,7 +188,7 @@ PY
   mcopy -i "$img" -o "$work/position.bin" ::/System/Data/n95gps/ 2> /dev/null \
     && echo "NOKIAEMU: the GPS receiver is at $GPS" || echo "NOKIAEMU: the GPS position could not be copied to the phone (is its memory full?)"
 }
-[ -f "$DRIVES/nvmemory2.img" ] && gps_position
+[ -n "$HAS_CAMERA" ] && [ -f "$DRIVES/nvmemory2.img" ] && gps_position
 
 # WLAN: the phone's feature list on C: says whether it has WLAN. Drives made before the engine had a WLAN driver
 # say no; the engine's copy of the file says yes.
@@ -210,7 +214,7 @@ if [ -n "$SOUND" ]; then
 fi
 # The Bluetooth radio's other end. It goes when this engine goes (exec below keeps our process id).
 BT=()
-if [ -f tools/hostbridge/hostbridged.py ]; then
+if [ -n "$HAS_RADIO" ] && [ -f tools/hostbridge/hostbridged.py ]; then
   rm -f "$HOME_DIR/bt.sock" "$HOME_DIR/bluetooth.log"
   BTNAME="$(printf %s "$BTNAME" | tr -d '=;\n' | cut -c1-40)"; [ -n "$BTNAME" ] || BTNAME="My PC"
   BTINBOX="$HOME_DIR/bluetooth-received"

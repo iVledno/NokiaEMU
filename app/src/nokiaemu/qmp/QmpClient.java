@@ -54,6 +54,16 @@ public final class QmpClient implements AutoCloseable {
                 + down + ",\"key\":{\"type\":\"qcode\",\"data\":" + Json.quote(qcode) + "}}}]}}");
     }
 
+    /**
+     * The finger on a touch screen: x and y are 0..32767 across the screen's width and height; down is true
+     * to touch, false to lift, null to move without changing that.
+     */
+    public void pointer(int x, int y, Boolean down) throws IOException {
+        String at = "{\"type\":\"abs\",\"data\":{\"axis\":\"x\",\"value\":" + x + "}},{\"type\":\"abs\",\"data\":{\"axis\":\"y\",\"value\":" + y + "}}";
+        String button = down == null ? "" : ",{\"type\":\"btn\",\"data\":{\"down\":" + down + ",\"button\":\"left\"}}";
+        command("{\"execute\":\"input-send-event\",\"arguments\":{\"events\":[" + at + button + "]}}");
+    }
+
     /** Sets a text property of an engine device (for example the modem's "battery"). */
     public void qomSet(String path, String property, String value) throws IOException {
         command("{\"execute\":\"qom-set\",\"arguments\":{\"path\":" + Json.quote(path) + ",\"property\":"
