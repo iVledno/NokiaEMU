@@ -80,6 +80,7 @@ public final class PhoneFrame extends JFrame {
 
     private volatile QmpClient qmp;
     private volatile RfbClient rfb;
+    private volatile TvOut tv;
     private volatile boolean shuttingDown;
     static final String DEFAULT_GREETING = "Hello, this is the other side of the call. I can hear you.";
     private final nokiaemu.audio.CallAudio callAudio;
@@ -272,6 +273,7 @@ public final class PhoneFrame extends JFrame {
 
         menu.add(item("Take screenshot   (Ctrl+S)", this::screenshot));
         menu.add(item("Open screenshots folder", this::openScreenshots));
+        menu.add(item("TV-out window", this::showTv));
         menu.add(item("Files for the phone...", this::openFiles));
         menu.add(item("Keyboard keys...", this::showKeys));
         if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
@@ -544,6 +546,26 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
+    private void screenChanged() {
+        view.repaint();
+        TvOut t = tv;
+        if (t != null) t.repaint();
+    }
+
+    /** The television on the TV-out cable: the phone's screen, large, in a window of its own. */
+    private void showTv() {
+        TvOut t = tv;
+        if (t != null && t.isDisplayable()) {
+            t.toFront();
+            return;
+        }
+        tv = t = new TvOut(profile.name, () -> {
+            RfbClient r = rfb;
+            return r == null ? null : r.frame();
+        }, () -> view.state().rotation(), icon());
+        t.setVisible(true);
+    }
+
     /** The folder shared with the phone: phone-files. */
     Path filesDir() { return filesDir; }
 
@@ -650,7 +672,7 @@ public final class PhoneFrame extends JFrame {
             }
             if (!engine.launched()) { sleep(200); continue; }   // never connect to a left-over engine that is being stopped
             QmpClient q = new QmpClient("127.0.0.1", profile.qmpPort);
-            RfbClient r = new RfbClient("127.0.0.1", 5900 + profile.vncDisplay, view::repaint, why -> onScreenLost(my, why));
+            RfbClient r = new RfbClient("127.0.0.1", 5900 + profile.vncDisplay, this::screenChanged, why -> onScreenLost(my, why));
             try {
                 q.connect();
                 r.connect();
@@ -755,6 +777,7 @@ public final class PhoneFrame extends JFrame {
         releaseAllKeys();
         KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
         if (controls != null) controls.dispose();
+        if (tv != null) tv.dispose();
         callAudio.close();
         setVisible(false);
         Thread t = new Thread(() -> {
