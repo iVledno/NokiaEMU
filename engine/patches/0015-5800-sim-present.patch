@@ -1,8 +1,26 @@
+diff --git a/models/nokia-5800-rm356/isi-replies.txt b/models/nokia-5800-rm356/isi-replies.txt
+index 76f1637..a30e508 100644
+--- a/models/nokia-5800-rm356/isi-replies.txt
++++ b/models/nokia-5800-rm356/isi-replies.txt
+@@ -11,3 +11,13 @@ reply 0A 00 01 00 02 00 04 06 02 09 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ # has the N95 modem's real answer, F0 "not supported" (docs/research/n95-isi-encoders.md 4.1); this phone's modem is a
+ # later one, unread, and its TSY was only ever run against 41.
+ reply 0A 40 41 01 00 00
++
++# SIM request BE {51} of the 5800 TSY (asked around the start of messaging, twice): unanswered before. Tried
++# 2026-12-19 as BF {51, 24 = not available}, the shape of the SMSP answer BD.
++reply 09 BE BF 51 24
++
++# PN_SMS requests 16 and 1E of the 5800 TSY, unanswered before. Tried 2026-12-19 as 17 / 1F with cause 00,
++# the shape of the other PN_SMS answers (07, 19, 0A).
++reply 02 16 17 00 00 00 00 00 00
++reply 02 1E 1F 00 00 00 00 00 00
++reply 02 14 15 00 00 00 00 00 00
 diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
-index 5b2bdea..aa55b4c 100644
+index 5b2bdea..ee10597 100644
 --- a/models/nokia-5800-rm356/model.toml
 +++ b/models/nokia-5800-rm356/model.toml
-@@ -229,7 +229,16 @@ role = "second NVMemory (E:) on local drive 2"
+@@ -229,7 +229,17 @@ role = "second NVMemory (E:) on local drive 2"
  # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
  # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout
  # (docs/devices/nokia-5730-rm465/sim-state.md)
@@ -14,7 +32,8 @@ index 5b2bdea..aa55b4c 100644
 +               { res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, after = "09 C0", sim = true }]
 +# The TSY (channel 7) is told the SIM is ready in the N95's layout and speaks the same "PP routing" SMS protocol
 +# (it subscribes to 02 08): with these it switches SMS reception on (02 06) and acknowledges an incoming message
-+# (02 09 tid 08). The message does not show in the Inbox yet (2026-12-19).
++# (02 09 tid 08). The message stays in the SMS stack's reassembly store (c:\private\101f7989\sms\smsreast.dat): no
++# watcher takes it to the Inbox yet (2026-12-19; isi-replies.txt has the answers found on the way).
 +sim_home_plmn = true
 +sms_protocol = "pp-routing"
  # SIM_STATUS service 01 = SIM lock / autolock: SAStartupService 0x80955ea6 maps 8/9/10/1 to its results
