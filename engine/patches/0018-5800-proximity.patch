@@ -1,0 +1,109 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index 5b2bdea..becf41b 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -121,7 +121,7 @@ place = "after-firmware"                   # our kernel side (to 0x8031xxxx) doe
+ patchsets = ["platform", "sym92", "policy"]
+ omit_baseport = ["epointer.dll"]            # Syborg mouse driver: the exyin stand-in owns the pointer device
+ missing_drivers = ["karap.dll", "keypad_exp.dll", "minkda.ldd", "esound.ldd",
+-                   "proximityldd.ldd", "proximitypdd.pdd", "camldd.ldd", "campdd.pdd",
++                   "camldd.ldd", "campdd.pdd",
+                    "camsecondarypdd.pdd", "wlanldd.ldd", "wlanpdd.pdd", "pltwlanpdd.pdd", "bc02.ldd", "bc02_uart1.pdd",
+                    "medsd.pdd", "mobilecrashdriver.ldd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
+ 
+@@ -191,6 +191,21 @@ family = "common"
+ config = { protocol = "pns" }              # the 5800's S60 5.0 accssy: control 5/6, samples on P&S (docs/research/5800-accssy.md)
+ role = "accelerometerldd.ldd for the 5800's accssy.dll: the host's syborg-sensor vector (Turn view, sydb accel). Without a channel Raging Thunder GR crashed (docs/research/5800-ctl44-rtgr.md)"
+ 
++[[standins]]
++name = "proximity"
++rom_name = "proximityldd"
++kind = "ldd"
++family = "common"
++role = "proximityldd.ldd for prxssy.dll: channel opens, no event ever comes (nothing near the sensor). Without it the phone has no Sensor:Event.Proximity context and a tap does not turn the display back on after the light timeout"
++
++[[standins]]
++name = "proximitypdd"
++file = "proximity"
++rom_name = "proximitypdd"
++kind = "pdd"
++family = "common"
++role = "proximitypdd.pdd: load only"
++
+ [[standins]]
+ name = "accelerometerpdd"
+ file = "accelerometer"
+diff --git a/src/standins/proximity/proximity.cpp b/src/standins/proximity/proximity.cpp
+new file mode 100644
+index 0000000..d3ae74c
+--- /dev/null
++++ b/src/standins/proximity/proximity.cpp
+@@ -0,0 +1,9 @@
++// proximityldd.ldd stand-in (Nokia 5800: the proximity sensor's driver; kernel side, not in our ROM). The
++// sensor server's prxssy.dll loads "proximityldd.ldd" and "proximitypdd.pdd" and opens channel "proximity".
++// Without the channel the phone has no proximity context (Sensor:Event.Proximity), and its Context Framework
++// rule that turns the display back on after the light timed out (TubeActivityActions.rul: Activity Active and
++// proximity not "Discernible") never matches: a tap no longer woke the screen, only the lock switch did.
++// Controls return 0 and requests (sensor events) stay pending: nothing is ever near the sensor.
++#include "tablestub.h"
++NO_CONTROLS
++TABLE_STUB_LDD2("proximity", KCtl, 1, EFalse)
+diff --git a/src/standins/proximity/proximity.mmp b/src/standins/proximity/proximity.mmp
+new file mode 100644
+index 0000000..55ba795
+--- /dev/null
++++ b/src/standins/proximity/proximity.mmp
+@@ -0,0 +1,12 @@
++// proximity.ldd stand-in (see proximity.cpp)
++#include "../../variant.mmh"
++#include <kernel/kern_ext.mmh>
++target			VariantTarget(proximity,ldd)
++linkas			proximity.ldd
++targettype		ldd
++sourcepath		.
++source			proximity.cpp
++noexportlibrary
++vendorid		0x70000001
++capability		all
++userinclude		../_shared
+diff --git a/src/standins/proximity/proximitypdd.cpp b/src/standins/proximity/proximitypdd.cpp
+new file mode 100644
+index 0000000..bf69751
+--- /dev/null
++++ b/src/standins/proximity/proximitypdd.cpp
+@@ -0,0 +1,18 @@
++// proximitypdd.pdd stand-in: empty physical device "proximity.pdd" so that the load in prxssy.dll succeeds;
++// the proximity stand-in LDD asks for no physical device.
++#include <kernel/kernel.h>
++
++class DPrxPdd : public DPhysicalDevice
++	{
++public:
++	DPrxPdd() { iVersion = TVersion(255, 255, 0xffff); }
++	virtual TInt Install() { _LIT(KName, "proximity.pdd"); Kern::Printf("SYBSTUB: install proximity.pdd (PDD, load only)"); return SetName(&KName); }
++	virtual void GetCaps(TDes8&) const {}
++	virtual TInt Create(DBase*& aChannel, TInt, const TDesC8*, const TVersion&) { aChannel = NULL; return KErrNotSupported; }
++	virtual TInt Validate(TInt, const TDesC8*, const TVersion&) { return KErrNone; }
++	};
++
++DECLARE_STANDARD_PDD()
++	{
++	return new DPrxPdd;
++	}
+diff --git a/src/standins/proximity/proximitypdd.mmp b/src/standins/proximity/proximitypdd.mmp
+new file mode 100644
+index 0000000..67caece
+--- /dev/null
++++ b/src/standins/proximity/proximitypdd.mmp
+@@ -0,0 +1,11 @@
++// proximitypdd.pdd stand-in (see proximitypdd.cpp); [[standins]] file = "proximity"
++#include "../../variant.mmh"
++#include <kernel/kern_ext.mmh>
++target			VariantTarget(proximity,pdd)
++linkas			proximity.pdd
++targettype		pdd
++sourcepath		.
++source			proximitypdd.cpp
++noexportlibrary
++vendorid		0x70000001
++capability		all

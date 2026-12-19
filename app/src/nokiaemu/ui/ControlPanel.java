@@ -508,10 +508,10 @@ final class ControlPanel extends JDialog {
         if (!profile.has("camera")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
                     + "camera · GPS · Bluetooth · WLAN · FM radio ·<br>"
-                    + "the proximity sensor ·<br>"
+                    + "covering the proximity sensor ·<br>"
                     + "the power key's menu · taking the SIM out while the phone is on (it needs a restart).<br>"
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
-                    + "After a few minutes without a touch the phone locks its screen: press L (the lock switch).<br>"
+                    + "When the phone has turned its light off, a click on the screen brings it back. L is the lock switch.<br>"
                     + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
             return p;
         }
