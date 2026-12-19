@@ -93,7 +93,7 @@ seconds, the dialler most of all.
 The N73 is in the phone list with a skin cut from a photograph, and every key on the picture can be
 clicked: the soft keys, Call and End, the navigation key, Menu, the pencil key, Multimedia, C and the
 keypad. **It has not been switched on yet: no N73 firmware was on the PC this was made on, so nothing below
-the picture is checked.** Pressing *Switch on* without the firmware says that no phone image is built.
+the picture is checked.** Without the firmware the engine refuses to start it ("no built phone image").
 
 Its firmware is added to an installed engine with `bash engine/setup-n73.sh /mnt/c/path/to/unpacked/firmware`.
 The folder must hold the two flash files of the N73 Music Edition, RM-133, version 4.0839.42.2.1:
@@ -102,7 +102,7 @@ English). The script follows the 5800's, which was run; this one was not.
 
 | | |
 |---|---|
-| Picture and keys | made and checked in the app window without an engine: the keys lie where the photograph shows them |
+| Picture and keys | the phone is in the phone list; the key areas were laid over the photograph and lie on the keys. The phone window itself was not opened (another emulator window was running) |
 | Phone software | not checked here. The engine's own notes for this model say: first start asks city, time and date, then the home screen ("Offline", no SIM) after about half a minute; the menu opens, applications start, the power key's menu switches the phone off |
 | PC keys | as on the N95; the pencil key is F1 or E |
 | SIM, calls, text messages, battery, sound, clock, files | not checked. The engine's notes list the N73 with the same kind of modem link as the N95 but report it in Offline without a SIM; the work that made these go on the N95 and the 5800 (engine patches 0003-0005, 0015, 0016) has not been tried on it |

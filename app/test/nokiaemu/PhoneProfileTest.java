@@ -131,6 +131,35 @@ final class PhoneProfileTest {
         for (String side : new String[] {"power", "volup", "voldown", "camera", "lock"}) check(p.key(side) != null, "key " + side);
     }
 
+    /** The N73: one skin, cut from a photograph (the picture is built locally), every key of the phone's front on it. */
+    static void testShippedN73Profile() {
+        PhoneProfile p = PhoneProfile.load(Path.of("phones", "n73-photo"));
+        eq("n73", p.id);
+        eq("nokia-n73-rm133", p.engineDevice);
+        eq(240, p.screen.width);
+        eq(320, p.screen.height);
+        eq(false, p.touch);
+        check(!p.has("camera") && !p.has("gps") && !p.has("bluetooth") && !p.has("wlan"), "the engine has none of these for the N73");
+        for (String other : new String[] {"n95-8gb", "5800-xm"}) {
+            PhoneProfile o = PhoneProfile.load(Path.of("phones", other));
+            check(p.vncDisplay != o.vncDisplay && p.qmpPort != o.qmpPort, "own engine ports, not those of " + other);
+        }
+        check(p.vncDisplay != 8 && p.qmpPort != 4448, "not the ports of the development engine");
+        Rectangle2D art = new Rectangle2D.Double(0, 0, p.artWidth, p.artHeight);
+        String[] front = {"lsk", "rsk", "call", "end", "up", "down", "left", "right", "ok", "menu", "edit", "multimedia", "clear",
+            "1", "2", "3", "4", "5", "6", "7", "8", "9", "star", "0", "hash"};
+        String state = p.states.get(0).name();
+        for (String name : front) {
+            KeyDef k = p.key(name);
+            check(k != null && k.drawn() && art.contains(k.x(), k.y(), k.w(), k.h()), "key " + name + " is on the picture");
+            check(!new Rectangle2D.Double(k.x(), k.y(), k.w(), k.h()).intersects(p.screen), "key " + name + " does not cover the screen");
+            eq(name, p.keyAt(state, k.x() + k.w() / 2, k.y() + k.h() / 2).name());   // no other key lies over its middle
+        }
+        for (String side : new String[] {"power", "volup", "voldown", "camera"}) check(p.key(side) != null && !p.key(side).pcKeys().isEmpty(), "key " + side);
+        eq("f1", p.key("edit").qcode());         // the engine's N73 key map: the pencil key is F1, Multimedia F20
+        eq("f20", p.key("multimedia").qcode());
+    }
+
     /** The key map shared by the drawn skin and the photo skin (whose pictures are built locally). */
     static void testKeyMapOfBothSkins() {
         for (String skin : new String[] {"n95-8gb", "n95-8gb-photo"}) checkKeyMap(PhoneProfile.load(Path.of("phones", skin)));
