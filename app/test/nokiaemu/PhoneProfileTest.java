@@ -106,7 +106,12 @@ final class PhoneProfileTest {
     }
 
     static void testShipped5800Profile() {
-        PhoneProfile p = PhoneProfile.load(Path.of("phones", "5800-xm"));
+        check5800(PhoneProfile.load(Path.of("phones", "5800-xm")), true);
+        check5800(PhoneProfile.load(Path.of("phones", "5800-xm-photo")), false);   // its picture is built locally
+    }
+
+    static void check5800(PhoneProfile p, boolean art) {
+        eq("5800-xm", p.id);
         eq("nokia-5800-rm356", p.engineDevice);
         eq(360, p.screen.width);
         eq(640, p.screen.height);
@@ -114,7 +119,7 @@ final class PhoneProfileTest {
         PhoneProfile n95 = PhoneProfile.load(Path.of("phones", "n95-8gb"));
         check(p.vncDisplay != n95.vncDisplay && p.qmpPort != n95.qmpPort, "the two phones use different engine ports");
         for (PhoneProfile.State s : p.states) {
-            check(Files.exists(s.image()), "artwork exists: " + s.image());
+            check(!art || Files.exists(s.image()), "artwork exists: " + s.image());
             check(s.accel() != null, "state " + s.name() + " tells the accelerometer how the phone is held");
         }
         Rectangle2D art = new Rectangle2D.Double(0, 0, p.artWidth, p.artHeight);
