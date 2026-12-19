@@ -35,6 +35,7 @@ This table is the Nokia N95 8GB.
 | Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. Files the phone sends to it (for example Gallery – Options – Send – Via Bluetooth) appear in `phone-files/bluetooth` straight away, while the phone runs. A file you put in `phone-files/bluetooth-send` is sent to the phone while its Bluetooth is on: the phone asks "Receive message via Bluetooth from My PC?" and puts it in the Messaging inbox |
 | WLAN | the phone's own WLAN software works: it searches (select the *WLAN* line on the home screen), finds two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), connects, and the browser and other apps go online through the PC's connection, with no SIM needed. The networks are listed in `phone-files/wlan-networks.json`, which you can edit (name, open or WPA2, key, signal strength); changes apply at the phone's next search. *Controls → WLAN → Show the WLAN networks around this PC* adds the networks Windows sees (real names and signal, 2.4 GHz only, as the N95's radio): they are copies that go online through the PC, and a protected one opens with the key set in Controls, not its real key – keys stored in Windows are never read. Windows lists networks only when its Location services are on |
 | TV-out | *TV-out window* in the phone's right-click menu opens a "television": the phone's screen large on black, turning with the phone (the landscape slide position fills it). Double-click or F11 for full screen, R turns the picture by hand (the Camera draws sideways on an upright phone). The picture is taken on the PC side: the phone is not told a cable is in, so its *TV-out* settings (PAL/NTSC, aspect) change nothing |
+| Power key | F4: a short press opens the phone's own list (*Switch off!* and the profiles); *Switch off!* shuts the phone down |
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
@@ -80,12 +81,13 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Incoming text message | any sender and text, while the phone runs: "1 new message" appears and the message is in the Inbox (engine patches 0015 and 0016) |
 | Screen light | after a minute or so without a touch the phone dims and then turns off its light; a tap or a key brings it back (engine patch 0018: the phone waits for its proximity sensor's driver before it turns the light on again; the emulator keeps showing the picture while the light is off) |
 | Lock switch | L locks the touch screen and keys, L again unlocks |
+| Power key | F4: a short press opens the phone's own list (*Switch off!*, *Lock screen and keys*, and the profiles General, Silent, Meeting, Outdoor, Pager, Offline). Choosing a profile changes it; *Switch off!* shuts the phone down and the app says the phone was switched off |
 | Proximity sensor | *Controls → Proximity sensor*: tick "Something covers the sensor" during a call and the phone turns its light off and stops taking touches, as at your ear; untick and it comes back (engine patch 0018). The emulator keeps showing the picture while the phone's light is off |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
 Not working on the 5800 yet: the engine has no camera, GPS, Bluetooth, WLAN or FM radio for this
-phone (on the N95 each of these needed its own driver work); the power key opens no menu; some things take
+phone (on the N95 each of these needed its own driver work); some things take
 seconds, the dialler most of all.
 
 ## Nokia N73

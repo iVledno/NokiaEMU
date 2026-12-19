@@ -1,62 +1,117 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "19 Dec 2026, 22:50",
-  now: "Comparing the upscaled N95 photos; the N73 session is unpacking the firmware",
+  updated: "20 Dec 2026, 00:00",
+  now: "N95: building the new skin from the two photos you sent",
   projects: [
     {
       name: "Nokia N95 8GB",
-      about: "The first phone. Real firmware 35.0.001 in a photo skin.",
+      about: "The first phone. Real firmware 35.0.001 (Symbian 9.2) in a photo skin.",
       tasks: [
-        { t: "Boots, keys, slide positions, photo skin", s: "done" },
-        { t: "Calls, text messages, sound, battery, SIM", s: "done" },
-        { t: "Camera: photo and video, back and front", s: "done", n: "a still picture, clips without sound" },
-        { t: "GPS position and Maps", s: "done" },
-        { t: "Bluetooth: pairing, files both ways", s: "done" },
-        { t: "WLAN", s: "done" },
-        { t: "TV-out window, files exchange, screenshots", s: "done" },
-        { t: "Better photo for the skin", s: "doing", n: "upscaling the two photos you sent to compare with the current one" },
-        { t: "Power key menu (profiles, switch off)", s: "todo", n: "not checked yet on this phone" },
-        { t: "Taking the SIM out while the phone is on", s: "todo" },
-        { t: "FM radio", s: "todo" },
-        { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has no proximity sensor" }
+        { t: "Firmware boots to the home screen", s: "done", n: "engine qembian in WSL2; menus and built-in apps run" },
+        { t: "Photo skin, three slide positions", s: "done", n: "closed, keypad open, landscape; every key clickable and on the PC keyboard" },
+        { t: "Calls in both directions", s: "done", n: "ring, answer, hold, hang up; the other side's voice spoken by Windows" },
+        { t: "Incoming text messages", s: "done", n: "any sender and text while the phone runs" },
+        { t: "Battery level, charger, SIM in/out, network name", s: "done", n: "SIM and network name apply at the next start" },
+        { t: "Sound, clock, phone state save/restore, screenshots", s: "done" },
+        { t: "Internet through the PC (packet data)", s: "done", n: "needs an access point called \"internet\" on the phone" },
+        { t: "Camera – photos, back camera", s: "done", n: "viewfinder, settings, 5 MP JPEG from a picture in phone-files/camera" },
+        { t: "Camera – video clips", s: "done", n: "640x480 MP4 down to 3GP; no sound (needs the DSP chip)" },
+        { t: "Camera – front camera", s: "done", n: "320x240, mirrored, picture from phone-files/camera-front" },
+        { t: "GPS fix at a place you choose", s: "done", n: "Controls – GPS position, applies at the next start" },
+        { t: "Maps and 3D graphics", s: "done", n: "OpenGL ES drawn in software; globe only, Nokia's map servers are gone" },
+        { t: "Bluetooth – switch on, find and pair \"My PC\"", s: "done" },
+        { t: "Bluetooth – send files phone to PC and PC to phone", s: "done", n: "phone-files/bluetooth and phone-files/bluetooth-send" },
+        { t: "WLAN – search, connect (open and WPA2), go online", s: "done", n: "virtual networks from phone-files/wlan-networks.json" },
+        { t: "TV-out window and files exchange", s: "done" },
+        { t: "Upscale the two new photos and compare with the current skin", s: "done", n: "result: upscaled, both new photos are sharper than the current skin (pencil and C key symbols are readable); the closed one with the map is the best" },
+        { t: "New skin, closed and landscape: from the closed photo (map)", s: "todo", n: "the pictured map screen is replaced by the live screen" },
+        { t: "New skin, keypad open: closed photo on top, keypad from the open photo", s: "todo", n: "both are straight-on shots, so the keypad can be joined below; check the seam looks right" },
+        { t: "New key positions for the new skin", s: "todo", n: "every key clickable again; the old skin stays as a fallback" },
+        { t: "Power key: short press opens the profile list", s: "done", n: "F4 shows Switch off!, General, Silent, Meeting, Outdoor, Pager" },
+        { t: "Power key: Switch off, and the app notices the phone is off", s: "done", n: "the phone shuts down and the engine ends" },
+        { t: "Take the SIM out while the phone is on", s: "todo", n: "send the modem's \"SIM removed\" notice live instead of needing a restart" },
+        { t: "Put the SIM back while the phone is on", s: "todo", n: "the real phone restarts itself for this; see what the firmware wants" },
+        { t: "FM radio: find how the Radio app talks to the tuner", s: "todo", n: "the N95 needs a headset as its aerial, so the headset plug has to be emulated too" },
+        { t: "FM radio: stations and sound", s: "todo", n: "plan: virtual stations that play audio files from a folder on the PC" },
+        { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" }
       ]
     },
     {
       name: "Nokia 5800 XpressMusic",
-      about: "Touch-screen phone, firmware 31.0.101. Gets everything the N95 has.",
+      about: "Touch-screen phone, firmware 31.0.101 (Symbian 9.4, S60 5th Edition).",
       tasks: [
-        { t: "Boots, touch screen, keys, photo skin", s: "done" },
-        { t: "Calls and incoming text messages", s: "done" },
-        { t: "Screen turns with the phone", s: "done" },
-        { t: "A tap wakes the screen after the light goes off", s: "done" },
-        { t: "Covering the proximity sensor", s: "done", n: "Controls – Proximity sensor: in a call the screen goes off and comes back" },
-        { t: "Power key menu (profiles, switch off)", s: "todo" },
-        { t: "Taking the SIM out while the phone is on", s: "todo" },
-        { t: "Camera: photo and video, back and front", s: "todo" },
-        { t: "GPS position and Maps", s: "todo" },
-        { t: "Bluetooth: pairing, files both ways", s: "todo" },
-        { t: "WLAN", s: "todo" },
-        { t: "FM radio", s: "todo" }
+        { t: "Firmware boots through first start to the home screen", s: "done" },
+        { t: "Touch screen with the mouse; photo skin and drawn skin", s: "done" },
+        { t: "Keys: Call, Menu, End, volume, camera key, lock switch (L)", s: "done" },
+        { t: "SIM recognised, network shown", s: "done", n: "engine patch 0015" },
+        { t: "Incoming call: ring, answer, mute, hold, end", s: "done" },
+        { t: "Incoming text message reaches the Inbox", s: "done", n: "engine patches 0015 and 0016 (SIM service table)" },
+        { t: "Screen turns when the phone is turned", s: "done", n: "engine patch 0017; touch follows" },
+        { t: "A tap wakes the screen after the light times out", s: "done", n: "engine patch 0018: the phone needed its proximity driver" },
+        { t: "Proximity driver speaks the phone's real protocol", s: "done", n: "decoded from prxssy.dll: control 2/3/0, requests 0 and 1" },
+        { t: "\"Something covers the sensor\" switch in Controls", s: "done", n: "in a call the phone turns its light off and back on; checked on the test engine, not yet clicked in the app window" },
+        { t: "Power key: short press opens the menu", s: "done", n: "F4 shows Switch off!, Lock screen and keys, General, Silent, Meeting, Outdoor, Pager, Offline" },
+        { t: "Power key: choosing a profile and Switch off", s: "done", n: "Outdoor became the profile; Switch off shut the phone down and the engine ended (the app then says the phone was switched off)" },
+        { t: "SIM out / in while the phone is on", s: "todo", n: "same modem work as for the N95" },
+        { t: "Camera: find how this firmware's Camera app reaches the sensor", s: "todo", n: "the N95 solution was a replacement CCamera inside the ROM; check whether the same blob fits S60 5th Edition" },
+        { t: "Camera: viewfinder and photos (3.2 MP back camera)", s: "todo" },
+        { t: "Camera: video clips", s: "todo", n: "depends on a software encoder being in this firmware" },
+        { t: "Camera: front camera", s: "todo" },
+        { t: "GPS: positioning plug-in with a fix you choose", s: "todo", n: "N95 method: redirect the Nokia GPS plug-ins to our own positioner" },
+        { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
+        { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "todo", n: "find which controller driver this firmware opens (the N95's was BC02)" },
+        { t: "Bluetooth: pair with \"My PC\", files both ways", s: "todo" },
+        { t: "WLAN: driver stand-in and feature flag", s: "todo", n: "find this firmware's WLAN driver dialect" },
+        { t: "WLAN: search, connect, browse", s: "todo" },
+        { t: "FM radio: tuner and headset", s: "todo", n: "same plan as the N95: virtual stations from PC audio files" },
+        { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" }
       ]
     },
     {
       name: "Nokia N73",
       about: "Third phone, built by a separate session, with the photo you sent as its skin.",
       tasks: [
-        { t: "N73 firmware", s: "done", n: "you provided RM-133 4.08 and RM-132 3.07" },
-        { t: "Photo skin with every key clickable", s: "doing", n: "the separate session is on it" },
+        { t: "Firmware on the PC", s: "done", n: "you provided RM-133 v4.08 and RM-132 v3.07 (.rar; the .exe is not run)" },
+        { t: "Photo skin: upscale the photo and cut the phone out", s: "doing", n: "white/red N73, 240x320 live screen in place of the pictured one" },
+        { t: "Every key clickable and on the PC keyboard", s: "doing", n: "soft keys, call/end, navigation, menu, pencil, C, multimedia, 0-9 * #" },
+        { t: "Unpack the firmware and import it into the engine", s: "todo", n: "the engine already has an N73 model (nokia-n73-rm133)" },
         { t: "Build the phone image and boot to the home screen", s: "todo" },
-        { t: "Calls, messages, camera and the rest", s: "todo" },
-        { t: "README section", s: "todo" }
+        { t: "Calls, text messages, SIM, battery, sound", s: "todo" },
+        { t: "Camera and Bluetooth", s: "todo", n: "the N73 has no WLAN and no GPS receiver, so those are not on its list" },
+        { t: "README section with only what was verified", s: "todo" }
+      ]
+    },
+    {
+      name: "Typing with the PC keyboard",
+      about: "When a text box is open on the phone, letters typed on the PC go into it.",
+      tasks: [
+        { t: "Find out whether the firmware accepts letter keys directly", s: "todo", n: "S60 has support for full keyboards; if the phone takes letter key codes, typing is exact and instant" },
+        { t: "Fallback for keypad phones (N95, N73): press the digit keys for you", s: "todo", n: "e.g. c = key 2 three times; needs predictive text off" },
+        { t: "Fallback for the 5800: tap the on-screen keyboard for you", s: "todo" },
+        { t: "A \"Type text\" mode in the app so letters do not trigger key shortcuts", s: "todo", n: "today C, G, M, L and digits are phone keys; typing mode sends them as text instead, with paste from the clipboard" },
+        { t: "Check in Messaging, Contacts and the browser address box", s: "todo" }
+      ]
+    },
+    {
+      name: "Phones talk to each other (later)",
+      about: "Two phones running at the same time call and text one another.",
+      tasks: [
+        { t: "Give every phone its own number", s: "todo", n: "set in Controls – SIM card; shown to the other phone as the caller" },
+        { t: "A small exchange in the app that links the running phones", s: "todo", n: "each phone has its own engine and modem; the app sits between them" },
+        { t: "Call from phone A to phone B", s: "todo", n: "dialling B's number on A rings B; answer and hang up pass through both ways" },
+        { t: "Text message from phone A to phone B", s: "todo", n: "needs outgoing messages read from A's modem, which is not done yet on any phone" },
+        { t: "Check N95 with 5800, both directions", s: "todo" }
       ]
     },
     {
       name: "App installer",
       about: "Pick Java (.jar/.jad) or Symbian (.sis/.sisx) apps on the PC and get them onto the phone.",
       tasks: [
-        { t: "Design: how a file reaches the phone and gets installed", s: "todo" },
-        { t: "Installer window in the app", s: "todo" },
-        { t: "Check with a Java app and a Symbian app on each phone", s: "todo" }
+        { t: "Find the quickest way a file can reach a running phone", s: "todo", n: "today files are copied at start; a Bluetooth push arrives live in the Inbox, where opening it starts the phone's own installer" },
+        { t: "Installer window: choose files, see what is waiting and what was sent", s: "todo", n: "accepts .jar, .jad, .sis, .sisx; says which phone each kind fits (S60 3rd vs 5th Edition)" },
+        { t: "Explain the phone's own questions", s: "todo", n: "unsigned apps may need App. manager – Software installation set to All; show that hint" },
+        { t: "Test: one Java app on the N95 and on the 5800", s: "todo" },
+        { t: "Test: one Symbian .sis app on each", s: "todo", n: "certificate errors are the phone's own and will be reported as such" }
       ]
     }
   ]
