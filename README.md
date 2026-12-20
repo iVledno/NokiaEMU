@@ -87,10 +87,12 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Power key | F4: a short press opens the phone's own list (*Switch off!*, *Lock screen and keys*, and the profiles General, Silent, Meeting, Outdoor, Pager, Offline). Choosing a profile changes it; *Switch off!* shuts the phone down and the app says the phone was switched off |
 | Proximity sensor | *Controls → Proximity sensor*: tick "Something covers the sensor" during a call and the phone turns its light off and stops taking touches, as at your ear; untick and it comes back (engine patch 0018). The emulator keeps showing the picture while the phone's light is off |
 | Camera | the phone's own Camera app (PC key Ctrl+C, or *Camera* in the menu): live viewfinder, the toolbar and settings, photos (3.2 megapixels, 2048×1536) with the after-shot screen, *Video mode* with MP4 clips (640×352, without sound) and their preview, and *Options → Use secondary camera* for the front camera. It sees the same pictures as the N95's: the newest one in `phone-files/5800-xm/camera` (front: `camera-front`), or a drawn landscape. Photos and clips are copied to `phone-files/5800-xm/from-phone` at the next start (engine patch 0023). The front camera takes 320×240 photos with its on-screen button (the side key does not shoot there). Zoom and the picture settings (colour tone, contrast, ...) are accepted but do not change the picture; a clip with the front camera was not tried |
+| GPS | as on the N95: the phone's GPS receiver has a fix at the place set in *Controls → GPS position* (applies when the phone restarts). Checked in *Applications → Location → GPS data → Position*: latitude, longitude, accuracy and altitude (engine patch 0024) |
+| Maps | the Maps application starts, draws its map view and asks for Nokia's terms to be accepted (answer "No" to going online: the map servers are long gone). Nothing behind the terms screen was checked on this phone |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: the engine has no GPS, Bluetooth, WLAN or FM radio for this
+Not working on the 5800 yet: the engine has no Bluetooth, WLAN or FM radio for this
 phone (on the N95 each of these needed its own driver work), and video clips have no sound; some things take
 seconds, the dialler most of all.
 

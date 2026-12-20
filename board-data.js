@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 21:59",
-  now: "5800 camera finished: photos, video clips, front camera. Next for the 5800: GPS, Bluetooth, WLAN",
+  updated: "20 Dec 2026, 22:29",
+  now: "5800: camera and GPS finished. Next for the 5800: Bluetooth, WLAN, FM radio",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -59,7 +59,8 @@ window.BOARD = {
         { t: "Camera: video clips", s: "done", n: "checked on the test phone: video mode, a 640x352 MP4 clip recorded and stopped, preview of its first frame, clip copied to the PC folder. No sound in clips (as on the N95)" },
         { t: "Camera: front camera", s: "done", n: "Options, Use secondary camera: portrait screen, mirrored picture, a 320x240 photo taken and shown, video mode opens (checked on the test phone; a clip with it was not tried)" },
         { t: "Camera: in the app (Controls text, camera folders), README, engine patch 0023", s: "done", n: "menus over the viewfinder keep their own shadow; the N95 camera was rechecked with the shared code (viewfinder and photo)" },
-        { t: "GPS: positioning plug-in with a fix you choose", s: "todo", n: "N95 method: redirect the Nokia GPS plug-ins to our own positioner" },
+        { t: "GPS: positioning plug-in with a fix you choose", s: "done", n: "the phone's two GPS plug-ins now lead to our receiver (same one as the N95). Checked on the test phone: Location, GPS data, Position shows the latitude and longitude given at start" },
+        { t: "GPS: Controls position, Maps, README, engine patch 0024", s: "done", n: "GPS position control shown for the 5800; Maps starts and shows its map view, then Nokia's terms screen (left for the user to accept, nothing behind it checked)" },
         { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
         { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "todo", n: "find which controller driver this firmware opens (the N95's was BC02)" },
         { t: "Bluetooth: pair with \"My PC\", files both ways", s: "todo" },

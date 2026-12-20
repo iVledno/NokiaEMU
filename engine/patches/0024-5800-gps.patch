@@ -1,0 +1,231 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index 9193b63..aed99af 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -281,6 +281,21 @@ hack = "H-5800-video-swenc"
+ # H-n95-camera: our CCamera (src/adaptation/n95camera, built with the newer camera API, n95camera2.h) behind
+ # ECam.dll's entry points (camera-patches.txt). The firmware's own goes through CamServerCore.exe to camldd/campdd,
+ # which have no hardware here: the Camera application dies at start without this.
++# H-n95-gps: the phone's two GPS positioning plug-ins (Integrated GPS, Assisted GPS) are replaced by copies whose
++# factory function jumps to our positioner in the blob below (src/adaptation/n95camera: n95gps.cpp, psyhook.py),
++# as on the N95. The receiver itself is behind the modem's location server, which the stand-in modem does not have.
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/nlagpspsy.dll"
++built = "n95camera/psy/nlagpspsy.dll"
++hack = "H-n95-gps"
++
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/nlaagpspsy.dll"
++built = "n95camera/psy/nlaagpspsy.dll"
++hack = "H-n95-gps"
++
+ [[rom.blobs]]
+ at = 0x80200000
+ built = "n95camera/n95camera.bin"
+diff --git a/src/adaptation/n95camera/build.sh b/src/adaptation/n95camera/build.sh
+index fcce928..2e605d4 100755
+--- a/src/adaptation/n95camera/build.sh
++++ b/src/adaptation/n95camera/build.sh
+@@ -22,9 +22,11 @@ BASE="${N95CAM_BASE:-$(python3 -I -c 'import sys, tomllib; print([hex(b["at"]) f
+ OUT="$DEVDIR/n95camera"; GEN="$OUT/gen"
+ mkdir -p "$GEN"
+ # Per device: the N95 has the old camera API only and gets the GPS module too (n95gps.cpp, in the same blob);
+-# the 5800's Camera application uses the newer API (n95camera2.h), ECam.dll ordinals 8, 9, 15 and 17.
++# the 5800's Camera application uses the newer API (n95camera2.h), ECam.dll ordinals 8, 9, 15 and 17. Its GPS
++# plug-ins are compressed files in ROFS: psyhook.py (below) makes copies whose factories jump into the blob.
+ case "$DEV" in
+-  nokia-5800-*) UNITS=(n95camera); FLAGS=(-DCAM_OBS2); KEEP=(-u N95Cam_New2L -u N95Cam_NewDuplicate2L)
++  nokia-5800-*) UNITS=(n95camera n95gps); FLAGS=(-DCAM_OBS2 -DGPS_TABLE)
++    KEEP=(-u N95Cam_New2L -u N95Cam_NewDuplicate2L -u N95Gps_NewL -u N95Gps_NewAssistedL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL 8=N95Cam_NewDuplicate2L 9=N95Cam_New2L 15=N95Cam_NewDuplicate2L 17=N95Cam_New2L) ;;
+   *) UNITS=(n95camera n95gps); FLAGS=(); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL) ;;
+@@ -53,4 +55,10 @@ rw=$("$GCC-size" -A "$OUT/n95camera.elf" | awk '$1 ~ /^\.(data|bss)$/ {s += $2}
+ "$GCC-objcopy" -O binary "$OUT/n95camera.elf" "$OUT/n95camera.bin"
+ python3 -I "$HERE/glue.py" patches --elf "$OUT/n95camera.elf" --nm "$GCC-nm" --out "$(dirname "$MODEL")/camera-patches.txt" \
+   "${BINDS[@]}"
++case "$DEV" in nokia-5800-*)
++  sym() { "$GCC-nm" "$OUT/n95camera.elf" | awk -v s="$1" '$3 == s { print "0x" $1 }'; }
++  ROFS1="$("${DPY[@]}" paths dir)/rofs1.img"
++  python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/nlagpspsy.dll --uid 0x101fe98a --target "$(sym N95Gps_NewL)" --out "$OUT/psy/nlagpspsy.dll"
++  python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/nlaagpspsy.dll --uid 0x101fe98c --target "$(sym N95Gps_NewAssistedL)" --out "$OUT/psy/nlaagpspsy.dll" ;;
++esac
+ ls -la "$OUT/n95camera.bin"
+diff --git a/src/adaptation/n95camera/n95gps.cpp b/src/adaptation/n95camera/n95gps.cpp
+index e729f87..ed27026 100755
+--- a/src/adaptation/n95camera/n95gps.cpp
++++ b/src/adaptation/n95camera/n95gps.cpp
+@@ -32,15 +32,29 @@
+ 
+ #define LOG(a...) RDebug::Print(a)
+ 
++#ifndef GPS_TABLE
+ extern "C" void* n95gps_pos_ctor(void* aThis);							// CPositioner::CPositioner()
+ extern "C" void* n95gps_pos_dtor(void* aThis);							// CPositioner::~CPositioner() (base object)
+ extern "C" void n95gps_pos_baseconstruct(void* aThis, TAny* aParams);	// CPositioner::BaseConstructL(TAny*)
++#endif
+ class MGpsStatus
+ 	{
+ public:
+ 	virtual void ReportStatus(const TPositionModuleStatus& aStatus) = 0;
+ 	};
++#ifndef GPS_TABLE
+ extern "C" MGpsStatus* n95gps_pos_status(void* aThis);					// CPositioner::PositionerStatus()
++#else
++// Nokia 5800: epospluginfw.dll is not in the core ROM there (it is loaded into RAM from ROFS), so this blob cannot
++// be linked to it. The plug-in file itself is: psyhook.py turns its factory function into a jump to ours that
++// also passes a table of four offsets, from the table to the plug-in's own import stubs of the four functions
++// above (in that order: constructor, destructor, BaseConstructL, PositionerStatus). iFns is that table.
++#define POSFN(i) ((const TUint8*)iFns + iFns[i])
++#define n95gps_pos_ctor(a) ((void* (*)(void*))POSFN(0))(a)
++#define n95gps_pos_dtor(a) ((void* (*)(void*))POSFN(1))(a)
++#define n95gps_pos_baseconstruct(a, b) ((void (*)(void*, TAny*))POSFN(2))(a, b)
++#define n95gps_pos_status(a) ((MGpsStatus* (*)(void*))POSFN(3))(a)
++#endif
+ 
+ _LIT(KPositionFile, "E:\\System\\Data\\n95gps\\position.bin");
+ static const TInt KFixMicros = 1000000;			// a fix a second, as the receiver
+@@ -91,6 +105,9 @@ public:
+ 	TRequestStatus* iStatus;
+ 	TInt iFixes;
+ 	TUint32 iModule;
++#ifdef GPS_TABLE
++	const TInt* iFns;
++#endif
+ 	TInt iReported;
+ 	};
+ 
+@@ -241,7 +258,11 @@ void CN95Gps::Fix()
+ 	}
+ 
+ // (TImplementationProxy: CPositioner* NewL(TAny* aConstructionParameters))
++#ifdef GPS_TABLE
++static TAny* NewGps(TAny* aConstructionParameters, TUint32 aModule, const TInt* iFns)
++#else
+ static TAny* NewGps(TAny* aConstructionParameters, TUint32 aModule)
++#endif
+ 	{
+ 	LOG(_L("N95GPS: NewL module %08x (sizes: info %d, course %d, satellite %d, base %d, position %d)"), aModule, sizeof(TPositionInfo), sizeof(TPositionCourseInfo), sizeof(TPositionSatelliteInfo), sizeof(TPositionInfoBase), sizeof(TPosition));
+ 	TAny* mem = User::AllocZ(sizeof(CN95Gps));
+@@ -249,6 +270,9 @@ static TAny* NewGps(TAny* aConstructionParameters, TUint32 aModule)
+ 		User::Invariant();
+ 	n95gps_pos_ctor(mem);
+ 	CN95Gps* self = new (mem) CN95Gps;
++#ifdef GPS_TABLE
++	self->iFns = iFns;
++#endif
+ 	n95gps_pos_baseconstruct(self, aConstructionParameters);		// leaves only without memory
+ 	self->iTimer = new CGpsTimer(self);
+ 	if (!self->iTimer || self->iTimer->Open() != KErrNone)
+@@ -261,5 +285,10 @@ static TAny* NewGps(TAny* aConstructionParameters, TUint32 aModule)
+ 	}
+ 
+ // The ECom factories of implementations 0x101FE98A and 0x101FE98C
++#ifdef GPS_TABLE
++extern "C" TAny* N95Gps_NewL(TAny* aConstructionParameters, const TInt* aFns) { return NewGps(aConstructionParameters, KModuleGps, aFns); }
++extern "C" TAny* N95Gps_NewAssistedL(TAny* aConstructionParameters, const TInt* aFns) { return NewGps(aConstructionParameters, KModuleAgps, aFns); }
++#else
+ extern "C" TAny* N95Gps_NewL(TAny* aConstructionParameters) { return NewGps(aConstructionParameters, KModuleGps); }
+ extern "C" TAny* N95Gps_NewAssistedL(TAny* aConstructionParameters) { return NewGps(aConstructionParameters, KModuleAgps); }
++#endif
+diff --git a/src/adaptation/n95camera/psyhook.py b/src/adaptation/n95camera/psyhook.py
+new file mode 100644
+index 0000000..f9bb73e
+--- /dev/null
++++ b/src/adaptation/n95camera/psyhook.py
+@@ -0,0 +1,93 @@
++#!/usr/bin/env python3
++# Copyright (c) 2026 qembian contributors. Licensed under the Eclipse Public License v1.0.
++"""Nokia 5800 GPS: a copy of one of the firmware's positioning plug-ins (nlagpspsy.dll, nlaagpspsy.dll: compressed
++executables in ROFS, loaded into RAM) whose ECom factory function jumps to our positioner in the n95camera ROM blob
++(n95gps.cpp, GPS_TABLE). The copy is uncompressed; [[rom.rofs_replace]] puts it in place of the original.
++
++  psyhook.py --rofs ROFS1.IMG --path Sys/Bin/nlagpspsy.dll --uid 0x101fe98a --target 0x8020xxxx --out FILE
++
++The factory (found through the implementation table entry {uid, function}) becomes
++    [nop]; bx pc; nop                    Thumb, to the ARM code behind it
++    add r1, pc, #4; ldr pc, [pc, #-4]; .word target
++    .word 4 offsets, from this table to the plug-in's import stubs of epospluginfw.dll ordinals 10, 13, 2, 4
++so the blob gets the plug-in's construction parameters in r0 and the table in r1. Nothing in it needs relocating.
++"""
++import argparse, os, struct, sys
++HERE = os.path.dirname(os.path.abspath(__file__))
++ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
++sys.path.insert(0, os.path.join(ROOT, 'tools'))
++sys.path.insert(0, os.path.join(ROOT, 'tools', 'recovered'))
++import e32load, rofs as rofsmod                     # noqa: E402
++from e32patch import header_crc                     # noqa: E402
++
++ORDINALS = (10, 13, 2, 4)       # CPositioner: constructor, base destructor, BaseConstructL, PositionerStatus
++KCodePaged, KCodeUnpaged = 0x200, 0x100
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument('--rofs', required=True); ap.add_argument('--path', required=True)
++    ap.add_argument('--uid', required=True, type=lambda x: int(x, 0))
++    ap.add_argument('--target', required=True, type=lambda x: int(x, 0))
++    ap.add_argument('--out', required=True)
++    a = ap.parse_args()
++    data = open(a.rofs, 'rb').read()
++    base, ents = rofsmod.files(data)
++    hit = [(off, size) for off, size, path in ents if path.lower() == a.path.lower()]
++    if len(hit) != 1:
++        raise SystemExit('psyhook: %s: %d files of that name in %s' % (a.path, len(hit), a.rofs))
++    raw = data[hit[0][0] - base:hit[0][0] - base + hit[0][1]]
++    h, img = e32load.parse_bytes(raw)
++    img = bytearray(img)
++    co, cs, cb = h['codeoff'], h['codesize'], h['codebase']
++    code = lambda off: struct.unpack_from('<I', img, co + off)[0]
++    # the factory: the word behind the implementation UID
++    at = [o for o in range(0, cs - 4, 4) if code(o) == a.uid and cb < code(o + 4) < cb + cs]
++    if len(at) != 1:
++        raise SystemExit('psyhook: %s: implementation %08x found %d times' % (a.path, a.uid, len(at)))
++    fn = code(at[0] + 4) - cb
++    if not fn & 1:
++        raise SystemExit('psyhook: %s: the factory is not Thumb code' % a.path)
++    fn &= ~1
++    # the import stubs (ldr pc, [pc, #-4]; .word ordinal) of epospluginfw.dll
++    imp, = struct.unpack_from('<I', img, 0x6c)
++    stubs, p = {}, imp + 4
++    for _ in range(h['dllrefcount']):
++        name_off, count = struct.unpack_from('<II', img, p)
++        name = bytes(img[imp + name_off:img.index(b'\0', imp + name_off)]).decode('latin-1').lower()
++        for k in range(count):
++            loc, = struct.unpack_from('<I', img, p + 8 + 4 * k)
++            if name.startswith('epospluginfw') and code(loc - 4) == 0xe51ff004:     # (the others are data: type info)
++                stubs[code(loc) & 0xffff] = loc - 4
++        p += 8 + 4 * count
++    missing = [o for o in ORDINALS if o not in stubs]
++    if missing:
++        raise SystemExit('psyhook: %s does not import epospluginfw.dll ordinals %s' % (a.path, missing))
++    out = b''
++    if fn & 2:
++        out += bytes.fromhex('c046')                # nop, to a word boundary
++    out += bytes.fromhex('7847c046')                # bx pc; nop
++    table = fn + len(out) + 12
++    out += struct.pack('<III', 0xe28f1004, 0xe51ff004, a.target)
++    out += b''.join(struct.pack('<i', stubs[o] - table) for o in ORDINALS)
++    end = fn + len(out)
++    rel, = struct.unpack_from('<I', img, 0x70)
++    inside = [r for r, _t in e32load.relocs(bytes(img), rel) if fn <= r < end]
++    if inside or end > at[0]:
++        raise SystemExit('psyhook: %s: no room for the jump at +0x%x (relocations %s)' % (a.path, fn, inside))
++    # the function must be that long: the next one starts with a push (b5xx) at or after `end`
++    if not any(img[co + q + 1] == 0xb5 for q in (end, end + 2)):
++        raise SystemExit('psyhook: %s: the factory at +0x%x is shorter than %d bytes' % (a.path, fn, len(out)))
++    img[co + fn:co + end] = out
++    struct.pack_into('<I', img, 0x1c, 0)            # not compressed
++    flags, = struct.unpack_from('<I', img, 0x2c)
++    struct.pack_into('<I', img, 0x2c, (flags & ~KCodePaged) | KCodeUnpaged)
++    struct.pack_into('<I', img, 0x14, header_crc(bytes(img[:co])))
++    os.makedirs(os.path.dirname(a.out), exist_ok=True)
++    open(a.out, 'wb').write(img)
++    print('psyhook: %s: factory +0x%x -> 0x%08x, stubs %s, %d bytes' % (
++        a.path, fn, a.target, ' '.join('%d=+0x%x' % (o, stubs[o]) for o in ORDINALS), len(img)))
++
++
++if __name__ == '__main__':
++    main()
