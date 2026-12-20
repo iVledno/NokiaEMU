@@ -16,6 +16,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
@@ -194,7 +195,7 @@ final class ControlPanel extends JDialog {
         JCheckBox in = Theme.check("SIM card inserted");
         in.setSelected(settings.getBool("sim", true));
         JTextField operator = Theme.field(settings.get("operator", "Nokia"), 14);
-        JLabel note = Theme.muted("Without a SIM the phone starts in Offline mode.");
+        JLabel note = Theme.muted("<html>Without a SIM the phone starts in Offline mode. The card sits under the<br>battery, so changing it means the phone goes off and starts again.</html>");
         Runnable changed = () -> {
             String name = operator.getText().replaceAll("[^A-Za-z0-9 ]", "").strip();
             settings.set("sim", in.isSelected());
@@ -202,7 +203,21 @@ final class ControlPanel extends JDialog {
             operator.setEnabled(in.isSelected());
             needsRestart();
         };
-        in.addActionListener(e -> changed.run());
+        in.addActionListener(e -> {
+            changed.run();
+            // As on the real phone: battery out, card out or in, battery back, switch on.
+            String what = in.isSelected() ? "Put the SIM card in" : "Take the SIM card out";
+            String[] choices = {"Do it now", "At the next start"};
+            int a = JOptionPane.showOptionDialog(this, "<html>" + what + "?<br><br>On this phone the card sits under the battery, so the phone has to be off for it.<br>"
+                    + "\"Do it now\" takes the battery out, changes the card and starts the phone again<br>(about a minute; whatever the phone had not saved is lost).</html>",
+                    what, JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+            if (a == 0) {
+                restart.setEnabled(false);
+                restartNote.setText(" ");
+                phone.restartPhone();
+                say(in.isSelected() ? "SIM card in: the phone is starting again." : "SIM card out: the phone is starting again.", Theme.OK);
+            }
+        });
         operator.addActionListener(e -> changed.run());
         operator.addFocusListener(new java.awt.event.FocusAdapter() {
             @Override
@@ -523,8 +538,7 @@ final class ControlPanel extends JDialog {
         p.add(Theme.heading("Not available yet"), wide(0));
         if (!profile.has("camera")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
-                    + "camera · GPS · Bluetooth · WLAN · FM radio ·<br>"
-                    + "taking the SIM out while the phone is on (it needs a restart).<br>"
+                    + "camera · GPS · Bluetooth · WLAN · FM radio.<br>"
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
                     + "When the phone has turned its light off, a click on the screen brings it back. Ctrl+L is the lock switch.<br>"
                     + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
@@ -534,8 +548,7 @@ final class ControlPanel extends JDialog {
                 + "sound in video clips · playing videos on the phone ·<br>"
                 + "the phone's own volume and mute in calls · turning the phone (accelerometer) ·<br>"
                 + "Bluetooth headsets and the PC's own Bluetooth (files go to and from a virtual \"My PC\") ·<br>"
-                + "USB (use \"Files for the phone...\" in the phone's right-click menu instead) ·<br>"
-                + "taking the SIM out while the phone is on (it needs a restart).<br>"
+                + "USB (use \"Files for the phone...\" in the phone's right-click menu instead).<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"
                 + "Connection – Access points, name: internet) and pick it when the browser asks.<br>"
                 + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");

@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 19:20",
-  now: "Typing with the PC keyboard is in for the N95 and the 5800. Next: take the SIM out while the phone is on",
+  updated: "20 Dec 2026, 19:45",
+  now: "SIM switch done for both phones (with a restart, as on the real ones). Next up: app installer, then the 5800 camera",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -29,8 +29,8 @@ window.BOARD = {
         { t: "Key positions checked on the new skin", s: "done", n: "every key area sits on its key (checked with an overlay); not yet clicked through in the app window" },
         { t: "Power key: short press opens the profile list", s: "done", n: "F4 shows Switch off!, General, Silent, Meeting, Outdoor, Pager" },
         { t: "Power key: Switch off, and the app notices the phone is off", s: "done", n: "the phone shuts down and the engine ends" },
-        { t: "Take the SIM out while the phone is on", s: "todo", n: "send the modem's \"SIM removed\" notice live instead of needing a restart" },
-        { t: "Put the SIM back while the phone is on", s: "todo", n: "the real phone restarts itself for this; see what the firmware wants" },
+        { t: "SIM out / in from Controls in one step", s: "done", n: "the card sits under the battery on the real phone; the switch now takes the battery out, changes the card and starts the phone again. A removal with the phone staying on is not possible: the firmware ignored the notices tried. The new dialog is not yet clicked in the app window" },
+        { t: "SIM removal without any restart", s: "blocked", n: "not possible on the real phone either (SIM under the battery); would need the firmware's own SIM-change notice decoded" },
         { t: "FM radio: find how the Radio app talks to the tuner", s: "todo", n: "the N95 needs a headset as its aerial, so the headset plug has to be emulated too" },
         { t: "FM radio: stations and sound", s: "todo", n: "plan: virtual stations that play audio files from a folder on the PC" },
         { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" }
@@ -52,7 +52,7 @@ window.BOARD = {
         { t: "\"Something covers the sensor\" switch in Controls", s: "done", n: "in a call the phone turns its light off and back on; checked on the test engine, not yet clicked in the app window" },
         { t: "Power key: short press opens the menu", s: "done", n: "F4 shows Switch off!, Lock screen and keys, General, Silent, Meeting, Outdoor, Pager, Offline" },
         { t: "Power key: choosing a profile and Switch off", s: "done", n: "Outdoor became the profile; Switch off shut the phone down and the engine ended (the app then says the phone was switched off)" },
-        { t: "SIM out / in while the phone is on", s: "todo", n: "same modem work as for the N95" },
+        { t: "SIM out / in from Controls in one step", s: "done", n: "same switch and restart as on the N95; not yet clicked in the app window" },
         { t: "Camera: find how this firmware's Camera app reaches the sensor", s: "todo", n: "the N95 solution was a replacement CCamera inside the ROM; check whether the same blob fits S60 5th Edition" },
         { t: "Camera: viewfinder and photos (3.2 MP back camera)", s: "todo" },
         { t: "Camera: video clips", s: "todo", n: "depends on a software encoder being in this firmware" },

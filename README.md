@@ -22,7 +22,7 @@ This table is the Nokia N95 8GB.
 | Keys | every key in the picture can be clicked; all keys are on the PC keyboard too |
 | Typing | letters and punctuation typed on the PC go into the open text box; Ctrl+V types the clipboard (see *Typing*) |
 | Slide | closed, keypad open, and landscape (media slide) |
-| SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
+| SIM card | in or out, with a network name of your choice. The card sits under the battery, as on the real phone: the switch in Controls offers to take the battery out, change the card and start the phone again in one step (or to leave it for the next start) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
 | Calls | dial on the phone and the other side answers; *Call the phone* in Controls rings it from any number; answer, hold and hang up on either side. The caller hears the ringing tone |
 | Sound in calls | the other side's voice, played by the PC in place of the network once the call connects: a sentence you type in Controls, spoken by Windows' own voice (again with *Say it*). Optionally your microphone is recorded during the call to `phone-files/calls`. Switch it off in Controls – Calls |
@@ -58,8 +58,9 @@ This table is the Nokia N95 8GB.
   virtual and leads to the PC's connection. WEP, WPA-Enterprise and ad-hoc networks are not there.
 - The accelerometer always reports the phone held upright (on this firmware only the Camera uses it, to turn
   photos; the screen never turned by itself on an N95 8GB). USB is not emulated; use the files folder instead.
-- Taking the SIM out while the phone is on (it needs a restart; on the real phone the SIM sits under
-  the battery, so it cannot be changed while on either).
+- Taking the SIM out of a running phone without it restarting. On the real phone the SIM sits under
+  the battery, so that cannot happen there either; the N95 firmware ignored the removal notices that were tried (the 5800 was not tried).
+  The SIM switch in Controls restarts the phone for you instead.
 - Most web sites: the phone's 2008 browser cannot open today's HTTPS-only sites. Plain `http://`
   pages work.
 - Operator "internet settings" messages are not accepted; make the access point by hand (below).
@@ -79,7 +80,7 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Typing | letters and punctuation typed on the PC go into the open text box; Ctrl+V types the clipboard (see *Typing*) |
 | Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer: the menu and the applications redraw in landscape and touch follows (engine patch 0017) (checked in the menu and the Music folder; the home screen was not checked). It turns only while the screen is lit and unlocked |
 | Calls | *Call the phone* rings it with the caller's number; Answer, Mute, Hold and End call work; the other side's voice as on the N95 |
-| SIM card | in or out (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
+| SIM card | in or out, changed in one step with a restart as on the N95 (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
 | Incoming text message | any sender and text, while the phone runs: "1 new message" appears and the message is in the Inbox (engine patches 0015 and 0016) |
 | Screen light | after a minute or so without a touch the phone dims and then turns off its light; a tap or a key brings it back (engine patch 0018: the phone waits for its proximity sensor's driver before it turns the light on again; the emulator keeps showing the picture while the light is off) |
 | Lock switch | L locks the touch screen and keys, L again unlocks |
