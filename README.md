@@ -96,21 +96,31 @@ seconds, the dialler most of all.
 
 The N73 is in the phone list with a skin cut from a photograph, and every key on the picture can be
 clicked: the soft keys, Call and End, the navigation key, Menu, the pencil key, Multimedia, C and the
-keypad. **It has not been switched on yet: no N73 firmware was on the PC this was made on, so nothing below
-the picture is checked.** Without the firmware the engine refuses to start it ("no built phone image").
+keypad. It starts and reaches its home screen. Most of the checks below were made on a test copy of the
+engine, driven with the same engine commands the app's Controls send; the app window itself was opened
+once by the app's self-check (first start, a soft key, Menu, End and the Controls panel).
 
-Its firmware is added to an installed engine with `bash engine/setup-n73.sh /mnt/c/path/to/unpacked/firmware`.
-The folder must hold the two flash files of the N73 Music Edition, RM-133, version 4.0839.42.2.1:
-`N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx` and `N73_rofx_4.0839.42.2.1_PRD.V05` (the language pack with
-English). The script follows the 5800's, which was run; this one was not.
+Its firmware is added to an installed engine with `bash engine/setup-n73.sh /mnt/c/path/to/unpacked/firmware`
+(a few minutes; run here with the files below). The folder must hold the two flash files of the N73
+Music Edition, RM-133, version 4.0839.42.2.1: `N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx` and
+`N73_rofx_4.0839.42.2.1_PRD.V05` (the language pack with English). The script also applies the kernel fix
+this older phone needs to start at all (engine patch 0019).
 
 | | |
 |---|---|
-| Picture and keys | the phone is in the phone list; the key areas were laid over the photograph and lie on the keys. The phone window itself was not opened (another emulator window was running) |
-| Phone software | not checked here. The engine's own notes for this model say: first start asks city, time and date, then the home screen ("Offline", no SIM) after about half a minute; the menu opens, applications start, the power key's menu switches the phone off |
-| PC keys | as on the N95; the pencil key is F1 or E |
-| SIM, calls, text messages, battery, sound, clock, files | not checked. The engine's notes list the N73 with the same kind of modem link as the N95 but report it in Offline without a SIM; the work that made these go on the N95 and the 5800 (engine patches 0003-0005, 0015, 0016) has not been tried on it |
-| Camera, Bluetooth, FM radio | the engine has no driver stand-ins for them on this phone (`"features": []` in its `phone.json` hides those controls) |
+| Phone software | Nokia logo and start-up animation, then the first-start questions (city, time, date; left soft key each), then the home screen, about a minute and a half after starting. The menu and the built-in applications open (Messaging, Music player, File manager, Tools were opened) |
+| Keys | soft keys, Menu, navigation and Select, Call, End, the digits, * and #, C and Multimedia (opens the music player) all act on the phone. Power (F4) opens the phone's list (*Switch off!*, *Lock keypad* and the profiles). The pencil key (F1 or E) is sent; what it does in a text box was not checked. The volume keys were not checked |
+| SIM card | with the SIM in, the phone starts in its normal profile with the antenna shown (engine patch 0021; before it the phone said "SIM card not valid"). No operator name and no signal bars appear |
+| Calls | an incoming call rings with the caller's number, Call answers it, End ends it; an unanswered one is listed as missed. Dialling a number and Call starts an outgoing call, which connects when the other side answers. The other side's voice was not checked on this phone |
+| Incoming text message | **not from the app yet.** The N73 refuses a message as the engine sends it now. With one byte of that message corrected, "1 new message" appears and the message opens with its sender and text (tested with a hand-made message). The correction is in engine patch 0021, but it is in the engine's QEMU program, which has to be built again before it takes effect; until then the *Text message* control is hidden for this phone (`"features": []` in its `phone.json`; add `"sms"` after that build) |
+| Clock | *Set the phone's clock to the PC's* works: the home screen showed the PC's date |
+| Sound | with sound on, the phone opens its sound output to the PC and played its ring tone into it. Nobody listened to it |
+| Files | a file put in `phone-files/n73/to-phone` was in the phone's memory card (*File manager → Other*) after the next start and opened there |
+| Phone state | settings and the received message were still there after restarting. *Save* and *Restore phone state* were not tried on this phone |
+| Battery | **does not work**: the phone always shows a full battery, whatever the slider says |
+| Camera | **does not work**: the Camera application says "Hardware failure: restart camera" and the camera key does nothing (the engine has no camera for this phone) |
+| Bluetooth, FM radio, infrared | not tried; the engine has nothing behind them on this phone |
+| Typing with the PC keyboard | not set up for this phone (digits and the keys above only) |
 | GPS, WLAN | the N73 has neither |
 
 ## Internet on the phone

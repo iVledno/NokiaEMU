@@ -1,5 +1,5 @@
 diff --git a/models/nokia-n73-rm132/model.toml b/models/nokia-n73-rm132/model.toml
-index 9a09862..1210abb 100644
+index 9a09862..732768d 100644
 --- a/models/nokia-n73-rm132/model.toml
 +++ b/models/nokia-n73-rm132/model.toml
 @@ -209,6 +209,18 @@ role = "second NVMemory (E:) on local drive 2"
@@ -14,9 +14,9 @@ index 9a09862..1210abb 100644
 +# The TSY (channel 7) asks for SMS reception with PN_SMS 06 {01 01 0d 08 06 06}, the N95's "PP routing" request
 +# (docs/research/n95-sms-receive.md) [V serial log]: an incoming message goes to it as 08.
 +sms_protocol = "pp-routing"
-+# SIM 13 {service 28, 74, 24} -> 14 {service, 50 = not available}, as on the 5800: with the default error answer
-+# the SIM's service table is never read and a received message (acknowledged by the TSY with 02 09) does not
-+# reach the Inbox [V serial log + run, nokiaemu 2026-12-20].
++# SIM 13 {service 28, 74, 24} -> 14 {service, 50 = not available}, as on the 5800, instead of the default error
++# answer [V serial log]. Set while looking for why messages did not arrive; whether reception needs it was not
++# checked (the cause was the container's sub-block count, syborg_modem_core.c).
 +sim_service_table = 0x50
  
  [rom]
