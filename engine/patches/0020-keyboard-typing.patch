@@ -1,0 +1,568 @@
+--- a/models/nokia-n95-8gb-rm320/keymap.toml
++++ b/models/nokia-n95-8gb-rm320/keymap.toml
+@@ -399,3 +399,233 @@
+ name = "keypad-slide"
+ positions = ["closed", "open"]
+ notes = "no event to the phone yet (phone window only shows the digit keys)"
++
++# PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
++
++[[keys]]
++key = "letter-a"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++
++[[keys]]
++key = "letter-b"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++
++[[keys]]
++key = "letter-c"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++
++[[keys]]
++key = "letter-d"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++
++[[keys]]
++key = "letter-e"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++
++[[keys]]
++key = "letter-f"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++
++[[keys]]
++key = "letter-g"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++
++[[keys]]
++key = "letter-h"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++
++[[keys]]
++key = "letter-i"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++
++[[keys]]
++key = "letter-j"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++
++[[keys]]
++key = "letter-k"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++
++[[keys]]
++key = "letter-l"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++
++[[keys]]
++key = "letter-m"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++
++[[keys]]
++key = "letter-n"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++
++[[keys]]
++key = "letter-o"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++
++[[keys]]
++key = "letter-p"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++
++[[keys]]
++key = "letter-q"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++
++[[keys]]
++key = "letter-r"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++
++[[keys]]
++key = "letter-s"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++
++[[keys]]
++key = "letter-t"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++
++[[keys]]
++key = "letter-u"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++
++[[keys]]
++key = "letter-v"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++
++[[keys]]
++key = "letter-w"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++
++[[keys]]
++key = "letter-x"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++
++[[keys]]
++key = "letter-y"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++
++[[keys]]
++key = "letter-z"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++
++[[keys]]
++key = "pc-space"
++label = "space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++
++[[keys]]
++key = "pc-shift"
++label = "shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++
++[[keys]]
++key = "pc-rshift"
++label = "rshift"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++
++[[keys]]
++key = "pc-caps"
++label = "caps"
++scancode = "EStdKeyCapsLock"
++host = ["caps_lock"]
++
++[[keys]]
++key = "pc-period"
++label = "period"
++scancode = "EStdKeyFullStop"
++host = ["dot"]
++
++[[keys]]
++key = "pc-comma"
++label = "comma"
++scancode = "EStdKeyComma"
++host = ["comma"]
++
++[[keys]]
++key = "pc-slash"
++label = "slash"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++
++[[keys]]
++key = "pc-semicolon"
++label = "semicolon"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++
++[[keys]]
++key = "pc-apostrophe"
++label = "apostrophe"
++scancode = "EStdKeySingleQuote"
++host = ["apostrophe"]
++
++[[keys]]
++key = "pc-minus"
++label = "minus"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++
++[[keys]]
++key = "pc-equals"
++label = "equals"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++
++[[keys]]
++key = "pc-enter"
++label = "enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]
+--- a/models/nokia-5800-rm356/keymap.toml
++++ b/models/nokia-5800-rm356/keymap.toml
+@@ -76,3 +76,329 @@
+                  # 808 [V run 2026-12-19: unlocks the touch screen after the display time-out]. Matrix 76 =
+                  # EStdKeyDevice7 is the camera key, full press [V run: starts Camera, which panics here (no camera)];
+                  # not given a host key.
++
++# PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
++
++[[keys]]
++key = "letter-a"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++
++[[keys]]
++key = "letter-b"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++
++[[keys]]
++key = "letter-c"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++
++[[keys]]
++key = "letter-d"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++
++[[keys]]
++key = "letter-e"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++
++[[keys]]
++key = "letter-f"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++
++[[keys]]
++key = "letter-g"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++
++[[keys]]
++key = "letter-h"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++
++[[keys]]
++key = "letter-i"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++
++[[keys]]
++key = "letter-j"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++
++[[keys]]
++key = "letter-k"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++
++[[keys]]
++key = "letter-l"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++
++[[keys]]
++key = "letter-m"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++
++[[keys]]
++key = "letter-n"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++
++[[keys]]
++key = "letter-o"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++
++[[keys]]
++key = "letter-p"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++
++[[keys]]
++key = "letter-q"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++
++[[keys]]
++key = "letter-r"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++
++[[keys]]
++key = "letter-s"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++
++[[keys]]
++key = "letter-t"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++
++[[keys]]
++key = "letter-u"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++
++[[keys]]
++key = "letter-v"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++
++[[keys]]
++key = "letter-w"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++
++[[keys]]
++key = "letter-x"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++
++[[keys]]
++key = "letter-y"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++
++[[keys]]
++key = "letter-z"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++
++[[keys]]
++key = "pc-space"
++label = "space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++
++[[keys]]
++key = "pc-shift"
++label = "shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++
++[[keys]]
++key = "pc-rshift"
++label = "rshift"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++
++[[keys]]
++key = "pc-caps"
++label = "caps"
++scancode = "EStdKeyCapsLock"
++host = ["caps_lock"]
++
++[[keys]]
++key = "pc-period"
++label = "period"
++scancode = "EStdKeyFullStop"
++host = ["dot"]
++
++[[keys]]
++key = "pc-comma"
++label = "comma"
++scancode = "EStdKeyComma"
++host = ["comma"]
++
++[[keys]]
++key = "pc-slash"
++label = "slash"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++
++[[keys]]
++key = "pc-semicolon"
++label = "semicolon"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++
++[[keys]]
++key = "pc-apostrophe"
++label = "apostrophe"
++scancode = "EStdKeySingleQuote"
++host = ["apostrophe"]
++
++[[keys]]
++key = "pc-minus"
++label = "minus"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++
++[[keys]]
++key = "pc-equals"
++label = "equals"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++
++[[keys]]
++key = "pc-enter"
++label = "enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]
++
++[[keys]]
++key = "pc-backspace"
++label = "backspace"
++scancode = "EStdKeyBackspace"
++host = ["backspace"]
++
++[[keys]]
++key = "pc-up"
++label = "up"
++scancode = "EStdKeyUpArrow"
++host = ["up"]
++
++[[keys]]
++key = "pc-down"
++label = "down"
++scancode = "EStdKeyDownArrow"
++host = ["down"]
++
++[[keys]]
++key = "pc-left"
++label = "left"
++scancode = "EStdKeyLeftArrow"
++host = ["left"]
++
++[[keys]]
++key = "pc-right"
++label = "right"
++scancode = "EStdKeyRightArrow"
++host = ["right"]
++
++[[keys]]
++key = "pc-ret"
++label = "ret"
++scancode = "EStdKeyEnter"
++host = ["ret"]
++
++[[keys]]
++key = "digit-0"
++label = "0"
++scancode = "'0'"
++host = ["0"]
++
++[[keys]]
++key = "digit-1"
++label = "1"
++scancode = "'1'"
++host = ["1"]
++
++[[keys]]
++key = "digit-2"
++label = "2"
++scancode = "'2'"
++host = ["2"]
++
++[[keys]]
++key = "digit-3"
++label = "3"
++scancode = "'3'"
++host = ["3"]
++
++[[keys]]
++key = "digit-4"
++label = "4"
++scancode = "'4'"
++host = ["4"]
++
++[[keys]]
++key = "digit-5"
++label = "5"
++scancode = "'5'"
++host = ["5"]
++
++[[keys]]
++key = "digit-6"
++label = "6"
++scancode = "'6'"
++host = ["6"]
++
++[[keys]]
++key = "digit-7"
++label = "7"
++scancode = "'7'"
++host = ["7"]
++
++[[keys]]
++key = "digit-8"
++label = "8"
++scancode = "'8'"
++host = ["8"]
++
++[[keys]]
++key = "digit-9"
++label = "9"
++scancode = "'9'"
++host = ["9"]

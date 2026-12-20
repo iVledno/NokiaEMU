@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 00:40",
-  now: "Next: taking the SIM out while the phone is on, then typing with the PC keyboard",
+  updated: "20 Dec 2026, 19:20",
+  now: "Typing with the PC keyboard is in for the N95 and the 5800. Next: take the SIM out while the phone is on",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -74,8 +74,8 @@ window.BOARD = {
         { t: "Firmware on the PC", s: "done", n: "you provided RM-133 v4.08 and RM-132 v3.07 (.rar; the .exe is not run)" },
         { t: "Photo skin: upscale the photo and cut the phone out", s: "doing", n: "white/red N73, 240x320 live screen in place of the pictured one" },
         { t: "Every key clickable and on the PC keyboard", s: "doing", n: "soft keys, call/end, navigation, menu, pencil, C, multimedia, 0-9 * #" },
-        { t: "Unpack the firmware and import it into the engine", s: "todo", n: "the engine already has an N73 model (nokia-n73-rm133)" },
-        { t: "Build the phone image and boot to the home screen", s: "todo" },
+        { t: "Unpack the firmware and import it into the engine", s: "done", n: "the engine already has an N73 model (nokia-n73-rm133)" },
+        { t: "Build the phone image and boot to the home screen", s: "doing", n: "the N73 session reports it boots to the home screen (engine patch 0019); not yet checked by me" },
         { t: "Calls, text messages, SIM, battery, sound", s: "todo" },
         { t: "Camera and Bluetooth", s: "todo", n: "the N73 has no WLAN and no GPS receiver, so those are not on its list" },
         { t: "README section with only what was verified", s: "todo" }
@@ -85,11 +85,12 @@ window.BOARD = {
       name: "Typing with the PC keyboard",
       about: "When a text box is open on the phone, letters typed on the PC go into it.",
       tasks: [
-        { t: "Find out whether the firmware accepts letter keys directly", s: "todo", n: "S60 has support for full keyboards; if the phone takes letter key codes, typing is exact and instant" },
-        { t: "Fallback for keypad phones (N95, N73): press the digit keys for you", s: "todo", n: "e.g. c = key 2 three times; needs predictive text off" },
-        { t: "Fallback for the 5800: tap the on-screen keyboard for you", s: "todo" },
-        { t: "A \"Type text\" mode in the app so letters do not trigger key shortcuts", s: "todo", n: "today C, G, M, L and digits are phone keys; typing mode sends them as text instead, with paste from the clipboard" },
-        { t: "Check in Messaging, Contacts and the browser address box", s: "todo" }
+        { t: "N95: the firmware accepts letter keys directly", s: "done", n: "letters, capitals (through Caps Lock; Shift opens the phone's edit menu), . , / - ; ' = ? : @ < > _ + and Enter all arrive in a text box" },
+        { t: "Digits inside text: hold the digit key, as on the real phone", s: "done", n: "a short press still multi-taps letters, as on the real keypad" },
+        { t: "5800: letter keys, capitals, symbols, Backspace, arrows", s: "done", n: "typed into the region search box on a test phone; digits multi-tap there too, hold for the digit" },
+        { t: "App: letters typed on the PC go to the phone as text; paste with Ctrl+V", s: "done", n: "letters and punctuation go to the phone as text; Ctrl+V types the clipboard; letter shortcuts for phone keys are now Ctrl+letter (Ctrl+C camera, Ctrl+L lock). 61 tests pass" },
+        { t: "N73: the same", s: "doing", n: "handed to the N73 session with the method; it adds it once its phone reaches a text box" },
+        { t: "Check in the app window: Messaging, Contacts, browser address box", s: "todo", n: "so far the keys were sent to test phones directly; typing in the app window itself is not tried yet" }
       ]
     },
     {

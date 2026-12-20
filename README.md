@@ -20,6 +20,7 @@ This table is the Nokia N95 8GB.
 |---|---|
 | Phone software | boots to the home screen, menus and built-in apps run |
 | Keys | every key in the picture can be clicked; all keys are on the PC keyboard too |
+| Typing | letters and punctuation typed on the PC go into the open text box; Ctrl+V types the clipboard (see *Typing*) |
 | Slide | closed, keypad open, and landscape (media slide) |
 | SIM card | in or out, with a network name of your choice (applies when the phone restarts) |
 | Battery and charger | level 0–100 % and charger in/out, while the phone runs |
@@ -74,7 +75,8 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 |---|---|
 | Phone software | boots through the first-start questions (region, date, time) to the home screen; menu and built-in apps open |
 | Touch screen | the mouse on the screen is the finger: click to tap, hold and move to drag or scroll |
-| Keys | Call, Menu and End on the picture; on the PC keyboard also Power (F4), Volume (F11/F12), Camera (C) and the lock switch (L) |
+| Keys | Call, Menu and End on the picture; on the PC keyboard also Power (F4), Volume (F11/F12), Camera (Ctrl+C) and the lock switch (Ctrl+L) |
+| Typing | letters and punctuation typed on the PC go into the open text box; Ctrl+V types the clipboard (see *Typing*) |
 | Turning the phone | *Turned on its side* (right-click menu or Controls) turns the picture and tells the phone's accelerometer: the menu and the applications redraw in landscape and touch follows (engine patch 0017) (checked in the menu and the Music folder; the home screen was not checked). It turns only while the screen is lit and unlocked |
 | Calls | *Call the phone* rings it with the caller's number; Answer, Mute, Hold and End call work; the other side's voice as on the N95 |
 | SIM card | in or out (engine patch 0015: with the SIM in, the phone starts in its normal profile with the network shown, not in Offline) |
@@ -176,11 +178,30 @@ opens the phone list. Choose a phone and press **Switch on**. The first start ta
 | Call / End | F2 / F3 or End |
 | Clear | Backspace or Delete |
 | 0–9, `*`, `#` | digits (also numpad), F9, F10 |
-| Multimedia, Gallery, Camera | M, G, C |
+| Multimedia, Gallery, Camera | Ctrl+M, Ctrl+G, Ctrl+C |
 | Volume up / down | F11 / F12 |
 | Power | F4 |
 
 The full list is in the menu under *Keyboard keys...*.
+
+### Typing
+
+On the N95 8GB and the 5800 the PC keyboard also types: when a text box is open on the phone, letters,
+space and punctuation go into it as on a keyboard attached to the phone, and **Ctrl+V** types the
+clipboard's text (up to 500 characters). That is why the phone keys that had a letter are pressed with
+Ctrl (Ctrl+C for the camera, Ctrl+L for the 5800's lock switch).
+
+- What can be typed: a–z, A–Z, space, Enter in a paste, and `. , / - ; ' = ? : @ < > _ +`. Other
+  characters (accented letters, `!`, brackets) have no key and are left out; use the phone's own
+  symbol table for those.
+- A digit key is the phone's keypad key, so in a text box a short press cycles letters as on the
+  phone; hold it down for the digit. A paste holds digits for you.
+- Capitals and the symbols `? : @ < > _ +` take about a second each: the firmware treats a short Shift
+  as its edit key and opens a menu, so the app uses Caps Lock or a long Shift behind the scenes.
+- On the 5800 Backspace, Enter and the arrow keys reach the text box as well.
+
+Checked with keys sent to a test phone (a contact's name on the N95, a search box on the 5800), not yet
+by typing in the app window. The engine side is patch 0020.
 
 ## Phones and skins
 

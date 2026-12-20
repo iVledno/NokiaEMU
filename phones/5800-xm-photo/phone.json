@@ -7,7 +7,7 @@
  "art": { "width": 469, "height": 1000 },
  "screen": { "x": 54, "y": 179, "w": 360, "h": 640 },
  "touch": true,
- "features": ["sms", "proximity"],
+ "features": ["sms", "proximity", "typing"],
  "states": [
   { "name": "portrait", "label": "Held upright", "image": "art/phone.png", "accel": "0,1000,0" },
   { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 270, "accel": "1000,0,0" }
@@ -20,6 +20,22 @@
   { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
   { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] },
   { "name": "camera", "label": "Camera", "qcode": "f16", "half": "f15", "pc": ["C"] },
-  { "name": "lock", "label": "Lock switch", "qcode": "f13", "pc": ["L"] }
+  { "name": "lock", "label": "Lock switch", "qcode": "f13", "pc": ["L"] },
+  { "name": "backspace", "label": "Delete (keyboard)", "qcode": "backspace", "pc": ["BACK_SPACE", "DELETE"] },
+  { "name": "enter", "label": "Enter (keyboard)", "qcode": "ret", "pc": ["ENTER"] },
+  { "name": "up", "label": "Up (keyboard)", "qcode": "up", "pc": ["UP"] },
+  { "name": "down", "label": "Down (keyboard)", "qcode": "down", "pc": ["DOWN"] },
+  { "name": "left", "label": "Left (keyboard)", "qcode": "left", "pc": ["LEFT"] },
+  { "name": "right", "label": "Right (keyboard)", "qcode": "right", "pc": ["RIGHT"] },
+  { "name": "0", "label": "0 (keyboard; hold it for the digit)", "qcode": "0", "pc": ["0", "NUMPAD0"] },
+  { "name": "1", "label": "1 (keyboard; hold it for the digit)", "qcode": "1", "pc": ["1", "NUMPAD1"] },
+  { "name": "2", "label": "2 (keyboard; hold it for the digit)", "qcode": "2", "pc": ["2", "NUMPAD2"] },
+  { "name": "3", "label": "3 (keyboard; hold it for the digit)", "qcode": "3", "pc": ["3", "NUMPAD3"] },
+  { "name": "4", "label": "4 (keyboard; hold it for the digit)", "qcode": "4", "pc": ["4", "NUMPAD4"] },
+  { "name": "5", "label": "5 (keyboard; hold it for the digit)", "qcode": "5", "pc": ["5", "NUMPAD5"] },
+  { "name": "6", "label": "6 (keyboard; hold it for the digit)", "qcode": "6", "pc": ["6", "NUMPAD6"] },
+  { "name": "7", "label": "7 (keyboard; hold it for the digit)", "qcode": "7", "pc": ["7", "NUMPAD7"] },
+  { "name": "8", "label": "8 (keyboard; hold it for the digit)", "qcode": "8", "pc": ["8", "NUMPAD8"] },
+  { "name": "9", "label": "9 (keyboard; hold it for the digit)", "qcode": "9", "pc": ["9", "NUMPAD9"] }
  ]
 }

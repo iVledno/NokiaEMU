@@ -526,7 +526,7 @@ final class ControlPanel extends JDialog {
                     + "camera · GPS · Bluetooth · WLAN · FM radio ·<br>"
                     + "taking the SIM out while the phone is on (it needs a restart).<br>"
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
-                    + "When the phone has turned its light off, a click on the screen brings it back. L is the lock switch.<br>"
+                    + "When the phone has turned its light off, a click on the screen brings it back. Ctrl+L is the lock switch.<br>"
                     + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
             return p;
         }

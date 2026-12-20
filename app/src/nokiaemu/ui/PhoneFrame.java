@@ -8,6 +8,8 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.KeyEventDispatcher;
+import java.awt.Toolkit;
+import java.awt.datatransfer.DataFlavor;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.RenderingHints;
@@ -48,6 +50,7 @@ import nokiaemu.engine.EngineProcess;
 import nokiaemu.profile.KeyDef;
 import nokiaemu.profile.PhoneProfile;
 import nokiaemu.qmp.QmpClient;
+import nokiaemu.util.TypedText;
 import nokiaemu.rfb.RfbClient;
 import nokiaemu.util.GpsPosition;
 import nokiaemu.util.Settings;
@@ -364,14 +367,18 @@ public final class PhoneFrame extends JFrame {
     }
 
     private void showKeys() {
+        boolean typing = profile.has("typing");
         StringBuilder b = new StringBuilder("<html><b>" + profile.name + " keys on the PC keyboard</b><br><br><table cellpadding=2>");
         for (KeyDef k : profile.keys) {
             if (k.pcKeys().isEmpty()) continue;
             List<String> names = new ArrayList<>();
-            for (int vk : k.pcKeys()) names.add(KeyEvent.getKeyText(vk));
+            for (int vk : k.pcKeys()) names.add((typing && vk >= KeyEvent.VK_A && vk <= KeyEvent.VK_Z ? "Ctrl+" : "") + KeyEvent.getKeyText(vk));
             b.append("<tr><td>").append(k.label()).append("</td><td>&nbsp;&nbsp;").append(String.join("  or  ", names)).append("</td></tr>");
         }
-        b.append("</table><br>Left mouse button: press a key, or drag the phone by its body.<br>Right mouse button: the menu.</html>");
+        b.append("</table>");
+        if (typing) b.append("<br>Letters, space and punctuation are typed into the phone's open text box; Ctrl+V types the clipboard's text.<br>"
+                + (keypad() ? "For a digit inside text hold its key down, as on the phone.<br>" : ""));
+        b.append("<br>Left mouse button: press a key, or drag the phone by its body.<br>Right mouse button: the menu.</html>");
         JOptionPane.showMessageDialog(this, b.toString(), "Keys", JOptionPane.PLAIN_MESSAGE);
     }
 
@@ -416,7 +423,19 @@ public final class PhoneFrame extends JFrame {
         if (e.getID() == KeyEvent.KEY_PRESSED) {
             if (vk == KeyEvent.VK_S && e.isControlDown()) { screenshot(); return true; }
             if (vk == KeyEvent.VK_CONTEXT_MENU) { releaseAllKeys(); menu.show(view, view.getWidth() / 2, view.getHeight() / 3); return true; }
-            if (e.isControlDown() || e.isAltDown() || e.isMetaDown()) return false;
+            // A phone that takes a keyboard: letters and punctuation are text for the open text box, and
+            // the phone keys that had a letter (C for the camera) are pressed with Ctrl held.
+            boolean typing = profile.has("typing"), letter = vk >= KeyEvent.VK_A && vk <= KeyEvent.VK_Z;
+            if (e.isAltDown() || e.isMetaDown()) return false;
+            if (typing && e.isControlDown() && vk == KeyEvent.VK_V) { pasteText(); return true; }
+            if (e.isControlDown() && !(typing && letter)) return false;
+            if (typing && !e.isControlDown()) {
+                char c = e.getKeyChar();
+                if (c != KeyEvent.CHAR_UNDEFINED && TypedText.typedLive(c, keypad()) && (letter || profile.keyForPc(vk) == null)) {
+                    type(List.of(TypedText.strokeFor(c, keypad())));
+                    return true;
+                }
+            }
             KeyDef k = profile.keyForPc(vk);
             if (k == null) return false;
             if (!heldPcKeys.containsKey(vk)) {             // Windows repeats KEY_PRESSED while held
@@ -434,6 +453,67 @@ public final class PhoneFrame extends JFrame {
             return true;
         }
         return false;
+    }
+
+    /** The clipboard's text, typed into the phone's open text box. */
+    private void pasteText() {
+        String text;
+        try {
+            text = (String) Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+        } catch (Exception e) {
+            return;                                  // nothing on the clipboard that is text
+        }
+        if (text == null || text.isEmpty()) return;
+        if (text.length() > MAX_PASTE) text = text.substring(0, MAX_PASTE);
+        type(TypedText.strokesFor(text, keypad()));
+    }
+
+    /** True for a phone with number keys of its own. */
+    private boolean keypad() { return profile.keyForPc(KeyEvent.VK_5) != null; }
+
+    /** A longer paste would keep the phone's keys busy for minutes. */
+    private static final int MAX_PASTE = 500;
+
+    /** Presses the keys of typed text, in order with all other key presses. Timings: see TypedText. */
+    private void type(List<TypedText.Stroke> strokes) {
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                for (TypedText.Stroke s : strokes) {
+                    switch (s.how()) {
+                        case TAP -> press(q, s.qcode(), 60);
+                        case CAPS -> { press(q, "caps_lock", 60); press(q, s.qcode(), 60); press(q, "caps_lock", 60); }
+                        case HELD -> press(q, s.qcode(), 1100);
+                        case SHIFT_HELD -> {
+                            q.keyDown("shift");
+                            try {
+                                Thread.sleep(1300);          // shorter, and the phone opens its edit menu when Shift comes up
+                                press(q, s.qcode(), 60);
+                                Thread.sleep(100);
+                            } finally {
+                                q.keyUp("shift");
+                            }
+                            Thread.sleep(150);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                // see sendKey
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+    }
+
+    private static void press(QmpClient q, String qcode, int ms) throws IOException, InterruptedException {
+        q.keyDown(qcode);
+        try {
+            Thread.sleep(ms);
+        } finally {
+            q.keyUp(qcode);
+        }
+        Thread.sleep(40);
     }
 
     /** Lets go of everything held, so no key stays down on the phone when focus moves away. */
