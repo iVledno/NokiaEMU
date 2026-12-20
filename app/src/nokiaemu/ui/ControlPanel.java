@@ -87,6 +87,8 @@ final class ControlPanel extends JDialog {
             root.add(section(wlan()));
             root.add(Box.createVerticalStrut(10));
         }
+        root.add(section(apps()));
+        root.add(Box.createVerticalStrut(10));
         root.add(section(soundAndClock()));
         root.add(Box.createVerticalStrut(10));
         root.add(section(slide(profile)));
@@ -530,6 +532,16 @@ final class ControlPanel extends JDialog {
             g.add(r);
             p.add(r, wide(y++));
         }
+        return p;
+    }
+
+    private JPanel apps() {
+        JPanel p = column();
+        p.add(Theme.heading("Apps"), wide(0));
+        JButton open = Theme.button("Install apps...", false);
+        open.addActionListener(e -> phone.showInstaller());
+        p.add(open, at(0, 1));
+        p.add(Theme.muted("Java (.jar) and Symbian (.sis, .sisx) apps from this PC"), at(1, 1));
         return p;
     }
 

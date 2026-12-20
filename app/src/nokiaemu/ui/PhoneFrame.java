@@ -80,6 +80,7 @@ public final class PhoneFrame extends JFrame {
     private final JPopupMenu menu = new JPopupMenu();
     private final KeyEventDispatcher keyDispatcher = this::onPcKey;
     private ControlPanel controls;
+    private InstallWindow installer;
 
     private volatile QmpClient qmp;
     private volatile RfbClient rfb;
@@ -280,6 +281,7 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("Open screenshots folder", this::openScreenshots));
         menu.add(item("TV-out window", this::showTv));
         menu.add(item("Files for the phone...", this::openFiles));
+        menu.add(item("Install apps...", this::showInstaller));
         menu.add(item("Keyboard keys...", this::showKeys));
         if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();
@@ -309,6 +311,19 @@ public final class PhoneFrame extends JFrame {
         }
         controls.setVisible(true);
         controls.toFront();
+    }
+
+    /** The window that takes app files from the PC to the phone. */
+    void showInstaller() {
+        if (installer == null) installer = new InstallWindow(this, profile, filesDir, () -> qmp != null, this::restartPhone);
+        if (!installer.isVisible()) {
+            int x = getX() + getWidth() + 8;
+            int screenW = getGraphicsConfiguration().getBounds().x + getGraphicsConfiguration().getBounds().width;
+            if (x + installer.getWidth() > screenW) x = Math.max(0, getX() - installer.getWidth() - 8);
+            installer.setLocation(x, Math.max(0, getY()));
+        }
+        installer.setVisible(true);
+        installer.toFront();
     }
 
     /** Opens the control panel and paints it into a picture file (see SelfCheck). */

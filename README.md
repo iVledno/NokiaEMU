@@ -124,6 +124,44 @@ this older phone needs to start at all (engine patch 0019).
 | Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
 | GPS, WLAN | the N73 has neither |
 
+## Installing apps
+
+*Install apps...* in the phone's right-click menu (also a button in Controls) takes app files from the
+PC to the phone: Java apps (`.jar`, `.jad`) and Symbian apps (`.sis`, `.sisx`). Choose them or drop them
+on the window. For each file it shows the name and version found inside it and a hint whether it suits
+the phone: a Symbian file lists the S60 editions it was made for, and the phone decides in the end.
+The window only carries files; the installing is done by the phone's own installer.
+
+| | |
+|---|---|
+| At the next start (every phone) | the file waits in `to-phone/Installs` of the phone's files folder and is copied to the folder *Installs* of the phone's memory (E:) when the phone starts. The N95 8GB shows it as *Installs* (File mgr., mass memory tab), the 5800 and the N73 as *Installed files* on the memory card. Opening the file there starts the installer |
+| Now, over Bluetooth (N95 8GB) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
+| Waiting and sent | the window lists what waits and what went, and a waiting file can be removed, offered again or moved to the other way |
+
+What was checked with the firmware (20 Dec 2026), with two test apps: a one-screen Java app made for the
+test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian package from 2010.
+
+- **N95 8GB, Java app at the next start:** the file was in *Installs*; the phone asked "Install Hello
+  Emulator?", warned that it is untrusted, asked where to install, installed it; it was then in
+  *Applications* and started.
+- **N95 8GB, both apps over Bluetooth:** both arrived in the Inbox. The Symbian one was first refused by
+  the phone with "Expired certificate" (its signature is from 2010). With the phone's date set back to
+  2010 (Clock – Options – Settings) it installed, and App. manager lists it as installed. The Java app
+  was not installed a second time from the Inbox.
+- **5800 XpressMusic: installing does not work yet.** Both files were on the memory card after the
+  start, but the phone answered "Unable to open. File type not supported." for each, and its Application
+  manager listed no installation files. This is a limit of the engine's 5800, not of the files.
+- **N73: installing does not work yet.** Both files were on the memory card and the installer asked
+  its questions for the Java app, then stopped while "Installing" (once by itself, once when the menu
+  was opened meanwhile); the app was not there afterwards. The Symbian file was not tried on the N73.
+- Not tried: a `.jad` with its `.jar`, a `.sisx`, a Symbian app signed by Symbian Signed, an app for
+  the older Symbian versions (the window marks those as unlikely to install), dragging files onto the
+  window with the mouse (adding goes through the same code as *Choose files*), large apps.
+
+If the phone refuses an unsigned app, set App. manager – Options – Settings – Software installation to
+*All*. A phone whose engine can install apps is marked with the feature `install` in its `phone.json`;
+without it the window says what is known for that phone.
+
 ## Internet on the phone
 
 The phone uses "mobile data" that the engine passes to the PC's network. It needs the SIM in and,
@@ -240,7 +278,7 @@ To add another phone: build its image with qembian, create a folder with picture
 `phone.json` that names the engine device, and it appears in the phone list. Each phone needs its own
 `vncDisplay` and `qmpPort`. `"touch": true` makes the screen a touch screen; `"accel"` in a state is what
 the accelerometer reads in that position; `"features"` lists what the engine has for the phone
-(`sms`, `camera`, `gps`, `bluetooth`, `wlan`; left out: all of them; `proximity` only counts when it is listed).
+(`sms`, `camera`, `gps`, `bluetooth`, `wlan`, `install`; left out: all of them; `proximity` only counts when it is listed).
 
 ## Develop
 
