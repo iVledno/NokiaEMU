@@ -554,9 +554,9 @@ final class ControlPanel extends JDialog {
                             : profile.has("gps") ? "Bluetooth · WLAN · FM radio · sound in video clips.<br>"
                             : profile.has("camera") ? "GPS · Bluetooth · WLAN · FM radio · sound in video clips.<br>"
                             : "camera · GPS · Bluetooth · WLAN · FM radio.<br>")
-                    + "The screen is the touch screen: click and drag on it with the mouse.<br>"
+                    + (!profile.touch ? "" : "The screen is the touch screen: click and drag on it with the mouse.<br>"
                     + "When the phone has turned its light off, a click on the screen brings it back. Ctrl+L is the lock switch.<br>"
-                    + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));
+                    + "Some things take seconds on this phone, the dialler most of all.") + "</html>"), wide(1));
             return p;
         }
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"

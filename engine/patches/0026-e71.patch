@@ -1,0 +1,455 @@
+diff --git a/models/nokia-e71-rm346/ESTARTCOMP.TXT b/models/nokia-e71-rm346/ESTARTCOMP.TXT
+index 6f99ee7..d4c424d 100644
+--- a/models/nokia-e71-rm346/ESTARTCOMP.TXT
++++ b/models/nokia-e71-rm346/ESTARTCOMP.TXT
+@@ -1,14 +1,14 @@
+-# ESTARTCOMP.TXT for the qembian hybrid ROM (replaces the N95's Z:\sys\data\ESTARTCOMP.TXT)
+-# NOTE: EStart only splits lines on CR LF; with LF-only endings it loops forever in TLex.
+-#
+-# The N95 file maps C: to local drive 6 (NAND), Y: to 7, Z: to the ROFS composite on 8 and E: to
+-# the memory card on 1. The Syborg board exposes local drive 0 (internal RAM) and 1 (NVMemory),
+-# so C:/D: are remapped here. Z: keeps the N95's own line: ROFS1+ROFx are served on local
+-# drive 8 by MEDROFS.PDD (src/standins/medrofs). E: (the N95's memory card / mass memory) is the
+-# second Syborg NVMemory on local drive 2 (MEDNVMEM2.PDD, src/standins/mednvmem2); formatted
+-# by the phone if blank. Y: is not present.
+-
+-D: 0  ELOCAL FAT  0       FS_FORMAT_ALWAYS,FS_SYNC_DRIVE         # IRAM
+-C: 1  ELOCAL FAT  0       FS_FORMAT_CORRUPT,FS_SCANDRIVE         # Syborg NVMemory
+-Z: 8  0      0    0       FS_COMPOSITE                           # COMPOSITE (ROFS+ROMFS)
+-E: 2  ELOCAL FAT  0       FS_FORMAT_CORRUPT                      # MEMORY CARD (Syborg NVMemory 2)
++# ESTARTCOMP.TXT for the qembian hybrid ROM (replaces the N95's Z:\sys\data\ESTARTCOMP.TXT)
++# NOTE: EStart only splits lines on CR LF; with LF-only endings it loops forever in TLex.
++#
++# The N95 file maps C: to local drive 6 (NAND), Y: to 7, Z: to the ROFS composite on 8 and E: to
++# the memory card on 1. The Syborg board exposes local drive 0 (internal RAM) and 1 (NVMemory),
++# so C:/D: are remapped here. Z: keeps the N95's own line: ROFS1+ROFx are served on local
++# drive 8 by MEDROFS.PDD (src/standins/medrofs). E: (the N95's memory card / mass memory) is the
++# second Syborg NVMemory on local drive 2 (MEDNVMEM2.PDD, src/standins/mednvmem2); formatted
++# by the phone if blank. Y: is not present.
++
++D: 0  ELOCAL FAT  0       FS_FORMAT_ALWAYS,FS_SYNC_DRIVE         # IRAM
++C: 1  ELOCAL FAT  0       FS_FORMAT_CORRUPT,FS_SCANDRIVE         # Syborg NVMemory
++Z: 8  0      0    0       FS_COMPOSITE                           # COMPOSITE (ROFS+ROMFS)
++E: 2  ELOCAL FAT  0       FS_FORMAT_CORRUPT                      # MEMORY CARD (Syborg NVMemory 2)
+diff --git a/models/nokia-e71-rm346/keymap.toml b/models/nokia-e71-rm346/keymap.toml
+index 4df6caa..e103d40 100644
+--- a/models/nokia-e71-rm346/keymap.toml
++++ b/models/nokia-e71-rm346/keymap.toml
+@@ -1,14 +1,19 @@
+-# Nokia N79 (RM-348) keys -> EStdKey scan codes -> host keys.
+-# Scan codes: the N79's keypad_exp.dll 32-bit matrix table at 0x8010b710 (RM-348 30.019) [V]; matrix
+-# indexes in the comments. Power is not in the matrix (power-key path, as on the N95/5730) [I].
+-# Entries and host keys follow the N95 keymap (same ITU-T keypad layout); the N79 has no Edit, Gallery
+-# or media keys. EStdKeyDeviceF (matrix 89) is a key the N95 does not have [I: which one].
++# Nokia E71 (RM-346) keys -> EStdKey scan codes -> host keys. 2026-12-20.
++# Soft keys, the 5-way, call/end, clear, digits and the side keys as the N79's table (same S60 3.2 generation) [I];
++# the letter keys as the E61's qwerty group [V: typed on the running phone]; the one-touch keys by trying every device and
++# application scan code on the home screen of the running phone [V 2026-12-21]: Calendar = Device23, Contacts =
++# Application1F, E-mail = Application1B, the side voice key = Application1 (opens Push to talk); Home is the menu key
++# (Application0). The function key is EStdKeyRightFunc [V: LSK then this key locks and unlocks the keypad]. The E71 has no camera or multimedia key.
+ schema = 1
+-device = "nokia-n79-rm348"
++device = "nokia-e71-rm346"
+ 
+ [aliases]
+ select = "ok"
+ back = "rsk"
++# What each punctuation key code writes on firmware 200.21.118 was read off the screen in a text message (2026-12-21):
++# BackSlash "." (Fn ":"), SingleQuote "," (Fn ";"), SquareBracketLeft the apostrophe, ForwardSlash "@", SemiColon ";",
++# Minus "-"; Comma, FullStop, Equals, SquareBracketRight and XXX write nothing on their own. Fn is EStdKeyRightFunc
++# (pressed and let go, it makes the next key write its second character); the one-touch keys were found by a sweep.
+ 
+ [[keys]]
+ key = "lsk"
+@@ -272,34 +277,338 @@ set1 = 0x58
+ group = "side"   # matrix 102
+ 
+ [[keys]]
+-key = "camera-half"
+-label = "Cam ½"
+-scancode = "EStdKeyApplication19"
++key = "qq"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qw"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qe"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qr"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qt"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qy"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qu"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qi"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qo"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qp"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qa"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qs"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qd"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qf"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qg"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qh"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qj"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qk"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "ql"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qz"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qx"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qc"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qv"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qb"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qn"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qm"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qspace"
++label = "Space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qenter"
++label = "Enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qshift"
++label = "Shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qshiftr"
++label = "Shift R"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qfnr"
++label = "Fn R"
++scancode = "EStdKeyRightFunc"
++host = ["alt", "alt_r"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "qctrl"
++label = "Chr"
++scancode = "EStdKeyLeftCtrl"
++host = ["ctrl"]
++group = "qwerty"
++evidence = "I"
++
++[[keys]]
++key = "calendar"
++label = "Calendar"
++scancode = "EStdKeyDevice23"
++host = ["f13"]
++group = "front"
++evidence = "V"
++
++[[keys]]
++key = "contacts"
++label = "Contacts"
++scancode = "EStdKeyApplication1F"
++host = ["f14"]
++group = "front"
++evidence = "V"
++
++[[keys]]
++key = "email"
++label = "E-mail"
++scancode = "EStdKeyApplication1B"
+ host = ["f15"]
+-set1 = 0x5f
+-group = "side"   # matrix 94
++group = "front"
++evidence = "V"
+ 
+ [[keys]]
+-key = "camera"
+-label = "Camera"
+-scancode = "EStdKeyApplication1A"
++key = "voice"
++label = "Voice"
++scancode = "EStdKeyApplication1"
+ host = ["f16"]
+-set1 = 0x55
+-group = "side"   # matrix 107
++group = "front"
++evidence = "V"
+ 
+ [[keys]]
+-key = "multimedia"
+-label = "Multimedia"
+-scancode = "EStdKeyApplication6"
+-host = ["f20"]
+-set1 = 0x5a
+-group = "front"
+-row = 1
+-col = 2   # matrix 82
++key = "qdot"
++label = ". :"
++scancode = "EStdKeyBackSlash"
++host = ["dot"]
++group = "qwerty"
++evidence = "V"
++
++[[keys]]
++key = "qcomma"
++label = ", ;"
++scancode = "EStdKeySingleQuote"
++host = ["comma"]
++group = "qwerty"
++evidence = "V"
++
++[[keys]]
++key = "qquote"
++label = "'"
++scancode = "EStdKeySquareBracketLeft"
++host = ["apostrophe"]
++group = "qwerty"
++evidence = "V"
+ 
+ [[keys]]
+-key = "devicef"
+-label = "DevF"
+-scancode = "EStdKeyDeviceF"
+-host = []
+-group = "hidden"   # matrix 89 [I: which physical key]
++key = "qat"
++label = "@"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++group = "qwerty"
++evidence = "V"
++
++[[keys]]
++key = "qsemicolon"
++label = ";"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++group = "qwerty"
++evidence = "V"
++
++[[keys]]
++key = "qminus"
++label = "-"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++group = "qwerty"
++evidence = "V"
++
+diff --git a/models/nokia-e71-rm346/model.toml b/models/nokia-e71-rm346/model.toml
+index ef625fe..bc0bcd0 100644
+--- a/models/nokia-e71-rm346/model.toml
++++ b/models/nokia-e71-rm346/model.toml
+@@ -182,10 +182,24 @@ role = "second NVMemory (E:) on local drive 2"
+ 
+ # ---------------------------------------------------------------------------------------------
+ [modem]
++# 2026-12-21: the 5800's modem settings (SIM present and ready, home network, "PP routing" SMS, an empty SIM service
++# table), taken over as they are: with them an incoming text message reaches the Inbox [see the check in the log below].
+ # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
+ # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout
+ # (docs/devices/nokia-5730-rm465/sim-state.md)
+-indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0" }]
++# With a SIM ([sim] present) the status is 01 = present and ready: the phone then starts in its normal profile
++# with the network shown, not in Offline (2026-12-19).
++indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0", sim = false },
++               { res = 0x09, msg = 0xEF, data = "05 01", channel = 35, after = "09 C0", sim = true },
++               { res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, after = "09 C0", sim = true }]
++# The TSY (channel 7) is told the SIM is ready in the N95's layout and speaks the same "PP routing" SMS protocol
++# (it subscribes to 02 08): with these it switches SMS reception on (02 06) and acknowledges an incoming message
++# (02 09 tid 08). The message reaches the Inbox once the SIM's service table can be read (sim_service_table
++# below): the SMS watcher looks the sender up in every contact store before it stores a message, the SIM
++# contact stores wait for VPbkSimServer, and that waited for ETel GetServiceTable for ever (2026-12-19).
++sim_home_plmn = true
++sms_protocol = "pp-routing"
++sim_service_table = 0x50                   # SIM 13 {service} -> 14 {service, 50 = not available}: GetServiceTable completes (empty table) [V nokiatsy 0x80991554]
+ # SIM_STATUS service 01 = SIM lock / autolock: SAStartupService 0x80955ea6 maps 8/9/10/1 to its results
+ # 108..111 and leaves anything else (06) unanswered; 01 = OK (no lock) [V branch table, I meaning]
+ sim_service_status = { "0x01" = 0x01 }

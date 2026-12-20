@@ -446,8 +446,8 @@ public final class PhoneFrame extends JFrame {
             if (e.isControlDown() && !(typing && letter)) return false;
             if (typing && !e.isControlDown()) {
                 char c = e.getKeyChar();
-                if (c != KeyEvent.CHAR_UNDEFINED && TypedText.typedLive(c, keypad()) && (letter || profile.keyForPc(vk) == null)) {
-                    type(List.of(TypedText.strokeFor(c, keypad())));
+                if (c != KeyEvent.CHAR_UNDEFINED && typedLive(c) && (letter || profile.keyForPc(vk) == null)) {
+                    type(List.of(strokeFor(c)));
                     return true;
                 }
             }
@@ -480,11 +480,18 @@ public final class PhoneFrame extends JFrame {
         }
         if (text == null || text.isEmpty()) return;
         if (text.length() > MAX_PASTE) text = text.substring(0, MAX_PASTE);
-        type(TypedText.strokesFor(text, keypad()));
+        type(qwerty() ? TypedText.qwertyStrokesFor(text) : TypedText.strokesFor(text, keypad()));
     }
 
     /** True for a phone with number keys of its own. */
     private boolean keypad() { return profile.keyForPc(KeyEvent.VK_5) != null; }
+
+    /** True for a phone with a letter keyboard of its own: its keys write other characters than a keyboard plugged into a phone. */
+    private boolean qwerty() { return profile.has("qwerty"); }
+
+    private TypedText.Stroke strokeFor(char c) { return qwerty() ? TypedText.qwertyStrokeFor(c) : TypedText.strokeFor(c, keypad()); }
+
+    private boolean typedLive(char c) { return qwerty() ? c != '\n' && TypedText.qwertyStrokeFor(c) != null : TypedText.typedLive(c, keypad()); }
 
     /** A longer paste would keep the phone's keys busy for minutes. */
     private static final int MAX_PASTE = 500;
@@ -500,6 +507,8 @@ public final class PhoneFrame extends JFrame {
                         case TAP -> press(q, s.qcode(), 60);
                         case CAPS -> { press(q, "caps_lock", 60); press(q, s.qcode(), 60); press(q, "caps_lock", 60); }
                         case HELD -> press(q, s.qcode(), 1100);
+                        case SHIFT_TAP -> { press(q, "shift", 60); Thread.sleep(120); press(q, s.qcode(), 60); }
+                        case FN_TAP -> { press(q, "alt_r", 60); Thread.sleep(120); press(q, s.qcode(), 60); }
                         case SHIFT_HELD -> {
                             q.keyDown("shift");
                             try {

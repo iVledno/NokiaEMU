@@ -128,6 +128,34 @@ this older phone needs to start at all (engine patch 0019).
 | Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
 | GPS, WLAN | the N73 has neither |
 
+## Nokia E71
+
+The E71 is in the phone list with a skin cut from a product picture, with the lettering of its keys drawn
+again from a font. Every key on the picture can be clicked except the one marked `? !` (see *Keyboard*
+below): the selection keys, Call and End, the navigation key, Home, Calendar, Contacts, E-mail and the
+letter keyboard with Fn, Shift, Chr, space, Enter and backspace. Most of the checks below were made on a
+test copy of the engine, driven with the same engine commands the app sends; the app window itself was
+opened once by the app's self-check (first start, Select, Home, End, Calendar and the Controls panel).
+
+Its firmware is added to an installed engine with `bash engine/setup-e71.sh /mnt/c/path/to/unpacked/firmware`
+(a few minutes). The folder must hold the flash files of the E71, RM-346, version 200.21.118:
+`rm346_200.21.118_prd.c00`, `rm346_200.21.118_prd.v14` and the two `.??U` files. The engine's E71 model
+came as a bare outline; what made it start and take keys is engine patch 0026 (a settings file with the
+wrong line ends stopped the phone during start, the key map, and the SIM and text message settings).
+
+| | |
+|---|---|
+| Phone software | the first-start questions (region, date, time; Select each), then the home screen with its shortcuts, about three and a half minutes after starting. The menu, Messaging, Calendar and Contacts open |
+| Keyboard | every letter key writes its letter; Shift and then a letter writes a capital; Fn and then a key writes the key's second character (the digits on R T Y, F G H, V B N and M; `* + - #`; `:` and `;`). The selection key and then Fn locks and unlocks the keys, as on the phone. **This firmware does not follow the picture's lettering everywhere:** `!` is Fn Q, `"` Fn W, `+` Fn E, `?` Fn I, `%` Fn A, `(` Fn S, `)` Fn D, `=` Fn L, and no key was found that writes `/` or does what the key marked `? !` should, so that key is not clickable. Chr is sent; it did nothing in a text message |
+| One-touch keys | Home opens the menu, Calendar the calendar, Contacts the contacts, E-mail asks to define a mailbox |
+| SIM card | with the SIM in, the phone starts in its normal profile with *3G* shown; the network is shown as `001 01`, not by the name given in Controls |
+| Calls | an incoming call rings with the caller's number and Call answers it. Dialling a number and Call starts an outgoing call, which connects; End ends it. The other side's voice was not checked on this phone |
+| Incoming text message | arrives: the envelope and *1 new message* appear on the home screen (after engine patch 0026), and the message opens with its sender and text |
+| Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message with the engine's key commands, not through the app window |
+| Battery | the charger shows (the bars run while *Charger connected* is on); **the level does not**: the phone drew an empty battery at 100 % |
+| Clock, sound, files, phone state | not checked on this phone |
+| Camera, GPS, WLAN, Bluetooth, FM radio | the engine has nothing behind them on this phone yet |
+
 ## Installing apps
 
 *Install apps...* in the phone's right-click menu (also a button in Controls) takes app files from the
@@ -183,7 +211,7 @@ The access point is kept with the phone's state.
 
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
@@ -239,7 +267,7 @@ The full list is in the menu under *Keyboard keys...*.
 
 ### Typing
 
-On the N95 8GB, the 5800 and the N73 the PC keyboard also types: when a text box is open on the phone, letters,
+On the N95 8GB, the 5800, the N73 and the E71 the PC keyboard also types: when a text box is open on the phone, letters,
 space and punctuation go into it as on a keyboard attached to the phone, and **Ctrl+V** types the
 clipboard's text (up to 500 characters). That is why the phone keys that had a letter are pressed with
 Ctrl (Ctrl+C for the camera, Ctrl+L for the 5800's lock switch).
@@ -275,6 +303,11 @@ position, slide states, key areas and PC keys) and the pictures it names.
   repository.** Put your own photo (the phone upright on white, 1414×2000, the screen's picture at
   432,289 and 606×811) at `phones/n73-photo/source/photo.webp` and run `phones\n73-photo\make-skin.bat`.
   Its `phone.json` is written by `phones/n73-photo/make-profile.js`.
+
+- `phones/e71-photo` — the Nokia E71 cut from a product picture. **The picture is not part of this
+  repository.** Put your own (550×529, white ground, the front view on the left with its 320×240 screen
+  at 31,91 and 216×162) at `phones/e71-photo/source/product.png` and run `phones\e71-photo\make-skin.bat`.
+  Its `phone.json` is written by `phones/e71-photo/make-profile.js`.
 
 `phone.json` for both N95 skins is written by `phones/n95-8gb-photo/make-profile.js`.
 

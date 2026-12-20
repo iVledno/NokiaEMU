@@ -34,6 +34,17 @@ final class TypedTextTest {
         check(TypedText.typedLive('5', false), "no keypad: a digit is text");
     }
 
+    static void testLetterKeyboardPhoneUsesItsOwnKeys() {
+        eq(new Stroke("w", How.SHIFT_TAP), TypedText.qwertyStrokeFor('W'));
+        eq(new Stroke("5", How.TAP), TypedText.qwertyStrokeFor('5'));
+        eq(new Stroke("slash", How.TAP), TypedText.qwertyStrokeFor('@'));
+        eq(new Stroke("i", How.FN_TAP), TypedText.qwertyStrokeFor('?'));
+        eq(new Stroke("dot", How.FN_TAP), TypedText.qwertyStrokeFor(':'));
+        eq(null, TypedText.qwertyStrokeFor('/'));
+        eq(List.of(new Stroke("h", How.SHIFT_TAP), new Stroke("i", How.TAP), new Stroke("q", How.FN_TAP), new Stroke("kp_enter", How.TAP)),
+                TypedText.qwertyStrokesFor("Hi!\r\n"));
+    }
+
     static void testCharacterWithoutAKey() {
         eq(null, TypedText.strokeFor('é', true));
         check(!TypedText.typedLive('!', true), "no key for !");
