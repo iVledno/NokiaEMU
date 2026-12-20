@@ -1,0 +1,38 @@
+diff --git a/models/nokia-n73-rm132/model.toml b/models/nokia-n73-rm132/model.toml
+index 9a09862..1210abb 100644
+--- a/models/nokia-n73-rm132/model.toml
++++ b/models/nokia-n73-rm132/model.toml
+@@ -209,6 +209,18 @@ role = "second NVMemory (E:) on local drive 2"
+ 
+ # ---------------------------------------------------------------------------------------------
+ [modem]
++# With a SIM ([sim] present), as on the N95 (docs/research/n95-sim-present.md): NokiaDSY (channel 24) asks the SIM
++# lock (09 C0 service 01) and took the default answer 06 as a bad card ("SIM card not valid" at start, nokiaemu
++# 2026-12-19); 01 = no lock. It also reads the home PLMN (09 2D {04}).
++sim_service_status = { "0x01" = 0x01 }
++sim_home_plmn = true
++# The TSY (channel 7) asks for SMS reception with PN_SMS 06 {01 01 0d 08 06 06}, the N95's "PP routing" request
++# (docs/research/n95-sms-receive.md) [V serial log]: an incoming message goes to it as 08.
++sms_protocol = "pp-routing"
++# SIM 13 {service 28, 74, 24} -> 14 {service, 50 = not available}, as on the 5800: with the default error answer
++# the SIM's service table is never read and a received message (acknowledged by the TSY with 02 09) does not
++# reach the Inbox [V serial log + run, nokiaemu 2026-12-20].
++sim_service_table = 0x50
+ 
+ [rom]
+ code_patches = []
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -3124,7 +3124,10 @@
+         uint8_t d[4 + 4 + 12 + 4 + 200 + 4];
+         int l2 = (4 + n + 3) & ~3, o = 0;
+         d[o++] = 0x00; d[o++] = 0x01;
+-        d[o++] = 0x11; d[o++] = 4 + 12 + l2; d[o++] = 0x00; d[o++] = 0x00;
++        /* the container's last header byte is its sub-block count: the N95 TSY never reads it, the N73's walks the
++           container with ISIMSG.DLL, which stops at once on a count of 0 and the TSY then reports a bad TPDU
++           (02 09 tid 0D cause 61) [V N73 isimsg 0xf82c4090 + run] */
++        d[o++] = 0x11; d[o++] = 4 + 12 + l2; d[o++] = 0x00; d[o++] = 0x02;
+         const uint8_t sc[12] = { 0x82, 0x0c, 0x02, 0x08, 0x07, 0x91, 0x01, 0x00, 0x00, 0x00, 0x00, 0xf0 };
+         memcpy(d + o, sc, 12);
+         o += 12;
