@@ -1,0 +1,190 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index aed99af..543179d 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -227,6 +227,27 @@ family = "common"
+ role = "touch-screen digitiser (Nokia exyin.dll) on the Syborg pointer device"
+ config = { rotate = 270 }
+ 
++[[standins]]
++name = "wlanldd"
++kind = "ldd"
++family = "common"
++hack = "H-wlan-hostbridge"
++config = { protocol = "s60v50" }           # N95-style buffers (control 3 hands back the transfer block), the 808's commands [V trace 2026-12-20]
++role = "WLAN logical device \"wlan\" (wlanldd.ldd) over the host bridge's `wlan` service, for the phone's own WlmServerSrv.dll and WlanPkt.drv"
++
++[[standins]]
++name = "wlanpdd"
++kind = "pdd"
++family = "common"
++hack = "H-wlan-hostbridge"
++role = "wlanpdd.pdd: empty physical device \"wlan.phys\" the engine loads before the LDD"
++
++[[standins]]
++name = "hostbridge"
++kind = "ldd"
++family = "common"
++role = "host bridge (ours, not a phone driver): the WLAN driver's channel to hostbridged (docs/hosted-eka2/host-bridge.md)"
++
+ [[standins]]
+ name = "medrofs"
+ kind = "extension"
+@@ -319,3 +340,12 @@ smoke_skip = { switch-off = "power key opens no power menu (power-key path not b
+ level = "L1"                               # home screen, menu, touch (2026-11-07)
+ updated = "2026-11-07"
+ open = ["some UI actions take seconds, e.g. Settings items (owner)", "power key: no power menu", "audio: start-up tone path live since 2026-11-13 (H-startuptone-none removed; first boot reaches the region query); EapDsp not checked", "touch latency: some controls react at once, the dialler takes seconds per tap (owner test 2026-11-07; suspects: sample rate / 1-pixel move filter of the exyin stand-in) [I]", "home-screen shortcut row ignored scripted taps", "proximity sensor has no stand-in", "applications not tried yet"]
++
++# Files a new C: drive gets on top of the firmware's user data image (tools/device.py add_drive_files).
++# WLAN on: FeatMgrServer applies C:\\Private\\10205054\\runtimefeatures.txt ("id value" lines, UTF-16), as on the
++# N95. 109 = KFeatureIdProtocolWlan: without the line the Connectivity settings have no "Wireless LAN" entry here
++# (the phone's feature list comes from the modem, and the stand-in modem's has no WLAN).
++[[board.drive_files]]
++letter = "C"
++path = "Private/10205054/runtimefeatures.txt"
++file = "runtimefeatures.txt"
+diff --git a/models/nokia-5800-rm356/runtimefeatures.txt b/models/nokia-5800-rm356/runtimefeatures.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ee9af7b9da7d07152f77b37bd760cd1a50f4f64
+GIT binary patch
+literal 14
+VcmXqHFkrA`P+%}*;AP-q000T30RsR4
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/standins/wlanldd/wlanldd.cpp b/src/standins/wlanldd/wlanldd.cpp
+index ccfbf79..296a57a 100644
+--- a/src/standins/wlanldd/wlanldd.cpp
++++ b/src/standins/wlanldd/wlanldd.cpp
+@@ -89,7 +89,13 @@ const TUint32 KOldOidConnect = 0x0C000000, KOldOidStartIbss = 0x0C000001, KOldOi
+ // the scan list the engine gets from KOldOidScanResults: u8 data[0x3000], +0x3000 u32 count, +0x3004 u32 bytes used;
+ // one entry: u32 rcpi, u32 snr, u32 frame length, the beacon / probe response with its 802.11 header, padded to 4
+ const TInt KOldListData = 0x3000, KOldListSize = 0x3008;
++// the old dialects' management transfer block: its own place, 0x34 bytes at the 808's 0x1c8e8 would run into the stack's
++// block at 0x1c910 (a scan while connected cleared the stack's TX pointer: ESock_IP KERN-EXEC 3 on the 5800, 2026-12-20)
++const TInt KOldMgmtXfer = 0x1c000;
+ const TInt KOldBlkTx = 0, KOldBlkRx = 4, KOldBlkQueue = 8, KOldBlkCount = 0x2c, KOldBlkIndex = 0x30;
++// S60 5.0 (the 5800, "s60v50") [V: the engine's frame loop 0x82337ec4 and send 0x82337e56]: the same transfer block with
++// 32 slot numbers (count at +0x28, read index at +0x2c), RX slots 0x604 bytes apart, the RCPI as a word at +0x600
++const TInt KMidSlot = 0x604, KMidBatch = 32, KMidBlkCount = 0x28, KMidBlkIndex = 0x2c, KMidRcpi = 0x600;
+ 
+ class DWlanChannel;
+ 
+@@ -132,7 +138,7 @@ public:
+ 	// chunk
+ 	TInt MakeChunk();
+ 	void FreeChunkIfUnused();
+-	TUint8* Slot(TInt i) { return iKern + i * (iOld ? KOldSlot : KSlot); }
++	TUint8* Slot(TInt i) { return iKern + i * (iMid ? KMidSlot : iOld ? KOldSlot : KSlot); }
+ 	void OldDeliver(DWlanChannel* aC);
+ 	TBool QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFrame, TInt aLen);
+ 	void FreeRxUser(DWlanChannel* aC, TUint32 aUser);
+@@ -174,6 +180,7 @@ public:
+ 	TUint8 iTxMsg[4 + KMgmtTxLen];
+ 	TUint8 iCmdPay[64 + 256];
+ 	TBool iOld;						// the S60 3.1 dialect
++	TBool iMid;						// S60 5.0 ("s60v50", with iOld): the old buffers and frame batches, the newer commands
+ 	TInt iHanded[2][KOldBatch], iHandedCount[2];
+ 	TUint8* iOldList;				// old: the scan list being collected (KOldListSize bytes)
+ 	TUint32 iOldListUsed, iOldListCount;
+@@ -264,7 +271,7 @@ void DWlan::HbHostDown()
+ 	if (iScanId)
+ 		{
+ 		iScanId = 0;
+-		if (iOld)
++		if (iOld && !iMid)
+ 			{
+ 			iOldScanFinished = ETrue;
+ 			OldScanFinish();
+@@ -286,7 +293,7 @@ void DWlan::HbReply(TUint32 aId, TInt aStatus, const TUint8* aPay, TUint32 aLen)
+ 	if (aId && aId == iScanId)
+ 		{
+ 		iScanId = 0;
+-		if (iOld)
++		if (iOld && !iMid)
+ 			{
+ 			iOldScanFinished = ETrue;
+ 			OldScanFinish();
+@@ -337,7 +344,7 @@ void DWlan::HbReply(TUint32 aId, TInt aStatus, const TUint8* aPay, TUint32 aLen)
+ 
+ void DWlan::HbNotice(TUint32 aOp, TInt, const TUint8* aPay, TUint32 aLen)
+ 	{
+-	if (aOp == ENoteBss && aLen > 4 && iOld)
++	if (aOp == ENoteBss && aLen > 4 && iOld && !iMid)
+ 		OldScanAdd(aPay[0], aPay + 4, aLen - 4);
+ 	else if (aOp == ENoteBss && aLen > 4)
+ 		QueueRx(EUnitMgmt, KFrameDot11, aPay[0], aPay + 4, aLen - 4);
+@@ -456,6 +463,8 @@ TBool DWlan::QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFra
+ 		Put32(d + 4, aLen);
+ 		d[8] = aRcpi;
+ 		d[9] = 0;
++		if (iMid)
++			Put32(d + KMidRcpi, aRcpi);
+ 		memcpy(d + KOldHdr, aFrame, aLen);
+ 		iQueue[aUnit][(iQHead[aUnit] + iQCount[aUnit]++) % KRxSlots] = s;
+ 		++iRxFrames;
+@@ -482,9 +491,9 @@ void DWlan::OldDeliver(DWlanChannel* aC)
+ 	SPend& req = u == EUnitMgmt ? aC->iFrame : aC->iRead;
+ 	if (!req.Busy() || !iQCount[u] || iHandedCount[u])
+ 		return;
+-	TUint8* b = iKern + (u == EUnitMgmt ? KMgmtXfer : KStackXfer);
++	TUint8* b = iKern + (u == EUnitMgmt ? KOldMgmtXfer : KStackXfer);
+ 	TInt n = 0;
+-	while (iQCount[u] && n < KOldBatch)
++	while (iQCount[u] && n < (iMid ? KMidBatch : KOldBatch))
+ 		{
+ 		const TInt s = iQueue[u][iQHead[u]];
+ 		iQHead[u] = (iQHead[u] + 1) % KRxSlots;
+@@ -495,8 +504,8 @@ void DWlan::OldDeliver(DWlanChannel* aC)
+ 	iHandedCount[u] = n;
+ 	if (u == EUnitMgmt)
+ 		iMgmtFetched += n;
+-	Put32(b + KOldBlkCount, n);
+-	Put32(b + KOldBlkIndex, 0);
++	Put32(b + (iMid ? KMidBlkCount : KOldBlkCount), n);
++	Put32(b + (iMid ? KMidBlkIndex : KOldBlkIndex), 0);
+ 	req.Complete(KErrNone);
+ 	}
+ 
+@@ -667,7 +676,10 @@ TInt DWlanChannel::DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer)
+ 	iClient->Open();
+ 	char proto[16];
+ 	TInt n = BoardConfig("wlanldd.protocol", proto, sizeof(proto));
+-	TheWlan.iOld = n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v31", 6);
++	// "s60v50" (the 5800, WlmServerSrv.dll 0x8231f400 [V trace 2026-12-20]): buffers through control 3 and frames in
++	// batches as in S60 3.1, but the 808's OID numbering, scan results as 802.11 frames and the scan-completed indication
++	TheWlan.iMid = n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v50", 6);
++	TheWlan.iOld = TheWlan.iMid || (n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v31", 6));
+ 	Kern::Printf("SYBWLAN: unit %d opened by %O", aUnit, iClient);
+ 	return KErrNone;
+ 	}
+@@ -840,7 +852,7 @@ TInt DWlanChannel::Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aO
+ 	TUint32 out[2] = {0, 0};
+ 	if (aOut)
+ 		Kern::ThreadRawRead(aT, aOut, out, sizeof(out));
+-	if (w.iOld)
++	if (w.iOld && !w.iMid)
+ 		return OldCommand(aT, aS, m, out);
+ 	const TUint32 oid = Get32(m);
+ 	if (oid != KOidScan && oid != KOidGetLastRcpi)
+@@ -975,7 +987,7 @@ TInt DWlanChannel::OldInitBuffers(DThread* aT, TAny* aOut)
+ 	iOldHandle = h;
+ 	iUserBase = (TUint32)Kern::ChunkUserBase(w.iChunk, aT);
+ 	++w.iChunkUsers;
+-	TUint8* b = w.iKern + (iUnitNo == EUnitMgmt ? KMgmtXfer : KStackXfer);
++	TUint8* b = w.iKern + (iUnitNo == EUnitMgmt ? KOldMgmtXfer : KStackXfer);
+ 	memclr(b, 0x34);
+ 	Put32(b + KOldBlkTx, User(w.iKern + (iUnitNo == EUnitMgmt ? KMgmtTxBuf : KStackTxArea)));
+ 	Put32(b + KOldBlkRx, iUserBase);
+@@ -1321,6 +1333,10 @@ public:
+ 		iUnitsMask = 0x3;
+ 		}
+ 	virtual TInt Install() { _LIT(KName, "wlan"); return SetName(&KName); }
++	// The device stays installed: the 5800's WLAN engine frees it when the radio goes idle (after each scan), the reload
++	// would start hostbridge.ldd's statics afresh under its live bridge ("kernel-side install failed (-14)", every later
++	// open -18) [V 2026-12-20]
++	virtual TInt Close(TAny* aPtr) { return AccessCount() <= 1 ? 0 : DLogicalDevice::Close(aPtr); }
+ 	virtual void GetCaps(TDes8&) const {}
+ 	virtual TInt Create(DLogicalChannelBase*& aChannel)
+ 		{

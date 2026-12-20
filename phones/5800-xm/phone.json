@@ -7,7 +7,7 @@
  "art": { "width": 468, "height": 1004 },
  "screen": { "x": 54, "y": 181, "w": 360, "h": 640 },
  "touch": true,
- "features": ["sms", "camera", "gps", "proximity", "typing"],
+ "features": ["sms", "camera", "gps", "wlan", "proximity", "typing"],
  "states": [
   { "name": "portrait", "label": "Held upright", "image": "art/phone.png", "accel": "0,1000,0" },
   { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 270, "accel": "1000,0,0" }

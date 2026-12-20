@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 22:29",
-  now: "5800: camera and GPS finished. Next for the 5800: Bluetooth, WLAN, FM radio",
+  updated: "21 Dec 2026, 00:27",
+  now: "Working unattended overnight. Now: E71 keys and skin, 5800 Bluetooth. Then: E71 features, FM radio",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -64,8 +64,8 @@ window.BOARD = {
         { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
         { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "todo", n: "find which controller driver this firmware opens (the N95's was BC02)" },
         { t: "Bluetooth: pair with \"My PC\", files both ways", s: "todo" },
-        { t: "WLAN: driver stand-in and feature flag", s: "todo", n: "find this firmware's WLAN driver dialect" },
-        { t: "WLAN: search, connect, browse", s: "todo" },
+        { t: "WLAN: driver stand-in and feature flag", s: "done", n: "Wireless LAN is in Connectivity; the 5800 needed its own driver variant (buffer layout between the N95 and newer phones)." },
+        { t: "WLAN: search, connect, browse", s: "done", n: "Both test networks connect (open and WPA2 with the key nokiaemu); a page from the internet was shown. One test page closed the phone browser. Engine patch 0025. N95 WLAN re-checked with the changed driver." },
         { t: "FM radio: tuner and headset", s: "todo", n: "same plan as the N95: virtual stations from PC audio files" },
         { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" }
       ]
@@ -82,6 +82,21 @@ window.BOARD = {
         { t: "Calls, text messages, SIM, battery, sound", s: "todo" },
         { t: "Camera and Bluetooth", s: "todo", n: "the N73 has no WLAN and no GPS receiver, so those are not on its list" },
         { t: "README section with only what was verified", s: "todo" }
+      ]
+    },
+    {
+      name: "Nokia E71",
+      about: "Fourth phone (asked for 20 Dec, night): keyboard phone, firmware RM-346 (Symbian 9.2, S60 3rd Edition FP1), with the photo you sent as its skin.",
+      tasks: [
+        { t: "Firmware on the PC", s: "done", n: "you provided RM-346 v100, v200, v210 (.rar) and v300 (.exe, not run); v210.2 is being unpacked" },
+        { t: "Engine model: import the firmware, build the image", s: "done", n: "v200.21.118 (your .rar) imported and built. The v300 .exe is an installer and was not run." },
+        { t: "Boot to the home screen", s: "done", n: "Boots to the home screen on the test engine after the region, date and time questions (fix: line endings of the drive table)." },
+        { t: "Photo skin: upscale the photo, cut the phone out, 320x240 live screen", s: "todo", n: "the product photo is saved for it" },
+        { t: "Keys: the whole QWERTY keyboard, soft keys, navigation, one-touch keys", s: "todo" },
+        { t: "Typing with the PC keyboard", s: "todo" },
+        { t: "SIM, calls, text messages", s: "todo" },
+        { t: "Camera, GPS, WLAN, Bluetooth", s: "todo", n: "the E71 has all four; each needs checking against this firmware" },
+        { t: "README and app profile", s: "todo" }
       ]
     },
     {

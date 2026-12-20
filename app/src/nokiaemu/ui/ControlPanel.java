@@ -550,7 +550,8 @@ final class ControlPanel extends JDialog {
         p.add(Theme.heading("Not available yet"), wide(0));
         if (!profile.has("bluetooth")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
-                    + (profile.has("gps") ? "Bluetooth · WLAN · FM radio · sound in video clips.<br>"
+                    + (profile.has("wlan") ? "Bluetooth · FM radio · sound in video clips.<br>"
+                            : profile.has("gps") ? "Bluetooth · WLAN · FM radio · sound in video clips.<br>"
                             : profile.has("camera") ? "GPS · Bluetooth · WLAN · FM radio · sound in video clips.<br>"
                             : "camera · GPS · Bluetooth · WLAN · FM radio.<br>")
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
