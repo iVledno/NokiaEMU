@@ -1,0 +1,238 @@
+diff --git a/models/nokia-n73-rm132/keymap.toml b/models/nokia-n73-rm132/keymap.toml
+index 673322b..2bebe2c 100644
+--- a/models/nokia-n73-rm132/keymap.toml
++++ b/models/nokia-n73-rm132/keymap.toml
+@@ -309,3 +309,233 @@ evidence = "I"
+ # The camera lens cover (opening it starts the camera) is a switch the matrix does not carry; its
+ # event path is not known yet. wsini.ini's hardware-state keys EKeyApplication9/A select the 320x240
+ # screen mode (SCR_ROTATION2 90).
++
++# PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
++
++[[keys]]
++key = "letter-a"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++
++[[keys]]
++key = "letter-b"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++
++[[keys]]
++key = "letter-c"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++
++[[keys]]
++key = "letter-d"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++
++[[keys]]
++key = "letter-e"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++
++[[keys]]
++key = "letter-f"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++
++[[keys]]
++key = "letter-g"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++
++[[keys]]
++key = "letter-h"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++
++[[keys]]
++key = "letter-i"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++
++[[keys]]
++key = "letter-j"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++
++[[keys]]
++key = "letter-k"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++
++[[keys]]
++key = "letter-l"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++
++[[keys]]
++key = "letter-m"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++
++[[keys]]
++key = "letter-n"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++
++[[keys]]
++key = "letter-o"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++
++[[keys]]
++key = "letter-p"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++
++[[keys]]
++key = "letter-q"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++
++[[keys]]
++key = "letter-r"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++
++[[keys]]
++key = "letter-s"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++
++[[keys]]
++key = "letter-t"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++
++[[keys]]
++key = "letter-u"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++
++[[keys]]
++key = "letter-v"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++
++[[keys]]
++key = "letter-w"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++
++[[keys]]
++key = "letter-x"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++
++[[keys]]
++key = "letter-y"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++
++[[keys]]
++key = "letter-z"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++
++[[keys]]
++key = "pc-space"
++label = "space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++
++[[keys]]
++key = "pc-shift"
++label = "shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++
++[[keys]]
++key = "pc-rshift"
++label = "rshift"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++
++[[keys]]
++key = "pc-caps"
++label = "caps"
++scancode = "EStdKeyCapsLock"
++host = ["caps_lock"]
++
++[[keys]]
++key = "pc-period"
++label = "period"
++scancode = "EStdKeyFullStop"
++host = ["dot"]
++
++[[keys]]
++key = "pc-comma"
++label = "comma"
++scancode = "EStdKeyComma"
++host = ["comma"]
++
++[[keys]]
++key = "pc-slash"
++label = "slash"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++
++[[keys]]
++key = "pc-semicolon"
++label = "semicolon"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++
++[[keys]]
++key = "pc-apostrophe"
++label = "apostrophe"
++scancode = "EStdKeySingleQuote"
++host = ["apostrophe"]
++
++[[keys]]
++key = "pc-minus"
++label = "minus"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++
++[[keys]]
++key = "pc-equals"
++label = "equals"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++
++[[keys]]
++key = "pc-enter"
++label = "enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]

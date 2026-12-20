@@ -51,7 +51,7 @@ const profile = {
   engine: { device: 'nokia-n73-rm133', wslDistro: 'Ubuntu', vncDisplay: 6, qmpPort: 4446 },
   art: { width: 334, height: 730 },
   screen: { x: 46, y: 84, w: 240, h: 320 },
-  features: [],
+  features: ['typing'],
   states: [{ name: 'upright', label: 'Held upright', image: 'art/phone.png' }],
   keys,
 };
@@ -60,7 +60,7 @@ const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').
 const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
-  ` "screen": ${line(profile.screen)},`, ` "features": [],`,
+  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
   ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);

@@ -140,6 +140,7 @@ final class PhoneProfileTest {
         eq(320, p.screen.height);
         eq(false, p.touch);
         check(!p.has("camera") && !p.has("gps") && !p.has("bluetooth") && !p.has("wlan"), "the engine has none of these for the N73");
+        check(p.has("typing") && !p.has("sms"), "the N73 types from the PC keyboard; text messages wait for the engine");
         for (String other : new String[] {"n95-8gb", "5800-xm"}) {
             PhoneProfile o = PhoneProfile.load(Path.of("phones", other));
             check(p.vncDisplay != o.vncDisplay && p.qmpPort != o.qmpPort, "own engine ports, not those of " + other);

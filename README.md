@@ -112,7 +112,7 @@ this older phone needs to start at all (engine patch 0019).
 | Keys | soft keys, Menu, navigation and Select, Call, End, the digits, * and #, C and Multimedia (opens the music player) all act on the phone. Power (F4) opens the phone's list (*Switch off!*, *Lock keypad* and the profiles). The pencil key (F1 or E) is sent; what it does in a text box was not checked. The volume keys were not checked |
 | SIM card | with the SIM in, the phone starts in its normal profile with the antenna shown (engine patch 0021; before it the phone said "SIM card not valid"). No operator name and no signal bars appear |
 | Calls | an incoming call rings with the caller's number, Call answers it, End ends it; an unanswered one is listed as missed. Dialling a number and Call starts an outgoing call, which connects when the other side answers. The other side's voice was not checked on this phone |
-| Incoming text message | **not from the app yet.** The N73 refuses a message as the engine sends it now. With one byte of that message corrected, "1 new message" appears and the message opens with its sender and text (tested with a hand-made message). The correction is in engine patch 0021, but it is in the engine's QEMU program, which has to be built again before it takes effect; until then the *Text message* control is hidden for this phone (`"features": []` in its `phone.json`; add `"sms"` after that build) |
+| Incoming text message | **not from the app yet.** The N73 refuses a message as the engine sends it now. With one byte of that message corrected, "1 new message" appears and the message opens with its sender and text (tested with a hand-made message). The correction is in engine patch 0021, but it is in the engine's QEMU program, which has to be built again before it takes effect; until then the *Text message* control is hidden for this phone (no `"sms"` in the `features` of its `phone.json`; add it after that build) |
 | Clock | *Set the phone's clock to the PC's* works: the home screen showed the PC's date |
 | Sound | with sound on, the phone opens its sound output to the PC and played its ring tone into it. Nobody listened to it |
 | Files | a file put in `phone-files/n73/to-phone` was in the phone's memory card (*File manager → Other*) after the next start and opened there |
@@ -120,7 +120,7 @@ this older phone needs to start at all (engine patch 0019).
 | Battery | **does not work**: the phone always shows a full battery, whatever the slider says |
 | Camera | **does not work**: the Camera application says "Hardware failure: restart camera" and the camera key does nothing (the engine has no camera for this phone) |
 | Bluetooth, FM radio, infrared | not tried; the engine has nothing behind them on this phone |
-| Typing with the PC keyboard | not set up for this phone (digits and the keys above only) |
+| Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
 | GPS, WLAN | the N73 has neither |
 
 ## Internet on the phone
@@ -196,7 +196,7 @@ The full list is in the menu under *Keyboard keys...*.
 
 ### Typing
 
-On the N95 8GB and the 5800 the PC keyboard also types: when a text box is open on the phone, letters,
+On the N95 8GB, the 5800 and the N73 the PC keyboard also types: when a text box is open on the phone, letters,
 space and punctuation go into it as on a keyboard attached to the phone, and **Ctrl+V** types the
 clipboard's text (up to 500 characters). That is why the phone keys that had a letter are pressed with
 Ctrl (Ctrl+C for the camera, Ctrl+L for the 5800's lock switch).
