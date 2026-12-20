@@ -548,9 +548,10 @@ final class ControlPanel extends JDialog {
     private JPanel notYet(PhoneProfile profile) {
         JPanel p = column();
         p.add(Theme.heading("Not available yet"), wide(0));
-        if (!profile.has("camera")) {
+        if (!profile.has("bluetooth")) {
             p.add(Theme.muted("<html>The engine cannot do these for this phone yet, so there is nothing to switch:<br>"
-                    + "camera · GPS · Bluetooth · WLAN · FM radio.<br>"
+                    + (profile.has("camera") ? "GPS · Bluetooth · WLAN · FM radio · sound in video clips.<br>"
+                            : "camera · GPS · Bluetooth · WLAN · FM radio.<br>")
                     + "The screen is the touch screen: click and drag on it with the mouse.<br>"
                     + "When the phone has turned its light off, a click on the screen brings it back. Ctrl+L is the lock switch.<br>"
                     + "Some things take seconds on this phone, the dialler most of all.</html>"), wide(1));

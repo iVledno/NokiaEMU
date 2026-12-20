@@ -982,7 +982,8 @@ public final class PhoneFrame extends JFrame {
                 + "Copied files move to the \"sent\" folder. The phone's own folders (your photos too) are copied out to \"from-phone\"."
                 + (!profile.has("camera") ? "" : "\n\n"
                 + "A picture put in the \"camera\" folder is what the phone's camera sees and photographs;\n"
-                + "one in \"camera-front\" is what its front camera sees (Camera > Options > Use secondary camera).\n"
+                + "one in \"camera-front\" is what its front camera sees (Camera > Options > Use secondary camera).")
+                + (!profile.has("bluetooth") ? "" : "\n"
                 + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.\n"
                 + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it."),
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);

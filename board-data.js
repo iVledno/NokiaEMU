@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "20 Dec 2026, 19:45",
-  now: "SIM switch done for both phones (with a restart, as on the real ones). Next up: app installer, then the 5800 camera",
+  updated: "20 Dec 2026, 21:59",
+  now: "5800 camera finished: photos, video clips, front camera. Next for the 5800: GPS, Bluetooth, WLAN",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -53,10 +53,12 @@ window.BOARD = {
         { t: "Power key: short press opens the menu", s: "done", n: "F4 shows Switch off!, Lock screen and keys, General, Silent, Meeting, Outdoor, Pager, Offline" },
         { t: "Power key: choosing a profile and Switch off", s: "done", n: "Outdoor became the profile; Switch off shut the phone down and the engine ended (the app then says the phone was switched off)" },
         { t: "SIM out / in from Controls in one step", s: "done", n: "same switch and restart as on the N95; not yet clicked in the app window" },
-        { t: "Camera: find how this firmware's Camera app reaches the sensor", s: "todo", n: "the N95 solution was a replacement CCamera inside the ROM; check whether the same blob fits S60 5th Edition" },
-        { t: "Camera: viewfinder and photos (3.2 MP back camera)", s: "todo" },
-        { t: "Camera: video clips", s: "todo", n: "depends on a software encoder being in this firmware" },
-        { t: "Camera: front camera", s: "todo" },
+        { t: "Camera: find how this firmware's Camera app reaches the sensor", s: "done", n: "the camera key now starts cameraapp.exe (the full-press key was missing in the engine), which crashes: Nokia's camera server has no hardware. This Camera app is a newer one than the N95's and talks to the camera through the newer interface (MCameraObserver2, advanced settings, snapshot), so the N95 replacement has to be extended, not just reused" },
+        { t: "Camera: extend our replacement camera to the newer interface", s: "done", n: "our camera now speaks the newer interface (events, picture buffers, settings, image processing, snapshot, direct viewfinder); built into the 5800 ROM at 0x80200000" },
+        { t: "Camera: viewfinder and photos (3.2 MP back camera)", s: "done", n: "checked on the test phone: Camera opens with the live picture; the capture key focuses and takes a 2048x1536 photo, shown on the after-capture screen" },
+        { t: "Camera: video clips", s: "done", n: "checked on the test phone: video mode, a 640x352 MP4 clip recorded and stopped, preview of its first frame, clip copied to the PC folder. No sound in clips (as on the N95)" },
+        { t: "Camera: front camera", s: "done", n: "Options, Use secondary camera: portrait screen, mirrored picture, a 320x240 photo taken and shown, video mode opens (checked on the test phone; a clip with it was not tried)" },
+        { t: "Camera: in the app (Controls text, camera folders), README, engine patch 0023", s: "done", n: "menus over the viewfinder keep their own shadow; the N95 camera was rechecked with the shared code (viewfinder and photo)" },
         { t: "GPS: positioning plug-in with a fix you choose", s: "todo", n: "N95 method: redirect the Nokia GPS plug-ins to our own positioner" },
         { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
         { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "todo", n: "find which controller driver this firmware opens (the N95's was BC02)" },
@@ -108,11 +110,12 @@ window.BOARD = {
       name: "App installer",
       about: "Pick Java (.jar/.jad) or Symbian (.sis/.sisx) apps on the PC and get them onto the phone.",
       tasks: [
-        { t: "Find the quickest way a file can reach a running phone", s: "todo", n: "today files are copied at start; a Bluetooth push arrives live in the Inbox, where opening it starts the phone's own installer" },
-        { t: "Installer window: choose files, see what is waiting and what was sent", s: "todo", n: "accepts .jar, .jad, .sis, .sisx; says which phone each kind fits (S60 3rd vs 5th Edition)" },
-        { t: "Explain the phone's own questions", s: "todo", n: "unsigned apps may need App. manager – Software installation set to All; show that hint" },
-        { t: "Test: one Java app on the N95 and on the 5800", s: "todo" },
-        { t: "Test: one Symbian .sis app on each", s: "todo", n: "certificate errors are the phone's own and will be reported as such" }
+        { t: "Find the quickest way a file can reach a running phone", s: "done", n: "N95 8GB: a Bluetooth push arrives live in Messaging - Inbox and opening it starts the phone's installer (checked). Every phone: files in to-phone/Installs are copied to the phone's memory at its start (checked on all three)" },
+        { t: "Installer window: choose files, see what is waiting and what was sent", s: "done", n: "Install apps... in the phone's right-click menu and in Controls: choose or drop .jar, .jad, .sis, .sisx; shows the app's name, version and which S60 edition a Symbian file names; lists waiting and sent files; remove, offer again, move to the other way. Pictured without a phone attached; not yet clicked inside the running app" },
+        { t: "Explain the phone's own questions", s: "done", n: "the window says where the file turns up and what to open, the untrusted warning, Software installation - All, and what the phone's 'Expired certificate' means (set the phone's date back), which was met and solved on the N95" },
+        { t: "Test: one Java app on the N95 and on the 5800", s: "blocked", n: "N95 8GB: done, a test Java app installed from File mgr. and runs. 5800: blocked by the engine, the phone says 'Unable to open. File type not supported.' and its Application manager lists no installation files. N73 (extra): the installer starts, then crashes while Installing" },
+        { t: "Test: one Symbian .sis app on each", s: "blocked", n: "N95 8GB: done, sqlite3_selfsigned.sis from Nokia's SDK installed from the Inbox after the phone's date was set back to 2010 (first answer: Expired certificate). 5800: blocked by the engine, same 'File type not supported' as for Java. N73: not tried" },
+        { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "5800: neither .jar nor .sis is recognised as an install file (File manager and Application manager). N73: Installer panics KERN-EXEC 0 during a Java install. When one works, add \"install\" to that phone's features in phone.json and the window drops its warning" }
       ]
     }
   ]
