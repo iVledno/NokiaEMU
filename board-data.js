@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 16:09",
-  now: "E61 added (calls only on Silent so far). Live camera made about twice as fast.",
+  updated: "21 Dec 2026, 16:13",
+  now: "6210 Navigator: picture ready, waiting for its firmware. Going on with the E61's open features.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -13,6 +13,21 @@ window.BOARD = {
         { t: "Live picture from the PC's webcam in the phone's Camera", s: "done", n: "done 21 Dec (engine patch 0036): Controls - Camera - 'The phone's camera sees this PC's webcam, live'. Viewfinder moves (about 8 pictures a second), a photo is what the webcam saw. Needs ffmpeg; restart the phone once the first time. Checked on N95 and 5800 test phones with a moving test pattern, not the real webcam" },
         { t: "Live picture faster (it felt sluggish)", s: "done", n: "21 Dec: 15 pictures a second instead of about 7, nothing buffered (engine patch 0038, app and feeder). Measured on the 6124 test phone with a moving test pattern: about 14 different screens a second. In all five camera phones' images. Restart the app and the phone to get it" },
         { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" }
+      ]
+    },
+    {
+      name: "Nokia 6210 Navigator",
+      about: "Asked 21 Dec with a picture. Type RM-367 (S60 3rd Edition FP2, 240x320, slide, GPS with compass). Its firmware is not in the Nokia folder yet, and the engine has no model for it: the N79's (same generation) is the starting point.",
+      tasks: [
+        { t: "Phone picture cut from the photo you sent", s: "done", n: "plain enlargement, ground and shadow cut away, screen blanked (phones/6210n-photo); the screen sits at 38,114 of a 320x864 window" },
+        { t: "Firmware for RM-367 in the Nokia folder", s: "blocked", n: "needed from you: the 6210 Navigator's flash files (.rar like the others) in Downloads\\Nokia N95. I do not download firmware myself" },
+        { t: "Engine model made from the N79's", s: "todo", n: "waits for the firmware" },
+        { t: "Phone image built, boots to the home screen", s: "todo" },
+        { t: "Keys, SIM, calls, texts, battery", s: "todo" },
+        { t: "Camera (3.2 MP) with the live webcam", s: "todo" },
+        { t: "GPS and Maps (the phone's main feature), compass", s: "todo" },
+        { t: "Bluetooth, FM radio, install apps", s: "todo", n: "the real phone has no WLAN" },
+        { t: "In the phone list, README and setup script", s: "todo", n: "the phone is not shown in the list until it can start" }
       ]
     },
     {
