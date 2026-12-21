@@ -1,5 +1,5 @@
 @echo off
-rem Builds the 6124 classic photo skin: brings source\6124.png (your own 350x455 product picture of the phone
+rem Builds the 6124 classic photo skin: brings source\6124.png (your own 500x650 product picture of the phone
 rem upright on white) to four pixels per phone pixel by smooth enlarging (no AI enlarger: see prep.py) and
 rem removes the white around it. Needs WSL with engine\setup-upscaler.sh run once (for its Python), and a JDK.
 setlocal

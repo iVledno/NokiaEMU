@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 14:58",
-  now: "Now: adding the Nokia E61 (firmware unpacked). The board page was fixed: it now shows in the app's preview too.",
+  updated: "21 Dec 2026, 14:59",
+  now: "Now: E61 first image is building; meanwhile finishing the open checks on the nearly done phones (6124 classic, N82, 5800, N95).",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -18,9 +18,9 @@ window.BOARD = {
       name: "Nokia E61",
       about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard) is in the Nokia folder; the engine has a draft model for it.",
       tasks: [
-        { t: "Firmware unpacked and taken into the engine", s: "doing" },
-        { t: "Engine model checked against this firmware", s: "todo" },
-        { t: "First phone image built", s: "todo" },
+        { t: "Firmware unpacked and taken into the engine", s: "done" },
+        { t: "Engine model checked against this firmware", s: "done", n: "the engine's draft model is for exactly this firmware version" },
+        { t: "First phone image built", s: "doing" },
         { t: "Boots to the home screen", s: "todo" },
         { t: "Keys mapped (keyboard, soft keys, call, end, menu, joystick)", s: "todo" },
         { t: "Phone window from the picture you sent", s: "todo", n: "the picture is a stock-photo preview with PREVIEW marks across it; the marks stay (I do not remove watermarks)" },
@@ -160,7 +160,7 @@ window.BOARD = {
         { t: "WLAN: join the WPA2 network", s: "todo", n: "the open network is verified; the one with a key was only listed" },
         { t: "Camera: video clip and front camera", s: "todo" },
         { t: "Maps: open and jump to the GPS position", s: "todo" },
-        { t: "Install a Symbian .sis app", s: "todo" },
+        { t: "Install a Symbian .sis app", s: "done", n: "checked 21 Dec on a test engine: installs from File mgr. - memory card - Installs (set Software installation to All first, as on the real phone)" },
         { t: "Battery level and charger shown on the phone", s: "done", n: "21 Dec: bars beside the battery sign go 1 / 4 / 7 at 15 / 55 / 100 %" },
         { t: "Clock from the PC, sound, file exchange checked on this phone", s: "todo" },
         { t: "Calls and texts with another running phone", s: "todo" },
@@ -263,8 +263,8 @@ window.BOARD = {
         { t: "Licence and credit to the engine", s: "done", n: "MIT licence file; README credits qembian (MIT) and says the engine patches follow its licence" },
         { t: "README opens with all five phones and what is not included", s: "done" },
         { t: "Fix: two engine patches lost their Windows line ends when downloaded", s: "done", n: "would have stopped the E71 and N82 from starting on a fresh copy; now stored byte for byte" },
-        { t: "Your e-mail address is in every commit (author line)", s: "blocked", n: "uploading as it is would make it public. Yours to decide: keep it, or switch to GitHub's private noreply address before the first upload (commands are in the last chat message)" },
-        { t: "Create the repository on GitHub and upload", s: "blocked", n: "yours to do: it publishes the project under your account" }
+        { t: "Your e-mail address is in every commit (author line)", s: "done", n: "done 21 Dec: the project is on GitHub as iVledno/NokiaEMU with the commit address you chose; every finished step is pushed" },
+        { t: "Create the repository on GitHub and upload", s: "done", n: "done 21 Dec: the project is on GitHub as iVledno/NokiaEMU with the commit address you chose; every finished step is pushed" }
       ]
     }
   ]
