@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 22:56",
+  updated: "21 Dec 2026, 23:02",
   now: "E61: calls now work with a ringing profile (the freeze is fixed). 6210 camera and app install work. Video calls fixed. Next: the E61's Bluetooth and untried parts, then the N73.",
   projects: [
     {
@@ -68,8 +68,9 @@ window.BOARD = {
         { t: "Battery bars follow Controls", s: "done" },
         { t: "Typing from the PC keyboard", s: "done" },
         { t: "Bluetooth", s: "blocked", n: "tried 21 Dec with the E71's chip-driver stand-in: the E61's older Bluetooth software starts talking to it, then stops (panic E32USER-CBase 45 after the second vendor command). Taken out again so the phone stays stable; needs its own handling" },
-        { t: "WLAN, install apps", s: "todo", n: "not tried yet" },
-        { t: "In the phone list, README and setup script", s: "done", n: "engine/setup-e61.sh, engine patch 0039, README section" }
+        { t: "Install apps", s: "done", n: "a Java app from the card (Office - File mgr. - memory card - Installed files) installs: \"Installation complete\". Starting it and .sis not tried" },
+        { t: "In the phone list, README and setup script", s: "done", n: "engine/setup-e61.sh, engine patch 0039, README section" },
+        { t: "WLAN", s: "todo", n: "not tried yet" }
       ]
     },
     {

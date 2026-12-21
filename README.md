@@ -318,7 +318,8 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-e61.sh
 | Calls | an incoming call rings and shows the caller's number, Call answers, End hangs up, a call the caller gives up shows as a missed call; a dialled call connects. The ringing profiles work since engine patch 0042: before it the phone stopped reacting at the first key during ringing (stopping the tone asked the sound chip a question whose answer the phone did not accept). No ringing tone is heard |
 | Text messages | an incoming text arrives ("1 new message") and opens with the sender's number. Sending one was not tried |
 | Battery | the level set in Controls shows in the battery bars |
-| Not tried | Bluetooth, WLAN, installing apps, sound |
+| Install apps | a Java app queued in *Install apps* (next start) is on the memory card under *Office – File mgr.* – memory card – *Installed files*; opening it installs it ("Installation complete"). Starting the installed app and .sis files were not tried |
+| Not tried | WLAN, sound. Bluetooth does not work (the phone's Bluetooth software needs its own kind of chip stand-in) |
 | Not there | no camera, GPS or FM radio (the real phone has none) |
 
 Checked on a test engine on 21 December 2026 (engine patch 0039). The phone window itself was not operated.
