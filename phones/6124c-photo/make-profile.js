@@ -46,9 +46,11 @@ const profile = {
   engine: { device: 'nokia-6121c-rm308', wslDistro: 'Ubuntu', vncDisplay: 2, qmpPort: 4442 },
   art: { width: 374, height: 822 },
   screen: { x: 61, y: 101, w: 240, h: 320 },
-  features: ['sms', 'install', 'typing'],
+  features: ['sms', 'camera', 'bluetooth', 'radio', 'install', 'typing'],
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
+    // the Camera turns the picture: its top is then at the left of the upright screen
+    { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90 },
   ],
   keys,
 };

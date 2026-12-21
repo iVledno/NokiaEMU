@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 14:32",
-  now: "Now: Nokia 6124 classic boots, rings and has its phone window; next its text messages, camera, Bluetooth and apps.",
+  updated: "21 Dec 2026, 14:55",
+  now: "Now: Nokia 6124 classic has camera, live webcam picture, Bluetooth, radio, battery and app install working on a test engine.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -24,10 +24,12 @@ window.BOARD = {
         { t: "Boots to the home screen", s: "done", n: "first-start questions, then the home screen with 3G shown; about 1.5 minutes" },
         { t: "Keys mapped (keypad, soft keys, call, end, menu, clear)", s: "done", n: "soft keys, Menu, Clear, Call, End, scroll key, keypad; checked by keys on a test engine" },
         { t: "Phone window from the picture you sent, with pressable keys", s: "done", n: "cut out, enlarged 4x, screen fitted; in the phone list as Nokia 6124 classic" },
-        { t: "SIM in, network shown; calls and texts", s: "doing", n: "SIM and network shown; an incoming call rings, answers and ends. Text messages not checked yet" },
-        { t: "Camera (with the live webcam), Bluetooth, FM radio", s: "todo", n: "not started: the engine's camera, the Bluetooth check and the radio for this phone" },
-        { t: "Install apps, files, clock, battery", s: "todo", n: "not checked yet" },
-        { t: "In the phone list, README and setup script", s: "done", n: "done: phone list, README section, engine/setup-6124.sh" }
+        { t: "SIM in, network shown; calls and texts", s: "done", n: "SIM and network shown; an incoming call rings, answers and ends; an incoming text lands in the Inbox. Sending a text from the phone not tried" },
+        { t: "Camera (with the live webcam), Bluetooth, FM radio", s: "done", n: "all three work on a test engine: viewfinder, photo and live picture (test pattern); Bluetooth on and a file received; Radio seeks and finds 88.5 MHz (no sound)" },
+        { t: "Install apps, files, clock, battery", s: "done", n: "a Java app sent over Bluetooth installs and shows in My own; battery level shows in the bars. A Symbian .sis and the next-start route not tried" },
+        { t: "In the phone list, README and setup script", s: "done", n: "done: phone list, README section, engine/setup-6124.sh" },
+        { t: "Phone picture without the AI enlarger", s: "done", n: "you said the picture looked AI-made: now your own picture, only enlarged smoothly. Same for the N95 8GB. No bigger face-first press picture was found online" },
+        { t: "Sound; sending texts; Symbian app install; the phone window tried by hand", s: "todo", n: "not checked yet" }
       ]
     },
     {

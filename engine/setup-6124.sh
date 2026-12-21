@@ -24,6 +24,7 @@ ls "$FW"/rm308_05.11_prd_core.fpsx > /dev/null 2>&1 || die "the firmware folder 
 ls "$FW"/rm308_05.11_prd_v*.fpsx > /dev/null 2>&1 || die "the firmware folder has no language file (rm308_05.11_prd_v04_01_baltian.fpsx)"
 cd "$ENGINE"
 [ -f models/$DEVICE/model.toml ] || die "the engine has no model for this phone yet: run engine/setup.sh again (it applies engine patch 0037)"
+grep -q 'nokia-6121c-' src/adaptation/n95camera/build.sh 2> /dev/null || die "the engine has no camera for this phone yet: run engine/setup.sh again (it applies engine patch 0037)"
 
 if ! ls -d roms/RM-308/05.11/ > /dev/null 2>&1; then
     say "taking the firmware into the engine's store"
@@ -36,6 +37,12 @@ if [ ! -f "$ROMDIR/core-flat.img" ]; then
     python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null 2>&1 || die "the firmware could not be taken apart"
 fi
 say "building the phone image"
+# The image holds a library of ours that is linked against the firmware's own files: the camera and the FM
+# tuner. Bluetooth is a driver in the engine and needs nothing here. The first image build stops at the
+# missing library, so it is tried once, the library is built, and the image is built again.
+[ -f "$ROMDIR/hybrid-manifest.txt" ] || python3 tools/device.py build "$DEVICE" --kernel < /dev/null > /dev/null 2>&1 || true
+CONTAINER=modern scripts/in-container.sh src/adaptation/n95camera/build.sh --device "$DEVICE" < /dev/null \
+    || die "the camera library could not be built"
 python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
 [ -f "$ROMDIR/hybrid.img" ] || die "the build finished but $ROMDIR/hybrid.img is missing"
 say "Nokia 6124 classic ready ($DEVICE)"

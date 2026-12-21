@@ -67,7 +67,7 @@ time Camera is opened. The setting is remembered: with the box ticked, the webca
 - **The first time, restart the phone once**: the place for the live picture is put on the phone's memory
   (E:, about 5 MB in `System\Data\n95cam`) when it starts. A phone started before this was added says
   "this phone has no place for a live picture yet".
-- Works on the phones with a camera in the emulator: N95 8GB, N82, 5800 and E71 (not the N73).
+- Works on the phones with a camera in the emulator: N95 8GB, N82, 5800, E71 and 6124 classic (not the N73).
 - Recorded video clips take the same moving picture, still without sound.
 - Needs engine patch 0036 (run `engine\setup.sh` again: it rebuilds the phone images).
 
@@ -254,7 +254,13 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6124.s
 | Keys | soft keys, Menu, Clear, Call, End, the scroll key and the keypad, on the picture and on the PC keyboard (the N82's PC keys) |
 | SIM card | with the SIM in, *3G* and the signal bars are shown |
 | Calls | an incoming call rings with the caller's number, Call answers, End hangs up; its number among the open phones is 0722006124 |
-| Everything else | **not checked yet**: text messages, the camera (the engine's camera is not built into this phone's image yet), Bluetooth, FM radio, installing apps, battery level, sound. The window offers text messages, typing and Install apps as on the N73 |
+| Text messages | an incoming text arrives in the Inbox with the sender's number. Sending one from the phone was not tried |
+| Camera | the Camera (right soft key on the home screen) shows the viewfinder and takes a photo; with the PC's webcam switched on in Controls it shows the live picture (tried with a moving test pattern, not a real webcam). The Camera turns the picture on its side, as on the real phone: choose *Turned on its side* for the window |
+| Bluetooth | switches on; a file put in `bluetooth-send` is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox |
+| FM radio | *Media – Radio* opens, the tuner seeks and finds the stations of the stations file (88.5 MHz found). No sound |
+| Install apps | a Java app sent over Bluetooth installs from the Inbox and appears in *Applications – My own*. A Symbian `.sis` and the next-start route were not tried |
+| Battery | the level set in Controls shows in the battery bars |
+| Not there | no GPS and no WLAN (the real phone has neither). Sound was not checked |
 
 Checked on a test engine on 21 December 2026 (engine patch 0037). The phone window itself was not operated.
 

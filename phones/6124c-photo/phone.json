@@ -6,9 +6,10 @@
  "engine": { "device": "nokia-6121c-rm308", "wslDistro": "Ubuntu", "vncDisplay": 2, "qmpPort": 4442 },
  "art": { "width": 374, "height": 822 },
  "screen": { "x": 61, "y": 101, "w": 240, "h": 320 },
- "features": ["sms","install","typing"],
+ "features": ["sms","camera","bluetooth","radio","install","typing"],
  "states": [
-  { "name": "upright", "label": "Held upright", "image": "art/phone.png" }
+  { "name": "upright", "label": "Held upright", "image": "art/phone.png" },
+  { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 90 }
  ],
  "keys": [
   { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 20, "y": 472.5, "w": 96, "h": 38.5, "pc": ["F5", "OPEN_BRACKET"] },
