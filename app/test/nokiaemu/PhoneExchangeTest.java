@@ -89,6 +89,10 @@ final class PhoneExchangeTest {
         eq("0722005800", PhoneExchange.defaultNumber("5800-xm"));
         eq("0722000071", PhoneExchange.defaultNumber("e71"));
         eq("0722000001", PhoneExchange.defaultNumber("phone"));
+        eq("0722000095", PhoneExchange.defaultNumber("n95-8gb", 1));
+        eq("0722100095", PhoneExchange.defaultNumber("n95-8gb", 2));
+        eq("0722205800", PhoneExchange.defaultNumber("5800-xm", 3));
+        check(!PhoneExchange.sameNumber(PhoneExchange.defaultNumber("e71", 1), PhoneExchange.defaultNumber("e71", 2)), "copies have different numbers");
         eq("5800", PhoneExchange.find(two("idle", "idle"), "n95", "+40 722 005 800").id());
         eq(null, PhoneExchange.find(two("idle", "idle"), "5800", B));
     }

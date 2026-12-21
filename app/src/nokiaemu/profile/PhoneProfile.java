@@ -23,8 +23,15 @@ public final class PhoneProfile {
     /** accel: what the phone's accelerometer reads in this position ("x,y,z" in milli-g), or null when it has none. */
     public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey, String accel) { }
 
+    /** The most copies of one phone that can be on at once (each has its own engine ports). */
+    public static final int MAX_COPIES = 9;
+
     public final Path dir;
     public final String id;
+    /** 1 for the phone itself; 2 and up for a further copy of it, with its own memory, files, number and ports. */
+    public final int copy;
+    /** What this phone's own things are filed under: the id, and "-2", "-3" ... for a copy. */
+    public final String key;
     public final String name;
     /** What this picture set is called in the phone list ("Photo"). */
     public final String skin;
@@ -44,17 +51,21 @@ public final class PhoneProfile {
     /** What the engine can do for this phone ("sms", "camera", "gps", "bluetooth", "wlan"); null when the file does not say: everything. */
     private final Set<String> features;
 
-    private PhoneProfile(Path dir, Map<String, Object> m) {
+    private PhoneProfile(Path dir, Map<String, Object> m, int copy) {
+        if (copy < 1 || copy > MAX_COPIES) throw new IllegalArgumentException("a phone can have copies 1 to " + MAX_COPIES);
         this.dir = dir;
+        this.copy = copy;
         id = str(m, "id");
-        name = str(m, "name");
+        key = copy == 1 ? id : id + "-" + copy;
+        name = str(m, "name") + (copy == 1 ? "" : " (" + copy + ")");
         skin = m.get("skin") instanceof String s && !s.isBlank() ? s : dir.getFileName().toString();
         about = m.get("about") instanceof String s ? s : "";
         Map<String, Object> eng = obj(m, "engine");
         engineDevice = str(eng, "device");
         wslDistro = str(eng, "wslDistro");
-        vncDisplay = num(eng, "vncDisplay");
-        qmpPort = num(eng, "qmpPort");
+        // a copy's engine listens ten ports further on, so every copy of every phone has its own
+        vncDisplay = num(eng, "vncDisplay") + 10 * (copy - 1);
+        qmpPort = num(eng, "qmpPort") + 10 * (copy - 1);
         if (vncDisplay < 0 || vncDisplay > 99) throw bad("engine.vncDisplay", "must be 0..99");
         if (qmpPort < 1024 || qmpPort > 65535) throw bad("engine.qmpPort", "must be 1024..65535");
         Map<String, Object> art = obj(m, "art");
@@ -123,7 +134,12 @@ public final class PhoneProfile {
         keys = List.copyOf(ks);
     }
 
-    public static PhoneProfile load(Path dir) {
+    public static PhoneProfile load(Path dir) { return load(dir, 1); }
+
+    /** This phone as its copy number n (1 = the phone itself). */
+    public PhoneProfile copy(int n) { return n == copy ? this : load(dir, n); }
+
+    public static PhoneProfile load(Path dir, int copy) {
         Path f = dir.resolve("phone.json");
         String text;
         try {
@@ -138,7 +154,7 @@ public final class PhoneProfile {
             throw new IllegalArgumentException("phone profile " + f + ": " + e.getMessage());
         }
         try {
-            return new PhoneProfile(dir, asObj(o, "phone.json"));
+            return new PhoneProfile(dir, asObj(o, "phone.json"), copy);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("phone profile " + f + ": " + e.getMessage());
         }

@@ -100,12 +100,12 @@ public final class PhoneFrame extends JFrame {
         super(profile.name);
         this.profile = profile;
         this.onPhoneList = onPhoneList;
-        this.settings = new Settings(root, profile.id);
+        this.settings = new Settings(root, profile.key);
         this.view = new PhoneView(profile);
         this.engine = new EngineProcess(profile, root.resolve("engine").resolve("launch.sh"));
         this.screenshotDir = root.resolve("screenshots");
         // the first phone keeps the folder it always had; every other phone has its own inside it
-        this.filesDir = profile.id.startsWith("n95-8gb") ? root.resolve("phone-files") : root.resolve("phone-files").resolve(profile.id);
+        this.filesDir = profile.key.equals(profile.id) && profile.id.startsWith("n95-8gb") ? root.resolve("phone-files") : root.resolve("phone-files").resolve(profile.key);
         this.callAudio = new nokiaemu.audio.CallAudio(filesDir.resolve("calls"),
                 text -> SwingUtilities.invokeLater(() -> { if (controls != null) controls.notice(text); }));
         callAudio.setEnabled(settings.getBool("callVoice", true));
@@ -756,7 +756,7 @@ public final class PhoneFrame extends JFrame {
     }
 
     /** This phone's own telephone number: what another open phone dials to reach it, and what that phone sees. */
-    String number() { return settings.get("myNumber", nokiaemu.util.PhoneExchange.defaultNumber(profile.id)); }
+    String number() { return settings.get("myNumber", nokiaemu.util.PhoneExchange.defaultNumber(profile.id, profile.copy)); }
 
     String phoneName() { return profile.name; }
 
@@ -1036,7 +1036,7 @@ public final class PhoneFrame extends JFrame {
         copy.getGraphics().drawImage(f, 0, 0, null);
         try {
             Files.createDirectories(screenshotDir);
-            Path out = screenshotDir.resolve(profile.id + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png");
+            Path out = screenshotDir.resolve(profile.key + "-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")) + ".png");
             if (!ImageIO.write(copy, "png", out.toFile())) throw new IOException("no PNG writer");
             view.setToolTipText("Saved " + out.getFileName());
         } catch (IOException e) {

@@ -20,6 +20,7 @@ import nokiaemu.ui.PhoneFrame;
  * Entry point. Run from the repository root (run.bat does that).
  *   nokiaemu                      the phone list
  *   nokiaemu PHONE-FOLDER         start that phone at once (a folder name under phones/)
+ *   nokiaemu PHONE-FOLDER --copy N   start a further copy of it (2..9): its own memory, files and number
  * Options for checking a build: --state NAME (start in that slide state),
  * --selfcheck DIR key,key,... (see ui.SelfCheck), --snapshot-launcher FILE.
  */
@@ -28,10 +29,18 @@ public final class Main {
 
     public static void main(String[] args) {
         String startState = null, checkDir = null, checkKeys = null, launcherShot = null;
+        int copy = 1;
         List<String> rest = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--state") && i + 1 < args.length) startState = args[++i];
             else if (args[i].equals("--selfcheck") && i + 2 < args.length) { checkDir = args[++i]; checkKeys = args[++i]; }
+            else if (args[i].equals("--copy") && i + 1 < args.length) {
+                try {
+                    copy = Integer.parseInt(args[++i]);
+                } catch (NumberFormatException e) {
+                    copy = 0;                       // refused below, with the profile's own message
+                }
+            }
             else if (args[i].equals("--snapshot-launcher") && i + 1 < args.length) launcherShot = args[++i];
             else rest.add(args[i]);
         }
@@ -69,7 +78,7 @@ public final class Main {
         if (!Files.isDirectory(dir)) die("There is no phone \"" + rest.get(0) + "\" in\n" + root.resolve("phones"));
         PhoneProfile profile;
         try {
-            profile = PhoneProfile.load(dir);
+            profile = PhoneProfile.load(dir, copy);
         } catch (IllegalArgumentException e) {
             die(e.getMessage());
             return;

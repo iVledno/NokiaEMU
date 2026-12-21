@@ -157,6 +157,13 @@ public final class Launcher extends JFrame {
         start.setAlignmentX(Component.CENTER_ALIGNMENT);
         start.addActionListener(e -> open(chosen[0]));
         card.add(start);
+        card.add(Box.createVerticalStrut(6));
+        JButton more = Theme.button("Another one", false);
+        more.setAlignmentX(Component.CENTER_ALIGNMENT);
+        more.setToolTipText("<html>A further " + first.name + " beside the first: its own memory, files folder and phone number.<br>"
+                + "Open phones can call and text each other (their numbers are in Controls).</html>");
+        more.addActionListener(e -> openAnother(chosen[0]));
+        card.add(more);
         return card;
     }
 
@@ -182,6 +189,23 @@ public final class Launcher extends JFrame {
         card.add(t);
         card.add(Box.createVerticalStrut(46));
         return card;
+    }
+
+    /** Switches on the next copy of this phone that is not on yet (the second, third ...). */
+    private void openAnother(PhoneProfile p) {
+        for (int n = 2; n <= PhoneProfile.MAX_COPIES; n++) {
+            PhoneProfile c;
+            try {
+                c = p.copy(n);
+            } catch (IllegalArgumentException e) {
+                break;
+            }
+            if (PhoneLink.running(c) == null) {
+                open(c);
+                return;
+            }
+        }
+        JOptionPane.showMessageDialog(this, "All " + PhoneProfile.MAX_COPIES + " copies of this phone are on already.", "Nokia Emulator", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void open(PhoneProfile p) {

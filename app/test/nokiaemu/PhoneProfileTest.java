@@ -45,6 +45,22 @@ final class PhoneProfileTest {
         eq(null, p.state("closed").enterKey());
         eq("closed", p.state("closed").label());
         eq(3, p.keys.size());
+        eq(1, p.copy);
+        eq(p.id, p.key);
+    }
+
+    static void testCopiesHaveTheirOwnPortsAndKey() throws Exception {
+        PhoneProfile p = PhoneProfile.load(fixture(GOOD));
+        PhoneProfile second = p.copy(2), third = PhoneProfile.load(p.dir, 3);
+        eq(17, second.vncDisplay);
+        eq(4457, second.qmpPort);
+        eq(p.id, second.id);
+        eq(p.id + "-2", second.key);
+        eq(p.name + " (2)", second.name);
+        eq(27, third.vncDisplay);
+        eq(4467, third.qmpPort);
+        check(p.copy(1) == p, "copy 1 is the phone itself");
+        check(throwsMsg(IllegalArgumentException.class, () -> p.copy(10)).contains("copies"), "at most nine copies");
     }
 
     static void testKeyAtRespectsShapeEdgesAndState() throws Exception {

@@ -1,15 +1,15 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 13:34",
-  now: "N73 battery fixed (engine patch 0035); E71 battery confirmed. Next: message-centre number, N82 operator name, then several phone instances, webcam and microphone.",
+  updated: "21 Dec 2026, 13:42",
+  now: "Now: live webcam picture in the phone's Camera, then the PC microphone. Several copies of one phone are done.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
       about: "Asked 21 Dec: run several phones (also the same model more than once), give each its own number, call and text between them; the PC's webcam as the phone's live camera; the PC's microphone as the phone's.",
       tasks: [
-        { t: "Several instances of one phone model", s: "todo", n: "each instance needs its own memory, files folder and engine ports; the phone list gets 'Add another ...'" },
-        { t: "A number for each instance", s: "todo", n: "set in Controls; today each model has one fixed default (0722...)" },
-        { t: "Calls and texts between any open instances", s: "todo", n: "the link between phones exists (engine patch 0030); it must route by the instance's number" },
+        { t: "Several instances of one phone model", s: "done", n: "done 21 Dec: 'Another one' under every phone in the list switches on a further copy (up to 9), each with its own memory, card, files folder and settings; checked with two N73s on test engines" },
+        { t: "A number for each instance", s: "done", n: "done: every copy has its own number (second N95 0722100095 ...), changeable in Controls - SIM card" },
+        { t: "Calls and texts between any open instances", s: "done", n: "call checked between two N73 copies (first dials, second rings with the caller's number); texts use the same exchange as before" },
         { t: "Live picture from the PC's webcam in the phone's Camera", s: "todo", n: "the phone's camera reads a picture from the files folder today; a webcam feed has to replace it while the Camera is open" },
         { t: "PC microphone as the phone's microphone", s: "todo", n: "for the voice recorder, video clips and calls between phones" }
       ]
@@ -81,7 +81,7 @@ window.BOARD = {
         { t: "WLAN: search, connect, browse", s: "done", n: "Both test networks connect (open and WPA2 with the key nokiaemu); a page from the internet was shown. One test page closed the phone browser. Engine patch 0025. N95 WLAN re-checked with the changed driver." },
         { t: "FM radio (no sound)", s: "done", n: "Music - Radio: the automatic scan found and saved all 7 stations, next/previous step through them" },
         { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" },
-        { t: "Message-centre number set from the start", s: "todo", n: "the phone asks for it before the first sent text" },
+        { t: "Message-centre number set from the start", s: "blocked", n: "researched 21 Dec: the phone reads the centre from the SIM in two steps (count, then records); the record layout is not decoded yet. Until then enter it once in Messaging - Settings - Text message, as with a blank SIM" },
         { t: "Sound in video clips", s: "todo", n: "clips record without sound" }
       ]
     },
@@ -216,8 +216,8 @@ window.BOARD = {
         { t: "Phone profile in the app, README section with only what was verified", s: "doing", n: "profile and README section written; the app window was not opened with this phone yet" },
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
         { t: "Outgoing call, sending a text, battery level", s: "done", n: "checked 21 Dec on the test engine: dialled call connects and ends, a text is sent (the phone asks once for a message centre number), the battery bars follow the slider" },
-        { t: "Message-centre number set from the start", s: "todo", n: "the phone asks for it before the first sent text" },
-        { t: "Operator name on the home screen", s: "todo", n: "the SIM is accepted but the name does not show" }
+        { t: "Message-centre number set from the start", s: "blocked", n: "same as the 5800: needs the SIM record layout; enter it once in Messaging settings" },
+        { t: "Operator name on the home screen", s: "blocked", n: "checked 21 Dec: the N95 8GB does not show it either, so it is not an N82 fault; cause not found" }
       ]
     },
     {

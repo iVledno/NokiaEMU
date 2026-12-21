@@ -126,7 +126,17 @@ public final class PhoneExchange {
     }
 
     /** The number a phone has until the user gives it one: 0722 and six digits from the model ("n95-8gb" -> 0722000095). */
-    public static String defaultNumber(String phoneId) {
+    public static String defaultNumber(String phoneId) { return defaultNumber(phoneId, 1); }
+
+    /** The same for a copy of the phone: copy 2 of the N95 8GB is 0722100095, copy 3 is 0722200095. */
+    public static String defaultNumber(String phoneId, int copy) {
+        String n = defaultNumberOf(phoneId);
+        if (copy <= 1 || copy > 9) return n;
+        int at = n.charAt(4) == '0' ? 4 : n.length() - 1;      // a free digit: after 0722, or the last one for a six-digit model
+        return n.substring(0, at) + (char) ('0' + (at == 4 ? copy - 1 : copy)) + n.substring(at + 1);
+    }
+
+    private static String defaultNumberOf(String phoneId) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+").matcher(phoneId == null ? "" : phoneId);
         String model = m.find() ? m.group() : "1";
         if (model.length() > 6) model = model.substring(0, 6);

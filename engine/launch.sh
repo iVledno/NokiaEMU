@@ -21,7 +21,7 @@
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
-RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""; BTNAME="My PC"
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""; BTNAME="My PC"; COPY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --reset) RESET=1 ;;
@@ -33,6 +33,7 @@ while [ $# -gt 0 ]; do
     --files) FILES="${2:-}"; shift ;;
     --gps) GPS="${2:-}"; shift ;;
     --bt-name) BTNAME="${2:-}"; shift ;;
+    --copy) COPY="${2:-}"; shift ;;
   esac
   shift
 done
@@ -48,6 +49,8 @@ ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_di
 [ -f "$ROMDIR/syborg-device.dtb" ] || fail "the phone image for $DEVICE is incomplete (no device tree). Re-run engine/setup.sh."
 
 HOME_DIR="$ENGINE/build/nokiaemu/$DEVICE"   # inside the engine tree: the QEMU container only sees that
+# a further copy of the same phone (--copy 2..9) keeps its own memory, card and settings beside the first one's
+case "$COPY" in [2-9]) HOME_DIR="$HOME_DIR-copy$COPY" ;; esac
 DRIVES="$HOME_DIR/drives"
 mkdir -p "$DRIVES" || fail "cannot create $DRIVES"
 # a previous engine of ours still holding this phone's drives or ports (the app was killed). Other phones' engines

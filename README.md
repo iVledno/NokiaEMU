@@ -229,6 +229,26 @@ exchange code as the app (calls: ring, answer, hang up from either side; texts: 
 phone windows themselves were not operated for this check, and the E71 and N73 were not tried yet.
 Needs engine patch 0030 (run `engine\setup.sh` again: it rebuilds QEMU).
 
+### Several of the same phone
+
+Under every phone in the list there is a second button, **Another one**. It switches on a further copy
+of that phone beside the first: a second N73, a third N95, up to nine of each. A copy is a separate
+phone in every way:
+
+- its own memory and memory card (it starts like a new phone, with the first-start questions), kept
+  between runs like the first one's;
+- its own files folder `phone-files\<phone>-2` (`-3`, ...) and its own settings and Install apps list;
+- its own number, which you can change in Controls – SIM card – *This phone's number* like any other:
+  to begin with the first digit after 0722 counts the copy (second N95 8GB 0722100095, third 0722200095);
+- its window title says which one it is ("Nokia N73 (2)").
+
+Copies call and text each other, and the other phones, exactly as above. From the command line:
+`run.bat n73-photo --copy 2`.
+
+Checked on test engines: two N73s on at once, each with its own memory (the first at its home screen,
+the second at its first-start questions); the first dialled 0722100073 and the second rang showing
+0722000073. Each running phone needs about as much PC memory as the first.
+
 ## Installing apps
 
 *Install apps...* in the phone's right-click menu (also a button in Controls) takes app files from the

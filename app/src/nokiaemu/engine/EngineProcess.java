@@ -62,6 +62,10 @@ public final class EngineProcess {
         installScript();
         List<String> cmd = new ArrayList<>(List.of("wsl.exe", "-d", profile.wslDistro, "-u", "root", "--",
                 WSL_SCRIPT, profile.engineDevice, String.valueOf(profile.vncDisplay), String.valueOf(profile.qmpPort)));
+        if (profile.copy > 1) {                       // a further copy of this phone: its own memory inside the engine
+            cmd.add("--copy");
+            cmd.add(String.valueOf(profile.copy));
+        }
         if (drives != null) cmd.add(drives);          // --reset, --save or --restore
         if (o.simOperator() != null) {
             cmd.add("--sim");
