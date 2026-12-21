@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 23:23",
-  now: "Night run (22 Dec): easier multiplayer is in (create with name + password, lobbies show up, invite code). Now: the video call inside the phone's screen. Then the N79 and N86 8MP (their firmware is imported, images are building).",
+  updated: "21 Dec 2026, 23:27",
+  now: "Night run (22 Dec): easier multiplayer and the video call inside the phone's screen are in and pushed. Now: Nokia N79 (boots to the first-start questions on a test engine), then the N86 8MP.",
   projects: [
     {
       name: "Easier multiplayer",
@@ -13,11 +13,10 @@ window.BOARD = {
     },
     {
       name: "Video call inside the phone",
-      about: "Asked 22 Dec: the video call should be in the phone itself, not in a separate window.",
+      about: "Asked 22 Dec: the video call should be in the phone itself, not in a separate window. Done 22 Dec: the other side's picture is drawn in the middle of the phone's own screen (own picture small in the corner), camera on Ctrl+K, microphone on Ctrl+M, both also in the phone's right-click menu. The separate call window is gone. 112 tests pass.",
       tasks: [
-        { t: "Other side's picture on the phone's own screen during a call", s: "todo", n: "drawn into the phone's display in the phone window, with your own small picture" },
-        { t: "Camera and mute from the phone's menu and keys", s: "todo" },
-        { t: "The phone software's own 3G video call", s: "todo", n: "to be looked into: needs the modem and the video chip, which are not emulated" }
+        { t: "The phone software's own 3G video call", s: "blocked", n: "the firmware's Video call option needs a 3G video bearer from the modem and the video chip, neither of which the engine has. What works instead: the emulator draws the other side's webcam on the phone's own screen during a normal call" },
+        { t: "Check on the real webcam with a phone window open", s: "todo", n: "tested with a moving test picture only: your webcam is not switched on by the checks. Ctrl+K in the phone window during an answered call" }
       ]
     },
     {

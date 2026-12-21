@@ -163,6 +163,14 @@ public final class PhoneView extends JComponent {
 
     public void setFrameSource(Supplier<BufferedImage> source) { this.frameSource = source; }
 
+    /** Something drawn on top of the phone's screen picture (a video call's pictures); null for nothing. */
+    public interface Overlay { void paint(Graphics2D g, Rectangle screen); }
+    private volatile Overlay overlay;
+    public void setOverlay(Overlay o) {
+        overlay = o;
+        repaint();
+    }
+
     /** True: paint the live screen. False: paint the status text in the screen area instead. */
     public void setShowScreen(boolean show) {
         showScreen = show;
@@ -305,6 +313,8 @@ public final class PhoneView extends JComponent {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                         crisp ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 g.drawImage(frame, sc.x, sc.y, sc.width, sc.height, null);
+                Overlay o = overlay;
+                if (o != null) o.paint(g, sc);
             } else {
                 paintStatus(g, sc);
             }

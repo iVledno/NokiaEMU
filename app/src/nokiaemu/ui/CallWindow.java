@@ -1,15 +1,11 @@
 package nokiaemu.ui;
 
-import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -18,12 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import javax.imageio.ImageIO;
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -33,152 +24,90 @@ import nokiaemu.util.VideoFeed;
 import nokiaemu.util.Webcam;
 
 /**
- * The window of an answered call with a phone on another PC: the other side's voice is heard and this PC's
- * microphone is sent, live; each side can add its webcam's picture. The call itself is made and ended on the
- * phones; closing this window only mutes the microphone and stops the camera.
+ * An answered call with a phone on another PC (or another phone of this PC): the other side's voice is heard
+ * and this PC's microphone is sent, live; each side can add its webcam's picture. Nothing of it is a window of
+ * its own: the other side's picture is drawn on the phone's own screen, between the phone's title and its soft
+ * key labels, with your own picture small in a corner, and the camera and mute switches are in the phone's
+ * right-click menu (Call) and on Ctrl+K / Ctrl+M. The call itself is made and ended on the phone.
+ * (The name is from when this was a separate window.)
  */
-final class CallWindow extends JDialog {
+final class CallWindow {
     final VoiceLink voice;
     private final Consumer<byte[]> sendVideo;
     private final Settings settings;
     private final String peer;
+    private final Frame owner;
+    private final PhoneFrame phone;                  // null in a layout check
     private volatile BufferedImage theirs, mine;
-    private final JComponent screen;
-    private final JButton micButton = Theme.button("Mute microphone", false), soundButton = Theme.button("Mute sound", false),
-            camButton = Theme.button("Start my camera", true);
-    private final JLabel note = Theme.muted(" ");
+    private volatile String note = "";
+    private volatile long noteUntil;
     private final Timer meter;
-    private boolean cameraOn, ended, local;
+    private boolean cameraOn, cameraStarting, ended, local;
 
     CallWindow(Frame owner, String peer, String peerPhone, String number, Consumer<byte[]> sendAudio, Consumer<byte[]> sendVideo, Settings settings) {
-        super(owner, "Lobby call – " + peer, false);
+        this.owner = owner;
+        this.phone = owner instanceof PhoneFrame f ? f : null;
         this.peer = peer;
         this.sendVideo = sendVideo;
         this.settings = settings;
         this.voice = new VoiceLink(sendAudio);
-
-        JPanel page = new JPanel(new BorderLayout(0, 10));
-        page.setBorder(Theme.pad(16, 18, 14, 18));
-        Theme.opaqueBackground(page);
-
-        JPanel head = new JPanel(new BorderLayout());
-        head.setOpaque(false);
-        head.add(Theme.heading("In a call with " + peer), BorderLayout.NORTH);
-        head.add(Theme.muted(peerPhone + (number.isEmpty() ? "" : "  ·  " + number) + "  ·  end the call on the phone"), BorderLayout.SOUTH);
-        page.add(head, BorderLayout.NORTH);
-
-        screen = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics g0) {
-                Graphics2D g = (Graphics2D) g0.create();
-                g.setColor(Color.BLACK);
-                g.fillRect(0, 0, getWidth(), getHeight());
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                BufferedImage t = theirs, m = mine;
-                if (t != null) g.drawImage(t, 0, 0, getWidth(), getHeight(), null);
-                else {
-                    g.setFont(Theme.BODY);
-                    g.setColor(Theme.MUTED);
-                    String s = CallWindow.this.peer + "'s camera is off";
-                    g.drawString(s, (getWidth() - g.getFontMetrics().stringWidth(s)) / 2, getHeight() / 2);
-                }
-                if (m != null) {
-                    int w = getWidth() / 4, h = getHeight() / 4, x = getWidth() - w - 10, y = getHeight() - h - 10;
-                    g.drawImage(m, x, y, w, h, null);
-                    g.setColor(Theme.LINE);
-                    g.drawRect(x, y, w, h);
-                }
-                bar(g, 10, getHeight() - 30, voice.microphoneMuted() ? -1 : voice.microphoneLevel(), "You");
-                bar(g, 10, getHeight() - 16, voice.soundMuted() ? -1 : voice.soundLevel(), CallWindow.this.peer);
-                g.dispose();
-            }
-
-            private void bar(Graphics2D g, int x, int y, int level, String who) {
-                g.setFont(Theme.SMALL.deriveFont(10f));
-                g.setColor(new Color(0, 0, 0, 150));
-                g.fillRect(x - 3, y - 2, 150, 12);
-                g.setColor(Theme.MUTED);
-                String name = who.length() > 9 ? who.substring(0, 8) + "…" : who;
-                g.drawString(level < 0 ? name + " (muted)" : name, x, y + 8);
-                if (level < 0) return;
-                g.setColor(Theme.LINE);
-                g.fillRect(x + 60, y + 2, 80, 4);
-                g.setColor(Theme.OK);
-                g.fillRect(x + 60, y + 2, 80 * level / 100, 4);
-            }
-        };
-        screen.setPreferredSize(new Dimension(VideoFeed.WIDTH * 3 / 2, VideoFeed.HEIGHT * 3 / 2));
-        page.add(screen, BorderLayout.CENTER);
-
-        JPanel foot = new JPanel(new BorderLayout(0, 8));
-        foot.setOpaque(false);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
-        buttons.setOpaque(false);
-        buttons.add(micButton);
-        buttons.add(soundButton);
-        buttons.add(camButton);
-        foot.add(buttons, BorderLayout.NORTH);
-        foot.add(note, BorderLayout.SOUTH);
-        page.add(foot, BorderLayout.SOUTH);
-        setContentPane(page);
-
-        micButton.addActionListener(e -> {
-            voice.muteMicrophone(!voice.microphoneMuted());
-            labels();
+        meter = new Timer(100, e -> {
+            if (phone != null && (theirs != null || mine != null || System.currentTimeMillis() < noteUntil + 200)) phone.repaintScreen();
         });
-        soundButton.addActionListener(e -> {
-            voice.muteSound(!voice.soundMuted());
-            labels();
-        });
-        camButton.addActionListener(e -> {
-            if (cameraOn) stopCamera(null);
-            else startCamera();
-        });
-        meter = new Timer(100, e -> screen.repaint());
-        setDefaultCloseOperation(HIDE_ON_CLOSE);
-        addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {      // out of sight: nothing of this PC goes out any more
-                if (!local) voice.muteMicrophone(true);
-                stopCamera(null);
-                labels();
-            }
-        });
-        setResizable(false);
-        pack();
-        if (owner != null) setLocation(owner.getX() + owner.getWidth() + 12, Math.max(0, owner.getY()));
+    }
+
+    String peer() { return peer; }
+    boolean cameraOn() { return cameraOn; }
+    boolean local() { return local; }
+
+    /** A line shown on the phone's screen for a few seconds. */
+    private void say(String text) {
+        note = text;
+        noteUntil = System.currentTimeMillis() + 7000;
+        if (phone != null) {
+            phone.notice(text);
+            phone.repaintScreen();
+        }
     }
 
     /** A call between two phones of this PC: no sound is passed (it would only echo), the camera's picture is. */
     void beginLocal() {
         local = true;
-        setTitle("Call – " + peer);
         voice.muteMicrophone(true);
-        note.setText("Both phones are on this PC: \"Start my camera\" shows your webcam in the other phone's call window.");
-        labels();
-        soundButton.setEnabled(false);
-        meter.start();
-        setVisible(true);
+        start("Video: Ctrl+K shows your webcam on the other phone.");
     }
 
-    /** Opens the sound and shows the window. */
+    /** Opens the sound and attaches to the phone. */
     void begin(boolean useMicrophone) {
         voice.start(useMicrophone);
         String p = voice.problem();
-        note.setText(p != null ? p : useMicrophone ? "Your microphone is live. Use headphones: nothing removes the echo of loudspeakers."
-                : "Your microphone is off (Play together – \"Use my microphone\"). You hear the other side.");
-        if (p != null) note.setForeground(Theme.WARN);
-        labels();
-        meter.start();
-        setVisible(true);
+        start(p != null ? p : (useMicrophone ? "Microphone live (Ctrl+M mutes). " : "Microphone off. ") + "Ctrl+K: your camera.");
     }
 
-    private void labels() {
-        micButton.setEnabled(voice.hasMicrophone());
-        micButton.setText(!voice.hasMicrophone() ? "No microphone" : voice.microphoneMuted() ? "Unmute microphone" : "Mute microphone");
-        soundButton.setText(voice.soundMuted() ? "Unmute sound" : "Mute sound");
-        camButton.setText(cameraOn ? "Stop my camera" : "Start my camera");
+    private void start(String hint) {
+        if (phone != null) phone.attachCall(this);
+        meter.start();
+        say(hint);
+    }
+
+    boolean hasMicrophone() { return !local && voice.hasMicrophone(); }
+
+    void toggleMicrophone() {
+        if (!hasMicrophone()) return;
+        voice.muteMicrophone(!voice.microphoneMuted());
+        say(voice.microphoneMuted() ? "Microphone muted." : "Microphone live.");
+    }
+
+    void toggleSound() {
+        if (local) return;
+        voice.muteSound(!voice.soundMuted());
+        say(voice.soundMuted() ? peer + " is muted." : "You hear " + peer + " again.");
+    }
+
+    void toggleCamera() {
+        if (cameraStarting) return;
+        if (cameraOn) stopCamera(null);
+        else startCamera();
     }
 
     /** A picture from the other side (any thread); an empty one means their camera went off. */
@@ -192,13 +121,12 @@ final class CallWindow extends JDialog {
             }
         }
         theirs = img;
-        screen.repaint();
+        if (phone != null) phone.repaintScreen();
     }
 
     private void startCamera() {
-        camButton.setEnabled(false);
-        note.setForeground(Theme.MUTED);
-        note.setText("Looking for a webcam...");
+        cameraStarting = true;
+        say("Looking for a webcam...");
         Thread t = new Thread(() -> {
             List<String> cameras;
             try {
@@ -214,11 +142,12 @@ final class CallWindow extends JDialog {
                     return;
                 }
                 String camera = settings.get("camera", "");
+                if (!cameras.contains(camera) && phone != null) camera = phone.liveCameraName();      // the one the phone's camera already uses
                 if (!cameras.contains(camera)) {
-                    camera = cameras.size() == 1 ? cameras.get(0) : (String) JOptionPane.showInputDialog(this, "Which camera?", "Video call",
+                    camera = cameras.size() == 1 ? cameras.get(0) : (String) JOptionPane.showInputDialog(owner, "Which camera?", "Video call",
                             JOptionPane.QUESTION_MESSAGE, null, cameras.toArray(), cameras.get(0));
                     if (camera == null) {
-                        cameraFailed(" ");
+                        cameraFailed("No camera chosen.");
                         return;
                     }
                     settings.set("camera", camera);
@@ -242,10 +171,8 @@ final class CallWindow extends JDialog {
                 }
             }, why -> SwingUtilities.invokeLater(() -> stopCamera(why)));
             cameraOn = true;
-            camButton.setEnabled(true);
-            note.setForeground(Theme.MUTED);
-            note.setText(peer + " sees your camera now.");
-            labels();
+            cameraStarting = false;
+            say(peer + " sees your camera now.");
         } catch (IOException e) {
             cameraFailed(e.getMessage());
         }
@@ -253,10 +180,8 @@ final class CallWindow extends JDialog {
 
     private void cameraFailed(String why) {
         cameraOn = false;
-        camButton.setEnabled(true);
-        note.setForeground(Theme.WARN);
-        note.setText(why);
-        labels();
+        cameraStarting = false;
+        say(why);
     }
 
     private void stopCamera(String why) {
@@ -265,13 +190,8 @@ final class CallWindow extends JDialog {
         VideoFeed.leave(this);
         mine = null;
         sendVideo.accept(new byte[0]);
-        if (why != null) {
-            if (why.contains("no picture")) settings.set("camera", "");      // the next try asks which camera again
-            note.setForeground(Theme.WARN);
-            note.setText(why);
-        }
-        labels();
-        screen.repaint();
+        if (why != null && why.contains("no picture")) settings.set("camera", "");      // the next try asks which camera again
+        say(why != null ? why : "Your camera is off.");
     }
 
     /** The call is over. */
@@ -280,15 +200,98 @@ final class CallWindow extends JDialog {
         meter.stop();
         VideoFeed.leave(this);
         voice.stop();
-        dispose();
+        if (phone != null) phone.detachCall(this);
     }
 
-    /** Paints the window's content into a picture file (layout check). */
+    /**
+     * Draws the call's pictures on the phone's screen (sc, in the painter's units): the other side's picture across
+     * the width, 4:3, in the middle of the screen so the phone's own title and soft key labels stay readable; yours
+     * small in its corner; sound levels and a hint line while there is something to say. Nothing is drawn while no
+     * camera is on and there is nothing to say: then the screen is the phone's own call screen.
+     */
+    void paintInPhone(Graphics2D g0, Rectangle sc) {
+        BufferedImage t = theirs, m = mine;
+        boolean talk = System.currentTimeMillis() < noteUntil && !note.isBlank();
+        if (t == null && m == null && !talk) return;
+        Graphics2D g = (Graphics2D) g0.create();
+        try {
+            g.clip(sc);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int w = sc.width, h = Math.min(w * 3 / 4, sc.height * 64 / 100);
+            w = h * 4 / 3;
+            int x = sc.x + (sc.width - w) / 2, y = sc.y + (sc.height - h) / 2;
+            float unit = sc.width / 240f;                 // sizes are for a 240-wide screen
+            Font f = Theme.SMALL.deriveFont(9.5f * Math.max(1f, Math.min(unit, sc.height / 240f)));
+            if (t != null || m != null) {
+                g.setColor(Color.BLACK);
+                g.fillRect(sc.x, y, sc.width, h);
+                if (t != null) g.drawImage(t, x, y, w, h, null);
+                else {
+                    g.setFont(f);
+                    g.setColor(new Color(0xb8c0cc));
+                    String s = peer + "'s camera is off";
+                    g.drawString(s, sc.x + (sc.width - g.getFontMetrics().stringWidth(s)) / 2, y + h / 2);
+                }
+                if (m != null) {
+                    int mw = w * 28 / 100, mh = mw * 3 / 4, mx = x + w - mw - Math.round(4 * unit), my = y + h - mh - Math.round(4 * unit);
+                    g.drawImage(m, mx, my, mw, mh, null);
+                    g.setColor(new Color(255, 255, 255, 170));
+                    g.drawRect(mx, my, mw, mh);
+                }
+                if (!local) {
+                    bar(g, x + Math.round(4 * unit), y + h - Math.round(13 * unit), unit, voice.microphoneMuted() ? -1 : voice.microphoneLevel());
+                    bar(g, x + Math.round(4 * unit), y + h - Math.round(7 * unit), unit, voice.soundMuted() ? -1 : voice.soundLevel());
+                }
+            }
+            if (talk) {
+                g.setFont(f);
+                int lh = g.getFontMetrics().getHeight(), ty = (t != null || m != null) ? y : sc.y + sc.height * 30 / 100;
+                String s = note;
+                while (s.length() > 4 && g.getFontMetrics().stringWidth(s) > sc.width - 8) s = s.substring(0, s.length() - 2);
+                if (!s.equals(note)) s = s.substring(0, Math.max(1, s.length() - 1)) + "…";
+                g.setColor(new Color(0, 0, 0, 185));
+                g.fillRect(sc.x, ty, sc.width, lh + 2);
+                g.setColor(Color.WHITE);
+                g.drawString(s, sc.x + 4, ty + g.getFontMetrics().getAscent() + 1);
+            }
+        } finally {
+            g.dispose();
+        }
+    }
+
+    private static void bar(Graphics2D g, int x, int y, float unit, int level) {
+        int w = Math.round(44 * unit), h = Math.max(2, Math.round(3 * unit));
+        g.setColor(new Color(0, 0, 0, 150));
+        g.fillRect(x - 1, y - 1, w + 2, h + 2);
+        g.setColor(level < 0 ? new Color(0xc0392b) : new Color(0x3a4250));
+        g.fillRect(x, y, w, h);
+        if (level < 0) return;
+        g.setColor(Theme.OK);
+        g.fillRect(x, y, w * Math.min(100, level) / 100, h);
+    }
+
+    /** Paints a made-up call onto a blank 240x320 "screen" (layout check). */
     void snapshot(Path file) throws IOException {
-        JComponent c = (JComponent) getContentPane();
-        BufferedImage img = new BufferedImage(c.getWidth(), c.getHeight(), BufferedImage.TYPE_INT_RGB);
+        BufferedImage img = new BufferedImage(480, 640, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = img.createGraphics();
-        c.paint(g);
+        g.scale(2, 2);
+        g.setColor(new Color(0x1d3b4f));
+        g.fillRect(0, 0, 240, 320);
+        BufferedImage a = new BufferedImage(320, 240, BufferedImage.TYPE_INT_RGB), b = new BufferedImage(320, 240, BufferedImage.TYPE_INT_RGB);
+        Graphics2D ga = a.createGraphics();
+        ga.setPaint(new java.awt.GradientPaint(0, 0, new Color(0x6fa8dc), 320, 240, new Color(0x274e13)));
+        ga.fillRect(0, 0, 320, 240);
+        ga.dispose();
+        Graphics2D gb = b.createGraphics();
+        gb.setColor(new Color(0xb45f06));
+        gb.fillRect(0, 0, 320, 240);
+        gb.dispose();
+        theirs = a;
+        mine = b;
+        note = peer + " sees your camera now.";
+        noteUntil = System.currentTimeMillis() + 5000;
+        paintInPhone(g, new Rectangle(0, 0, 240, 320));
         g.dispose();
         ImageIO.write(img, "png", file.toFile());
     }

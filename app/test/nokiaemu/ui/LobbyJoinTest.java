@@ -66,6 +66,55 @@ public final class LobbyJoinTest {
         check(!LobbyLink.hosting() && LobbyLink.beaconPort() == 0, "closed");
     }
 
+    /** How many pixels of a 240x320 screen the call paints over (the screen starts all one colour). */
+    private static int painted(CallWindow c) {
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(240, 320, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        g.setColor(new java.awt.Color(0x123456));
+        g.fillRect(0, 0, 240, 320);
+        c.paintInPhone(g, new java.awt.Rectangle(0, 0, 240, 320));
+        g.dispose();
+        int n = 0;
+        for (int y = 0; y < 320; y++) for (int x = 0; x < 240; x++) if ((img.getRGB(x, y) & 0xffffff) != 0x123456) n++;
+        return n;
+    }
+
+    static void testACallsPicturesAreDrawnOnThePhonesOwnScreenAndLeaveItsTitleAndSoftKeysFree() throws Exception {
+        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(Files.createTempDirectory("nokiaemu-calltest"), "lobby");
+        CallWindow[] pair = new CallWindow[2];
+        pair[0] = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> pair[1].remote(jpeg), settings);
+        pair[1] = new CallWindow(null, "Ana", "Nokia N95 8GB", "0722000095", d -> { }, jpeg -> pair[0].remote(jpeg), settings);
+        try {
+            pair[0].beginLocal();
+            pair[1].beginLocal();
+            Thread.sleep(50);
+            int hint = painted(pair[1]);
+            check(hint > 0 && hint < 240 * 30, "with no camera on only a line of text is on the screen: " + hint);
+            pair[0].showCamera("test picture", nokiaemu.util.Webcam.testCommand());
+            check(pair[0].cameraOn(), "the camera is on");
+            until(() -> painted(pair[1]) > 240 * 150, "the other phone's screen shows the picture");
+            until(() -> painted(pair[0]) > 240 * 150, "this phone's screen shows the own small picture in the picture band");
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(240, 320, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = img.createGraphics();
+            g.setColor(new java.awt.Color(0x123456));
+            g.fillRect(0, 0, 240, 320);
+            pair[1].paintInPhone(g, new java.awt.Rectangle(0, 0, 240, 320));
+            g.dispose();
+            for (int x = 0; x < 240; x += 7) {
+                check((img.getRGB(x, 20) & 0xffffff) == 0x123456, "the phone's title lines stay visible");
+                check((img.getRGB(x, 300) & 0xffffff) == 0x123456, "the phone's soft key labels stay visible");
+            }
+            check((img.getRGB(120, 160) & 0xffffff) != 0x123456, "the picture is in the middle");
+            pair[0].toggleCamera();
+            check(!pair[0].cameraOn(), "the camera is off again");
+            Thread.sleep(7300);                       // the hint line goes away by itself
+            check(painted(pair[1]) == 0, "with the camera off the phone's own call screen is untouched");
+        } finally {
+            pair[0].end();
+            pair[1].end();
+        }
+    }
+
     static void testWhatIsTypedToJoinIsACodeOrAnAddress() {
         String code = nokiaemu.util.InviteCode.make("203.0.113.7", 6122);
         check(java.util.Arrays.equals(new String[] {"203.0.113.7", "6122"}, LobbyWindow.target(code)), "a code");

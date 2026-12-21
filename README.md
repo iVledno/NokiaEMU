@@ -380,16 +380,17 @@ in one lobby are one telephone network. Open it with **Play together...** in the
 | From far away | the others need to reach the host's port. Tick *Friends outside my home network can join (asks my router)* before creating: the emulator asks the router to pass the port on to this PC, shows your public address, and takes the opening back when you stop. If the router does not answer (UPnP off), forward the port (TCP) to your PC by hand, or put the PCs in one VPN When the router agrees, the invite code carries your public address and works from anywhere on the internet. There is no central server of this project that lobbies register with: without the router opening, a forwarded port or a shared VPN, a lobby cannot be reached from outside your network |
 | Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
 | Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
-| Voice | while a call is answered a call window opens on both PCs: your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute buttons for both directions. There is no echo removal – use headphones |
-| Video | *Start my camera* in the call window sends your webcam (320×240, ten pictures a second, about 100 kB a second) – each side decides for itself. Needs ffmpeg, like the phone's live camera. A call between two phones on the **same PC** (no lobby needed) opens the call windows too: the camera you start in one shows in the other. The webcam is opened once and shared inside the app: a phone's live camera, several phones and the call windows can all use it at the same time (another program using the webcam still shuts the app out). If the camera gives no picture the window says what ffmpeg reported and asks which camera again the next time. The phone's own *Video call* menu option is not this (the modem's 3G video call is not emulated): make a normal voice call and start the camera in the call window |
+| Voice | while a call is answered your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute either direction from the phone's right-click menu (*Call: camera and sound*) or with **Ctrl+M** for the microphone. There is no echo removal – use headphones |
+| Video | **on the phone's own screen**: press **Ctrl+K** in the phone window (or *Call: camera and sound – Show my camera*) and the other side sees your webcam in the middle of their phone's screen, between the phone's own title and soft key labels; your own picture sits small in the corner. 320×240, ten pictures a second, about 100 kB a second; each side decides for itself. Needs ffmpeg, like the phone's live camera, and shares the webcam with it. Works the same for a call between two phones on the **same PC** (no lobby needed). There is no separate call window any more |
 | Texts | a text sent to a number in the lobby arrives on that phone |
 | Chat | a line of text to everyone in the lobby, in the window |
 | On one PC | while a lobby is joined its server also connects the calls between your own open phones |
 
 Things to know: the microphone is on in a lobby call unless you untick *Use my microphone in lobby calls*; the
-camera is never sent until you start it; closing the call window mutes the microphone and stops the camera (the
-call itself is ended on the phone). The voice and picture are the PCs', beside the phone: the phone's own
-software still thinks it is in a plain voice call (3G video calls inside the phone are not emulated). The
+camera is never sent until you start it; when the call ends the microphone and the camera stop. The picture is
+drawn by the emulator on top of the phone's screen picture: the phone's own software still thinks it is in a
+plain voice call. The firmware's own *Video call* (a 3G H.324M call through the modem and the video chip) is
+not emulated: choosing it on the phone does not connect. The
 connection is **encrypted** (a fresh key for every connection, AES-GCM), and the server password is proved, never
 sent. With a password nobody in between can read or pose as the server; without one a listener is still shut
 out, but the two ends cannot tell whether somebody sits in between – so set a password. Both sides need the

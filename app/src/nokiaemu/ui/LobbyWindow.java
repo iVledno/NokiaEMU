@@ -449,7 +449,6 @@ public final class LobbyWindow extends JFrame {
         w.setVisible(true);
         w.snapshot(lobbyFile);
         CallWindow c = new CallWindow(w, "Bob", "Nokia 5800 XpressMusic", "0722005800", data -> { }, data -> { }, LobbyLink.settings());
-        c.setVisible(true);
         c.snapshot(callFile);
     }
 }

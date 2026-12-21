@@ -260,6 +260,44 @@ public final class PhoneFrame extends JFrame {
         return b;
     }
 
+    private volatile CallWindow call;                // the answered lobby (or same-PC) call of this phone, if any
+    private JMenu callMenu;
+
+    /** A call's pictures are drawn on this phone's screen from now on; its switches are in the menu. */
+    void attachCall(CallWindow c) {
+        call = c;
+        view.setOverlay(c::paintInPhone);
+    }
+
+    void detachCall(CallWindow c) {
+        if (call != c) return;
+        call = null;
+        view.setOverlay(null);
+    }
+
+    void repaintScreen() { view.repaint(); }
+
+    /** The webcam this phone's live camera uses, or "" (a call then shares it without asking). */
+    String liveCameraName() { return settings.getBool("webcam", false) ? settings.get("webcamName", "") : ""; }
+
+    private void fillCallMenu() {
+        callMenu.removeAll();
+        CallWindow c = call;
+        if (c == null) {
+            JMenuItem none = new JMenuItem("No call with another PC's phone right now");
+            none.setEnabled(false);
+            callMenu.add(none);
+            return;
+        }
+        callMenu.add(item((c.cameraOn() ? "Stop my camera" : "Show my camera to " + c.peer()) + "   (Ctrl+K)", c::toggleCamera));
+        if (!c.local()) {
+            JMenuItem mic = item((c.voice.microphoneMuted() ? "Unmute my microphone" : "Mute my microphone") + "   (Ctrl+M)", c::toggleMicrophone);
+            mic.setEnabled(c.hasMicrophone());
+            callMenu.add(mic);
+            callMenu.add(item(c.voice.soundMuted() ? "Hear " + c.peer() + " again" : "Mute " + c.peer(), c::toggleSound));
+        }
+    }
+
     private void buildMenu() {
         menu.add(item("Controls...", this::showControls));
         menu.addSeparator();
@@ -300,6 +338,14 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("Files for the phone...", this::openFiles));
         menu.add(item("Install apps...", this::showInstaller));
         menu.add(item("Play together (lobbies)...", () -> LobbyWindow.open(this)));
+        callMenu = new JMenu("Call: camera and sound");
+        callMenu.addMenuListener(new javax.swing.event.MenuListener() {
+            public void menuSelected(javax.swing.event.MenuEvent e) { fillCallMenu(); }
+            public void menuDeselected(javax.swing.event.MenuEvent e) { }
+            public void menuCanceled(javax.swing.event.MenuEvent e) { }
+        });
+        fillCallMenu();
+        menu.add(callMenu);
         menu.add(item("Keyboard keys...", this::showKeys));
         if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();
@@ -458,6 +504,9 @@ public final class PhoneFrame extends JFrame {
         int vk = e.getKeyCode();
         if (e.getID() == KeyEvent.KEY_PRESSED) {
             if (vk == KeyEvent.VK_S && e.isControlDown()) { screenshot(); return true; }
+            CallWindow inCall = call;
+            if (inCall != null && e.isControlDown() && vk == KeyEvent.VK_K) { inCall.toggleCamera(); return true; }
+            if (inCall != null && e.isControlDown() && vk == KeyEvent.VK_M) { inCall.toggleMicrophone(); return true; }
             if (vk == KeyEvent.VK_CONTEXT_MENU) { releaseAllKeys(); menu.show(view, view.getWidth() / 2, view.getHeight() / 3); return true; }
             // A phone that takes a keyboard: letters and punctuation are text for the open text box, and
             // the phone keys that had a letter (C for the camera) are pressed with Ctrl held.
