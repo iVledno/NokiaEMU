@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 23:27",
-  now: "Night run (22 Dec): easier multiplayer and the video call inside the phone's screen are in and pushed. Now: Nokia N79 (boots to the first-start questions on a test engine), then the N86 8MP.",
+  updated: "21 Dec 2026, 23:52",
+  now: "Night run (22 Dec): easier multiplayer and the video call inside the phone's screen are in. Working on five things side by side: N79 features, N86 8MP features, both phone pictures, open items of the 6210 and E61, open items of the N73 with a re-check of the older phones. Each result is checked a second time before it comes off this board.",
   projects: [
     {
       name: "Easier multiplayer",
@@ -21,23 +21,24 @@ window.BOARD = {
     },
     {
       name: "Nokia N79",
-      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). The engine has a model for it.",
+      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended.",
       tasks: [
-        { t: "Boots to the home screen", s: "todo" },
-        { t: "Calls, texts, battery, SIM", s: "todo" },
-        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps", s: "todo" },
-        { t: "Phone picture with pressable keys, setup script, README", s: "todo" }
+        { t: "Texts, battery, SIM, outgoing calls", s: "doing", n: "being checked on a test engine" },
+        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "doing", n: "the pieces are in the phone image; each is being checked" },
+        { t: "Phone picture with pressable keys", s: "doing", n: "from the picture you sent" },
+        { t: "Setup script, README, phone list", s: "doing" }
       ]
     },
     {
       name: "Nokia N86 8MP",
-      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slide). The engine's model is a draft that reached the first-start questions.",
+      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above).",
       tasks: [
-        { t: "Firmware in, phone image built", s: "doing", n: "running" },
-        { t: "Boots to the home screen", s: "todo" },
+        { t: "Boots to the home screen", s: "doing", n: "a first image reached the first-start questions; the full image is being built" },
+        { t: "Slide open, closed and media position", s: "doing", n: "finding how this phone reports its slide, so the screen turns" },
         { t: "Calls, texts, battery, SIM", s: "todo" },
-        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps", s: "todo" },
-        { t: "Phone picture with pressable keys, setup script, README", s: "todo" }
+        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "todo" },
+        { t: "Phone picture with pressable keys", s: "doing", n: "open, closed and media position from the picture you sent" },
+        { t: "Setup script, README, phone list", s: "doing" }
       ]
     },
     {
