@@ -88,6 +88,10 @@ public final class PhoneFrame extends JFrame {
     private volatile boolean shuttingDown;
     static final String DEFAULT_GREETING = "Hello, this is the other side of the call. I can hear you.";
     private final nokiaemu.audio.CallAudio callAudio;
+    private volatile String lastCall;             // the call as the engine last reported it; null while the phone is off
+    private volatile int sentSeen = -1;           // how many of the texts the phone sent have been passed on; -1 = ask first
+    private volatile boolean sentKnown = true;    // false once the engine said it has no "sent" list
+    private int pollCount;
     private volatile int session;                 // bumped on every (re)start so stale callbacks are ignored
     private Point dragFrom;
 
@@ -108,11 +112,22 @@ public final class PhoneFrame extends JFrame {
         callAudio.setMicrophone(settings.getBool("callMic", false));
         callAudio.setGreeting(settings.get("callSays", DEFAULT_GREETING));
         // the call as the network sees it, twice a second: its sound is played here (CallAudio)
+        // and it is what the exchange between open phones works from (PhoneLink), like the texts the phone sent
         javax.swing.Timer callPoll = new javax.swing.Timer(500, e -> {
-            if (qmp == null) callAudio.update("idle");
-            else callState(callAudio::update);
+            if (qmp == null) {
+                lastCall = null;
+                callAudio.update("idle");
+                return;
+            }
+            callState(s -> {
+                lastCall = s;
+                // a call with another open phone has that phone's user on the other side, not the spoken sentence
+                callAudio.update(PhoneLink.linked(this) ? "idle" : s);
+            });
+            if (++pollCount % 2 == 0) pollSent();
         });
         callPoll.start();
+        PhoneLink.add(this);
 
         double zoom = settings.getDouble("zoom", 1.5);
         for (double z : ZOOMS) if (z == zoom) view.setZoom(z);
@@ -290,7 +305,10 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("Go back to saved state...", this::restoreState));
         menu.add(item("Reset phone to factory...", this::confirmReset));
         menu.addSeparator();
-        if (onPhoneList != null) menu.add(item("Phone list...", () -> exit(true)));
+        if (onPhoneList != null) {
+            menu.add(item("Open another phone...", onPhoneList));
+            menu.add(item("Close this phone...", () -> exit(true)));
+        }
         menu.add(item("Minimise", () -> setState(ICONIFIED)));
         menu.add(item("Exit", () -> exit(false)));
     }
@@ -737,6 +755,52 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
+    /** This phone's own telephone number: what another open phone dials to reach it, and what that phone sees. */
+    String number() { return settings.get("myNumber", nokiaemu.util.PhoneExchange.defaultNumber(profile.id)); }
+
+    String phoneName() { return profile.name; }
+
+    /** The engine this phone runs on, as a name for the exchange (two skins of one phone share it). */
+    String linkId() { return String.valueOf(profile.qmpPort); }
+
+    String lastCall() { return qmp == null ? null : lastCall; }
+
+    /** A line for the controls window's status row, if that window is open. */
+    void notice(String text) {
+        if (controls != null) controls.notice(text);
+    }
+
+    /** Asks the modem for the texts the phone sent ("COUNT TPDU..") and passes new ones to the exchange. */
+    private void pollSent() {
+        if (!sentKnown) return;
+        keyQueue.execute(() -> {
+            QmpClient q = qmp;
+            if (q == null) return;
+            try {
+                String s = q.qomGet(MODEM, "sent");
+                SwingUtilities.invokeLater(() -> sentChanged(s));
+            } catch (QmpClient.QmpCommandException e) {
+                sentKnown = false;      // an older engine: texts go nowhere, as before
+            } catch (IOException e) {
+                // a dead link is reported by the screen connection
+            }
+        });
+    }
+
+    private void sentChanged(String answer) {
+        String[] parts = answer.strip().split("\\s+");
+        int count;
+        try {
+            count = Integer.parseInt(parts[0]);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (sentSeen < 0 || count < sentSeen) sentSeen = count;      // just started: what was sent before is history
+        int fresh = Math.min(count - sentSeen, parts.length - 1);
+        sentSeen = count;
+        for (int i = parts.length - fresh; i < parts.length; i++) PhoneLink.sent(this, parts[i]);
+    }
+
     private String modemSet(String property, String value) {
         if (qmp == null) return "The phone is not running yet.";
         keyQueue.execute(() -> {
@@ -785,6 +849,8 @@ public final class PhoneFrame extends JFrame {
         boolean reset = "--reset".equals(drives);
         if (shuttingDown) return;
         int my = ++session;
+        sentSeen = -1;
+        sentKnown = true;
         releaseAllKeys();
         view.setShowScreen(false);
         view.setStatus(reset ? "Resetting phone..." : drives != null ? "Copying the phone's drives..." : "Starting phone...", List.of("This takes up to a minute.", "Right-click the phone for the menu."));
@@ -939,6 +1005,8 @@ public final class PhoneFrame extends JFrame {
         if (tv != null) tv.dispose();
         callAudio.close();
         setVisible(false);
+        PhoneLink.remove(this);
+        boolean last = !PhoneLink.any();
         Thread t = new Thread(() -> {
             disconnect(true);
             if (toPhoneList && onPhoneList != null) {
@@ -946,6 +1014,8 @@ public final class PhoneFrame extends JFrame {
                     dispose();
                     onPhoneList.run();
                 });
+            } else if (!last) {
+                SwingUtilities.invokeLater(this::dispose);      // other phones are still on: only this one goes
             } else {
                 System.exit(0);
             }

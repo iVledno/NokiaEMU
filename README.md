@@ -165,6 +165,28 @@ test engine on 21 Dec 2026.
 | Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app was not tried |
 | FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). No sound, as on the other phones (engine patch 0029) |
 
+## Phones talking to each other
+
+Several phones can be on at the same time: right-click a phone – **Open another phone...** – and switch
+on a second one from the list. Every phone has its own telephone number (Controls – SIM card – *This
+phone's number*; to begin with 0722 and the model: N95 8GB 0722000095, 5800 0722005800, E71 0722000071,
+N73 0722000073). The app is the exchange between them:
+
+- **Calls.** Dial another open phone's number: that phone rings and shows the caller's number. When it
+  answers, the caller's call connects; when either side hangs up or rejects, the call ends on both. A
+  phone that is already in a call gives "busy". There is no voice between the phones (the spoken
+  sentence of Controls is left out in such a call). Numbers that belong to no open phone behave as
+  before: the other side answers by itself.
+- **Text messages.** A text sent to another open phone's number arrives in that phone's Inbox from the
+  sender's number, with the text as written (long texts in parts and special characters included). The
+  sending phone shows it in *Sent*. A text to any other number is sent into nothing. The first time a
+  phone sends a text it asks for a *message centre number*: type any number, for example 0722004000.
+
+Checked between the N95 8GB and the 5800, in both directions, on test engines driven by the same
+exchange code as the app (calls: ring, answer, hang up from either side; texts: "Ho" and a reply). The
+phone windows themselves were not operated for this check, and the E71 and N73 were not tried yet.
+Needs engine patch 0030 (run `engine\setup.sh` again: it rebuilds QEMU).
+
 ## Installing apps
 
 *Install apps...* in the phone's right-click menu (also a button in Controls) takes app files from the
@@ -257,7 +279,8 @@ opens the phone list. Choose a phone and press **Switch on**. The first start ta
 - **Left mouse button** on a key presses it; on the phone's body it drags the phone; on a touch
   screen it is the finger.
 - **Right mouse button** opens the menu: Controls, Slide, Size, screenshots, the keyboard key list,
-  Unlock keys, Restart, Save phone state, Go back to saved state, Reset to factory, Phone list.
+  Unlock keys, Restart, Save phone state, Go back to saved state, Reset to factory, Open another phone,
+  Close this phone.
 - The **strip beside the phone** has close, minimise, Controls, next slide position, screenshot, menu.
 - **Controls** holds the battery, charger, SIM card, calls, incoming text message, sound, clock and slide.
 - **Locked keys** (a key symbol on the screen, "Unlock" above the left soft key): press the left soft

@@ -235,6 +235,50 @@ final class ControlPanel extends JDialog {
         c.fill = GridBagConstraints.HORIZONTAL;
         p.add(operator, c);
         p.add(note, wide(3));
+
+        // the phone's own number: what the other open phones dial and see (nokiaemu.util.PhoneExchange)
+        JTextField number = Theme.field(phone.number(), 14);
+        JLabel others = Theme.muted(" ");
+        Runnable numberChanged = () -> {
+            String n = CallText.tidyNumber(number.getText());
+            if (n.equals(CallText.tidyNumber(phone.number()))) return;
+            if (!CallText.validNumber(n) || n.length() < 3) {
+                say("A phone number has 3 to 22 digits, with + in front for a country code.", Theme.WARN);
+                number.setText(phone.number());
+                return;
+            }
+            settings.set("myNumber", n);
+            say("This phone's number is now " + n + ".", Theme.OK);
+        };
+        number.addActionListener(e -> numberChanged.run());
+        number.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) { numberChanged.run(); }
+        });
+        Runnable showOthers = () -> {
+            StringBuilder b = new StringBuilder();
+            for (PhoneFrame f : PhoneLink.others(phone)) {
+                b.append(b.length() == 0 ? "" : "<br>").append(f.phoneName()).append(": ").append(f.number());
+            }
+            others.setText(b.length() == 0
+                    ? "<html>Open another phone (right-click the phone – Open another phone...) and the two can<br>call and text each other by these numbers.</html>"
+                    : "<html>Open now – dial or text these numbers from this phone:<br>" + b + "</html>");
+        };
+        showOthers.run();
+        Timer othersPoll = new Timer(2000, e -> showOthers.run());
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) { othersPoll.start(); }
+
+            @Override
+            public void componentHidden(java.awt.event.ComponentEvent e) { othersPoll.stop(); }
+        });
+        p.add(Theme.label("This phone's number"), at(0, 4));
+        GridBagConstraints c2 = at(1, 4);
+        c2.weightx = 1;
+        c2.fill = GridBagConstraints.HORIZONTAL;
+        p.add(number, c2);
+        p.add(others, wide(5));
         return p;
     }
 
@@ -309,7 +353,7 @@ final class ControlPanel extends JDialog {
         p.add(row, wide(2));
         p.add(state, wide(3));
         p.add(Theme.muted("<html>Dial on the phone to call out: the other side answers by itself after a few<br>"
-                + "seconds.</html>"), wide(4));
+                + "seconds. Dial another open phone's number and that phone rings instead.</html>"), wide(4));
 
         // the call's sound: played by this PC in place of the network (nokiaemu.audio.CallAudio)
         JCheckBox voice = Theme.check("Sound in calls: the other side's voice");

@@ -50,8 +50,10 @@ ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_di
 HOME_DIR="$ENGINE/build/nokiaemu/$DEVICE"   # inside the engine tree: the QEMU container only sees that
 DRIVES="$HOME_DIR/drives"
 mkdir -p "$DRIVES" || fail "cannot create $DRIVES"
-# a previous engine of ours still holding the drives or the ports (the app was killed)
+# a previous engine of ours still holding this phone's drives or ports (the app was killed). Other phones' engines
+# stay: several phones can be on at once, each with its own drives and ports.
 for pid in $(pgrep -f 'qemu-system-arm.*-name nokiaemu' 2>/dev/null); do
+  grep -qaF -e "$DRIVES/nvmemory.img" /proc/"$pid"/cmdline 2>/dev/null || continue
   echo "NOKIAEMU: stopping a left-over engine (pid $pid)"
   kill "$pid" 2>/dev/null
 done

@@ -35,7 +35,8 @@ import nokiaemu.util.Settings;
 
 /**
  * The phone list: every phone found under phones/, one card each, with its skins. Starting a
- * phone hides this window; the phone's "Phone list..." menu item brings it back.
+ * phone hides this window; the phone's "Open another phone..." menu item brings it back, so several
+ * phones can be on at once (they can call and text each other, see PhoneLink).
  */
 public final class Launcher extends JFrame {
     private final Path root;
@@ -46,7 +47,15 @@ public final class Launcher extends JFrame {
         this.root = root;
         this.app = new Settings(root, "app");
         setIconImage(PhoneFrame.icon());
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        // closing the list ends the app, unless phones are open: then it only goes away
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                if (PhoneLink.any()) setVisible(false);
+                else System.exit(0);
+            }
+        });
 
         JPanel page = new JPanel(new BorderLayout(0, 16));
         page.setBorder(Theme.pad(22, 26, 20, 26));
@@ -176,6 +185,13 @@ public final class Launcher extends JFrame {
     }
 
     private void open(PhoneProfile p) {
+        PhoneFrame open = PhoneLink.running(p);
+        if (open != null) {                 // this phone is on already (perhaps in its other skin)
+            setVisible(false);
+            open.setState(NORMAL);
+            open.toFront();
+            return;
+        }
         try {
             PhoneFrame f = new PhoneFrame(p, root, () -> setVisible(true));
             setVisible(false);

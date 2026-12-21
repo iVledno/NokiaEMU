@@ -53,6 +53,62 @@ public final class SmsPdu {
         return pdu.toString();
     }
 
+    /**
+     * What the other phone receives when a phone sends a text: the SMS-SUBMIT the sender's modem took
+     * (hex, as the engine's "sent" property gives it) becomes the SMS-DELIVER for the receiver, with the
+     * sender's own number, the same coding and user data (so long messages in parts, pictures and
+     * special alphabets pass unchanged) and the time the "network" handled it.
+     */
+    public static String deliverFromSubmit(String submitHex, String sender, ZonedDateTime when) {
+        int[] t = bytes(submitHex);
+        int[] at = submitParts(t);
+        String digits = sender == null ? "" : sender.replaceAll("[\\s()./-]", "");
+        if (!digits.matches("\\+?[0-9]{1,20}")) throw new IllegalArgumentException("the sending phone's number is not a phone number");
+        boolean intl = digits.startsWith("+");
+        if (intl) digits = digits.substring(1);
+        StringBuilder pdu = new StringBuilder(hex(0x04 | (t[0] & 0x40)));     // SMS-DELIVER; user data header as sent
+        pdu.append(hex(digits.length())).append(intl ? "91" : "81").append(swapDigits(digits));
+        pdu.append(hex(t[at[0]])).append(hex(t[at[0] + 1]));                    // protocol and coding as sent
+        int quarters = when.getOffset().getTotalSeconds() / 900, tz = Math.abs(quarters);
+        pdu.append(swap2(when.getYear() % 100)).append(swap2(when.getMonthValue())).append(swap2(when.getDayOfMonth()))
+           .append(swap2(when.getHour())).append(swap2(when.getMinute())).append(swap2(when.getSecond()));
+        int tzByte = (tz % 10) << 4 | (tz / 10);
+        if (quarters < 0) tzByte |= 0x08;
+        pdu.append(hex(tzByte));
+        for (int i = at[1]; i < t.length; i++) pdu.append(hex(t[i]));           // length and user data
+        return pdu.toString();
+    }
+
+    /** The number an SMS-SUBMIT is addressed to: "+40722005800", or "0722005800" for a national number. */
+    public static String submitDestination(String submitHex) {
+        int[] t = bytes(submitHex);
+        submitParts(t);
+        int n = t[2];
+        StringBuilder d = new StringBuilder((t[3] & 0x70) == 0x10 ? "+" : "");
+        for (int i = 0; i < n; i++) {
+            int b = t[4 + i / 2], v = i % 2 == 0 ? b & 0x0f : b >> 4;
+            d.append(v < 10 ? (char) ('0' + v) : v == 10 ? '*' : v == 11 ? '#' : '?');
+        }
+        return d.toString();
+    }
+
+    /** Checks an SMS-SUBMIT and returns where its protocol byte and its user-data length byte are. */
+    private static int[] submitParts(int[] t) {
+        if (t.length < 7 || (t[0] & 0x03) != 0x01) throw new IllegalArgumentException("not a sent text message (SMS-SUBMIT)");
+        int pid = 4 + (t[2] + 1) / 2;
+        int vpf = (t[0] >> 3) & 3, udl = pid + 2 + (vpf == 2 ? 1 : vpf == 0 ? 0 : 7);
+        if (t[2] > 20 || udl >= t.length) throw new IllegalArgumentException("the sent text message is cut short");
+        return new int[] {pid, udl};
+    }
+
+    private static int[] bytes(String hexText) {
+        String h = hexText == null ? "" : hexText.strip();
+        if (h.length() % 2 != 0 || !h.matches("[0-9a-fA-F]*")) throw new IllegalArgumentException("not hex");
+        int[] b = new int[h.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+        return b;
+    }
+
     public static String deliver(String sender, String text) {
         return deliver(sender, text, ZonedDateTime.now(ZoneOffset.systemDefault()));
     }

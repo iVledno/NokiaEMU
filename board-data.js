@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 03:51",
-  now: "Working unattended. FM radio done on the N95, 5800 and E71 (tuning and saving stations, no sound). Now: phones calling and texting each other",
+  updated: "21 Dec 2026, 04:24",
+  now: "Working unattended (you are asleep). Phones now call and text each other (N95 and 5800 checked both ways). Next: remove the drawn skins, fix the app installer on the 5800/N73, add the Nokia N82, prepare for GitHub",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -80,7 +80,13 @@ window.BOARD = {
         { t: "Unpack the firmware and import it into the engine", s: "done", n: "the engine already has an N73 model (nokia-n73-rm133)" },
         { t: "Build the phone image and boot to the home screen", s: "done", n: "home screen about 1.5 min after starting (engine patch 0019)" },
         { t: "Calls, text messages, SIM, battery, sound", s: "done", n: "calls, SIM, clock, files and sound output work; battery always shows full; a text message from the app waits for a rebuilt QEMU (patch 0021)" },
-        { t: "Camera and Bluetooth", s: "blocked", n: "Camera says \"Hardware failure\"; the engine has no camera or Bluetooth for this older phone yet" },
+        { t: "Incoming text messages", s: "doing", n: "the fix (engine patch 0021) only needed QEMU rebuilt; being rebuilt now for the phone-to-phone work" },
+        { t: "Camera: viewfinder and photo", s: "todo", n: "the phone says 'Hardware failure'; needs the camera stand-in adapted to this older firmware" },
+        { t: "Bluetooth: on, pair, files both ways", s: "todo", n: "needed to get apps onto the phone" },
+        { t: "Install a Java app", s: "todo" },
+        { t: "Battery level shown on the phone", s: "todo", n: "the level is sent to the phone but the bars stay full" },
+        { t: "Operator name and signal bars", s: "todo" },
+        { t: "FM radio", s: "todo" },
         { t: "README section with only what was verified", s: "done" }
       ]
     },
@@ -102,7 +108,13 @@ window.BOARD = {
         { t: "Install a Java app over Bluetooth", s: "done", n: "installer ran from the Inbox, the app is in Installations and starts" },
         { t: "Engine patch 0027, setup script, README", s: "done" },
         { t: "FM radio (no sound)", s: "done", n: "Media - Radio: search found 88.50 and 91.30 MHz" },
-        { t: "Not checked yet: WPA2 network, video clips, Maps, Symbian .sis, battery level", s: "todo" },
+        { t: "WLAN: join the WPA2 network", s: "todo", n: "the open network is verified; the one with a key was only listed" },
+        { t: "Camera: video clip and front camera", s: "todo" },
+        { t: "Maps: open and jump to the GPS position", s: "todo" },
+        { t: "Install a Symbian .sis app", s: "todo" },
+        { t: "Battery level and charger shown on the phone", s: "todo" },
+        { t: "Clock from the PC, sound, file exchange checked on this phone", s: "todo" },
+        { t: "Calls and texts with another running phone", s: "todo" },
         { t: "README and app profile", s: "done", n: "README section, engine/setup-e71.sh, engine patch 0026, phones/e71-photo. Opened once in the app window by the self-check." }
       ]
     },
@@ -122,11 +134,19 @@ window.BOARD = {
       name: "Phones talk to each other",
       about: "Two phones running at the same time call and text one another.",
       tasks: [
-        { t: "Give every phone its own number", s: "todo", n: "set in Controls – SIM card; shown to the other phone as the caller" },
-        { t: "A small exchange in the app that links the running phones", s: "todo", n: "each phone has its own engine and modem; the app sits between them" },
-        { t: "Call from phone A to phone B", s: "todo", n: "dialling B's number on A rings B; answer and hang up pass through both ways" },
-        { t: "Text message from phone A to phone B", s: "todo", n: "needs outgoing messages read from A's modem, which is not done yet on any phone" },
-        { t: "Check N95 with 5800, both directions", s: "todo" }
+        { t: "Give every phone its own number", s: "done", n: "Controls - SIM card - This phone's number; default 0722 + model (N95 0722000095, 5800 0722005800, E71 0722000071)" },
+        { t: "Exchange that links the open phones", s: "done", n: "unit-tested: dial, ring, answer, hang up, reject, busy, switched off, numbers written differently" },
+        { t: "Engine: outgoing call waits for the other phone to answer", s: "done", n: "new modem command 'wait' (engine patch 0030)" },
+        { t: "Engine: text messages the phone sends", s: "done", n: "the modem takes the text, confirms it the way the phone expects (found in the phone's own code), and keeps it for the app; the phone shows it in Sent" },
+        { t: "Open several phones at once", s: "done", n: "right-click - Open another phone...; starting one no longer stops the others" },
+        { t: "Call N95 -> 5800", s: "done", n: "5800 rings showing 0722000095, answers, both in call, N95 hangs up, both end" },
+        { t: "Call 5800 -> N95", s: "done", n: "N95 rings showing 0722005800, answers, 5800 ends the call, both end" },
+        { t: "Text N95 -> 5800", s: "done", n: "'Ho' arrived in the 5800 Inbox from 0722000095" },
+        { t: "Text 5800 -> N95", s: "done", n: "arrived in the N95 Inbox from 0722005800" },
+        { t: "Try it through the app windows themselves", s: "todo", n: "the checks ran on test engines with the same exchange code, not by clicking in the phone windows" },
+        { t: "E71 and N73 in calls and texts with the others", s: "todo" },
+        { t: "SIM supplies the message centre number", s: "todo", n: "today each phone asks for it once before its first text; any number works" },
+        { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" }
       ]
     },
     {
@@ -140,7 +160,39 @@ window.BOARD = {
         { t: "Test: one Symbian .sis app on each", s: "blocked", n: "N95 8GB: done, sqlite3_selfsigned.sis from Nokia's SDK installed from the Inbox after the phone's date was set back to 2010 (first answer: Expired certificate). 5800: blocked by the engine, same 'File type not supported' as for Java. N73: not tried" },
         { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "5800: neither .jar nor .sis is recognised as an install file (File manager and Application manager). N73: Installer panics KERN-EXEC 0 during a Java install. When one works, add \"install\" to that phone's features in phone.json and the window drops its warning" },
         { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
-        { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "blocked", n: "after the security question the phone's installer crashes (USER 11); engine work needed" }
+        { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "blocked", n: "after the security question the phone's installer crashes (USER 11); engine work needed" },
+        { t: "Fix the 5800 installer completely", s: "todo", n: "asked 21 Dec: the installer crashes after its security question (Installer Panic USER 11); find the cause in the engine and fix it" },
+        { t: "Fix installing on the N73", s: "todo", n: "needs a way to get the file to the phone (no Bluetooth there yet) and a working installer" }
+      ]
+    },
+    {
+      name: "Nokia N82",
+      about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin.",
+      tasks: [
+        { t: "Find the N82 firmware in Downloads\\Nokia N95 and identify it", s: "todo", n: "product code RM-313/RM-314, version, which files are core / language / user area" },
+        { t: "Unpack the firmware files into roms/ (kept out of git)", s: "todo", n: "a self-extracting installer is only unpacked, never run" },
+        { t: "Engine model nokia-n82: start from the N95 8GB model", s: "todo", n: "same chipset family (OMAP2420), same 240x320 screen" },
+        { t: "Import the firmware and build the phone image", s: "todo", n: "check that every driver the N95 model replaces exists in this firmware too" },
+        { t: "Boot: get past the kernel start and the start-up animation", s: "todo" },
+        { t: "Boot: reach the home screen", s: "todo", n: "with language/country/date questions answered" },
+        { t: "Photo skin: upscale your photo and cut the phone out", s: "todo" },
+        { t: "Photo skin: live screen placed exactly on the photo's display", s: "todo" },
+        { t: "Keys: number pad, soft keys, call/end, menu, C, navigation pad", s: "todo" },
+        { t: "Keys: side keys (camera, volume, gallery) and power key", s: "todo" },
+        { t: "Typing with the PC keyboard", s: "todo" },
+        { t: "SIM card and operator name", s: "todo" },
+        { t: "Calls in and out", s: "todo" },
+        { t: "Text messages in and out", s: "todo" },
+        { t: "Camera: viewfinder and photo", s: "todo", n: "the N82's is the 5 MP camera with xenon flash; lens cover switch may need emulating" },
+        { t: "GPS: position you choose", s: "todo" },
+        { t: "WLAN: search, connect, browse", s: "todo" },
+        { t: "Bluetooth: on, pair with My PC, files both ways", s: "todo" },
+        { t: "FM radio: tune and save stations (no sound)", s: "todo" },
+        { t: "Screen rotation", s: "todo", n: "the N82 has an accelerometer" },
+        { t: "Install a Java app over Bluetooth", s: "todo" },
+        { t: "Files exchange, clock, battery, sound", s: "todo" },
+        { t: "Setup script engine/setup-n82.sh and engine patch", s: "todo" },
+        { t: "Phone profile in the app, README section with only what was verified", s: "todo" }
       ]
     }
   ]

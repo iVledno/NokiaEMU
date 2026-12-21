@@ -1,0 +1,92 @@
+package nokiaemu.ui;
+
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.Timer;
+
+import nokiaemu.profile.PhoneProfile;
+import nokiaemu.util.PhoneExchange;
+import nokiaemu.util.SmsPdu;
+
+/**
+ * The phones that are open in this app, and the exchange between them (nokiaemu.util.PhoneExchange): a
+ * call to another open phone's number rings that phone, and a text sent to it arrives there. Everything
+ * here runs on the event thread.
+ */
+final class PhoneLink {
+    private PhoneLink() { }
+
+    private static final List<PhoneFrame> PHONES = new ArrayList<>();
+    private static final PhoneExchange EXCHANGE = new PhoneExchange();
+    private static Timer timer;
+
+    static void add(PhoneFrame phone) {
+        PHONES.add(phone);
+        if (timer == null) {
+            timer = new Timer(400, e -> tick());
+            timer.start();
+        }
+    }
+
+    static void remove(PhoneFrame phone) { PHONES.remove(phone); }
+
+    /** The open phones other than this one. */
+    static List<PhoneFrame> others(PhoneFrame phone) {
+        List<PhoneFrame> out = new ArrayList<>(PHONES);
+        out.remove(phone);
+        return out;
+    }
+
+    static boolean any() { return !PHONES.isEmpty(); }
+
+    /** The open phone that uses this profile's engine (two skins of one phone share it), or null. */
+    static PhoneFrame running(PhoneProfile profile) {
+        for (PhoneFrame f : PHONES) if (f.linkId().equals(String.valueOf(profile.qmpPort))) return f;
+        return null;
+    }
+
+    /** True while this phone's call is with another open phone. */
+    static boolean linked(PhoneFrame phone) { return EXCHANGE.linked(phone.linkId()); }
+
+    private static List<PhoneExchange.Phone> snapshot() {
+        List<PhoneExchange.Phone> out = new ArrayList<>();
+        for (PhoneFrame f : PHONES) out.add(new PhoneExchange.Phone(f.linkId(), f.number(), f.lastCall()));
+        return out;
+    }
+
+    private static PhoneFrame byId(String id) {
+        for (PhoneFrame f : PHONES) if (f.linkId().equals(id)) return f;
+        return null;
+    }
+
+    private static void tick() {
+        for (PhoneExchange.Action a : EXCHANGE.step(snapshot())) {
+            PhoneFrame f = byId(a.id());
+            if (f == null) continue;
+            f.callCommand(a.command(), error -> { });
+            if (a.command().startsWith("incoming")) f.notice("Another open phone is calling this one.");
+        }
+    }
+
+    /** A text the phone sent (SMS-SUBMIT in hex, from its modem): handed to the open phone it is addressed to. */
+    static void sent(PhoneFrame from, String submitHex) {
+        try {
+            String to = SmsPdu.submitDestination(submitHex);
+            PhoneExchange.Phone p = PhoneExchange.find(snapshot(), from.linkId(), to);
+            PhoneFrame target = p == null ? null : byId(p.id());
+            if (target == null) {
+                from.notice("The phone sent a text to " + to + " – no open phone has that number.");
+                return;
+            }
+            String why = target.deliverSms(SmsPdu.deliverFromSubmit(submitHex, from.number(), ZonedDateTime.now(ZoneOffset.systemDefault())));
+            from.notice(why != null ? "The text to " + to + " could not be delivered: " + why
+                    : "The text was delivered to the " + target.phoneName() + ".");
+            if (why == null) target.notice("A text arrived from the " + from.phoneName() + ".");
+        } catch (IllegalArgumentException e) {
+            from.notice("The phone sent a text that could not be passed on (" + e.getMessage() + ").");
+        }
+    }
+}

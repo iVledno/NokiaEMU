@@ -1,0 +1,206 @@
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem.c b/src/qemu-syborg/hw/arm/syborg_modem.c
+index c2aa8fc..aaeb345 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem.c
+@@ -641,6 +641,14 @@ static void modem_set_sms(Object *obj, const char *value, Error **errp)
+     }
+ }
+ 
++/* QOM property "sent" (read): the text messages the phone sent, "COUNT TPDU.." (sybmodem_sms_sent) */
++static char *modem_get_sent(Object *obj, Error **errp)
++{
++    char *b = g_malloc(16 + SMS_OUT_KEPT * (2 * SMS_OUT_MAX + 1));
++    sybmodem_sms_sent(&SYBORG_MODEM(obj)->core, b, 16 + SMS_OUT_KEPT * (2 * SMS_OUT_MAX + 1));
++    return b;
++}
++
+ /* QOM property "battery": "CAPACITY,CHARGER[,STATUS]" (capacity 0..100 or -1, charger 1/0/-1, status charging,
+    discharging, notcharging, full or unknown; default charging with the charger, discharging without) = the host's
+    power supply for the EM replies and indications; "" = none (the reply table's 7 bars, no charger: H-em) */
+@@ -734,8 +742,10 @@ static void syborg_modem_class_init(ObjectClass *oc, const void *data)
+     device_class_set_props(dc, syborg_modem_properties);
+     object_class_property_add_str(oc, "sms", NULL, modem_set_sms);
+     object_class_property_set_description(oc, "sms", "deliver an incoming SMS: SMS-DELIVER TPDU in hex");
++    object_class_property_add_str(oc, "sent", modem_get_sent, NULL);
++    object_class_property_set_description(oc, "sent", "text messages the phone sent: COUNT, then SMS-SUBMIT TPDUs in hex");
+     object_class_property_add_str(oc, "call", modem_get_call, modem_set_call);
+-    object_class_property_set_description(oc, "call", "voice call, network side: incoming NUMBER | answer | hangup");
++    object_class_property_set_description(oc, "call", "voice call, network side: incoming NUMBER | answer | wait | hangup");
+     object_class_property_add_str(oc, "isi", NULL, modem_set_isi);
+     object_class_property_set_description(oc, "isi", "raw ISI message to the phone: CH RR ID DATA.. in hex");
+     object_class_property_add_str(oc, "battery", modem_get_battery, modem_set_battery);
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+index 37962bb..c63b76e 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -69,6 +69,7 @@ static int modem_scan_uints(const char *p, char sep, unsigned *out, int n)
+ }
+ 
+ static bool modem_sms_pp(SyborgModemState *s);
++static bool modem_sms_submit(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint32_t len, uint8_t tid);
+ static void modem_sms_flush(SyborgModemState *s);
+ static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n);
+ 
+@@ -2054,6 +2055,22 @@ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+         call_later(s, 50);
+         return NULL;
+     }
++    if (!strcmp(cmd, "wait")) {
++        /* the other side is a real party that answers when it likes (another phone of the host's): the outgoing
++           call rings until "answer" or "hangup", whatever modem.call_answer_ms says */
++        if (!s->call_id || s->call_mt || (s->call_status != CS_MO_ALERTING && s->call_status != CS_PROCEEDING &&
++                                          s->call_status != CS_CREATE)) {
++            return "no outgoing call is ringing";
++        }
++        if (s->call_status != CS_MO_ALERTING) {
++            const uint8_t d[2] = { s->call_id, 0 };
++            call_ind(s, 0x04, d, 2);
++            call_status(s, CS_MO_ALERTING);
++            call_later(s, 1000);
++        }
++        s->call_ring_ms = -1;
++        return NULL;
++    }
+     if (!strcmp(cmd, "hangup")) {
+         if (!s->call_id || s->call_status == CS_MO_RELEASE || s->call_status == CS_MT_RELEASE) {
+             return "no call";
+@@ -2068,7 +2085,7 @@ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+         call_later(s, 300);
+         return NULL;
+     }
+-    return "incoming NUMBER | answer | hangup";
++    return "incoming NUMBER | answer | wait | hangup";
+ }
+ 
+ void sybmodem_call_state(SyborgModemState *s, char *out, int max)
+@@ -2399,6 +2416,9 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+         }
+         return;
+     }
++    if (res == 0x02 && sim_present(s) && id == 0x02 && modem_sms_submit(s, ch, m, len, tid)) {
++        return;
++    }
+     if (res == 0x02 && sim_present(s) && modem_sms_pp(s) && (id == 0x06 || id == 0x18 || id == 0x09)) {
+         /* S60 3rd (N95) "PP routing" SMS (modem.sms = pp-routing, docs/research/n95-sms-receive.md): ROUTING 06 ->
+            07, 18 -> 19, RECEIVED_PP_REPORT 09 -> 0A; handlers read [10] = cause (00 OK) [V]. The channel that sets
+@@ -3102,6 +3122,88 @@ static bool modem_sms_pp(SyborgModemState *s)
+     return modem_config(s, "modem.sms", v, sizeof(v)) > 0 && v[0] == 'p';
+ }
+ 
++/* SMS_MESSAGE_SEND_REQ 02 (the phone sends a text message) [V N95 8GB serial log 2026-12-21, "Hi" to 0722005800]:
++ *   {00 more, 03 route, 00 repeat, 00 00, 01 sub-blocks}
++ *   sb 02 {len, first octet 15, MR, PID, DCS, 00, n sub-blocks}: 82 {len, 01, n, TP destination address},
++ *   82 {len, 02, n, message centre}, 80 {len, bytes, TP-UDL, user data}, 08 {len, n, validity period}
++ * Kept as an SMS-SUBMIT TPDU (3GPP TS 23.040 9.2.2.2) for the host to pass on (QOM "sent"), and answered with
++ * SMS_MESSAGE_SEND_RESP 03 {00, 01, sb 0C {len 8, cause type 0, cause 0, reference, 00 00 00}} = sent, same tid [V]. */
++static bool modem_sms_submit(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint32_t len, uint8_t tid)
++{
++    const uint8_t *d = m + 10, *end = m + len;
++    if (len < 10 + 6 + 8) {
++        return false;
++    }
++    for (const uint8_t *sb = d + 6; sb + 8 <= end && sb[1] >= 8 && sb + sb[1] <= end; sb += sb[1]) {
++        if (sb[0] != 0x02) {
++            continue;
++        }
++        const uint8_t *da = NULL, *ud = NULL, *vp = NULL;
++        unsigned dalen = 0, udlen = 0, udl = 0, vplen = 0;
++        const uint8_t *sbend = sb + sb[1];
++        for (const uint8_t *in = sb + 8; in + 4 <= sbend && in[1] >= 4 && in + in[1] <= sbend; in += in[1]) {
++            if (in[0] == 0x82 && in[2] == 0x01 && 4u + in[3] <= in[1]) {
++                da = in + 4; dalen = in[3];
++            } else if (in[0] == 0x80 && 4u + in[2] <= in[1]) {
++                ud = in + 4; udlen = in[2]; udl = in[3];
++            } else if (in[0] == 0x08 && 3u + in[2] <= in[1]) {
++                vp = in + 3; vplen = in[2];
++            }
++        }
++        if (!da || dalen < 2 || dalen > 12 || udlen > 140) {
++            return false;
++        }
++        uint8_t fo = (sb[2] & ~0x03) | 0x01;                /* SMS-SUBMIT */
++        unsigned vpf = (fo >> 3) & 3, want = vpf == 2 ? 1 : vpf ? 7 : 0;
++        if (want != vplen) {
++            fo &= ~0x18;                                    /* no validity period we could copy */
++            want = 0;
++        }
++        uint8_t *t = s->sms_out[s->sms_out_count % SMS_OUT_KEPT];
++        unsigned o = 0;
++        t[o++] = fo;
++        t[o++] = s->sms_out_count & 0xff;                   /* TP-MR */
++        memcpy(t + o, da, dalen); o += dalen;
++        t[o++] = sb[4];                                     /* TP-PID */
++        t[o++] = sb[5];                                     /* TP-DCS */
++        if (want) {
++            memcpy(t + o, vp, want); o += want;
++        }
++        t[o++] = udl;
++        if (udlen) {
++            memcpy(t + o, ud, udlen); o += udlen;
++        }
++        s->sms_out_len[s->sms_out_count % SMS_OUT_KEPT] = o;
++        s->sms_out_count++;
++        modem_log(s, ch, "ch %u SIM: the phone sent an SMS, %u-byte TPDU (number %u)", CH_NUM(ch), o, s->sms_out_count);
++        /* the TSY (N95 NOKIATSY 0x808d7dde) looks for sub-block 0C from [12]: [2] cause type, [3] cause (0 = OK),
++           [4] the message reference; without the sub-block it completes nothing and the message stays "Sending" */
++        const uint8_t r[10] = { 0x00, 0x01, 0x0c, 0x08, 0x00, 0x00, t[1], 0x00, 0x00, 0x00 };
++        modem_reply_later(s, 700, ch, 0x02, tid, 0x03, r, 10);
++        return true;
++    }
++    return false;
++}
++
++/* QOM "sent": "COUNT" of messages the phone sent since it started, then the newest of them (up to SMS_OUT_KEPT),
++   oldest first, each an SMS-SUBMIT TPDU in hex */
++void sybmodem_sms_sent(SyborgModemState *s, char *out, int max)
++{
++    uint32_t n = s->sms_out_count < SMS_OUT_KEPT ? s->sms_out_count : SMS_OUT_KEPT;
++    int o = snprintf(out, max, "%u", s->sms_out_count);
++    for (uint32_t i = s->sms_out_count - n; i != s->sms_out_count; i++) {
++        const uint8_t *t = s->sms_out[i % SMS_OUT_KEPT];
++        unsigned len = s->sms_out_len[i % SMS_OUT_KEPT];
++        if (o + 2 * (int)len + 2 >= max) {
++            break;
++        }
++        out[o++] = ' ';
++        for (unsigned k = 0; k < len; k++) {
++            o += snprintf(out + o, max - o, "%02x", t[k]);
++        }
++    }
++}
++
+ /* SMS kept while reception was off: delivered once the phone switches it on */
+ static void modem_sms_flush(SyborgModemState *s)
+ {
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.h b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+index b4307cc..e3531fb 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.h
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+@@ -170,6 +170,8 @@ typedef struct SybModemHost {
+     void (*radio_request)(void *ctx, int airplane);
+ } SybModemHost;
+ 
++#define SMS_OUT_KEPT 8
++#define SMS_OUT_MAX 176
+ typedef struct SyborgModemState {
+     const SybModemHost *host;
+     void *host_ctx;
+@@ -198,6 +200,10 @@ typedef struct SyborgModemState {
+     /* PN_CALL (01): the one voice call (not migrated). call_id 0 = none */
+     SybModemTimer *call_timer;
+     int32_t call_ring_ms;               /* MO alerting: ms left until the other side answers (<0: never) */
++    /* text messages the phone sent (SMS-SUBMIT TPDUs, the newest SMS_OUT_KEPT of them), for the host: QOM "sent" */
++    uint8_t sms_out[SMS_OUT_KEPT][SMS_OUT_MAX];
++    uint16_t sms_out_len[SMS_OUT_KEPT];
++    uint32_t sms_out_count;
+     uint8_t call_id, call_status, call_mt, call_held;
+     uint8_t call_cause_type, call_cause;
+     char call_number[24];
+@@ -280,6 +286,7 @@ bool sybmodem_radio_parse(const char *text, size_t len, SybModemRadio *out);
+ void sybmodem_radio_changed(SyborgModemState *s);
+ /* an incoming SMS (SMS-DELIVER TPDU in hex): NULL, or why it was refused */
+ const char *sybmodem_sms(SyborgModemState *s, const char *hex);
++void sybmodem_sms_sent(SyborgModemState *s, char *out, int max);
+ /* the voice call from the network's side: "incoming NUMBER" (a call arrives), "answer" (the other party picks
+    up the phone's outgoing call), "hangup" (the other party ends or rejects the call); NULL, or why not.
+    sybmodem_call_state: "idle", or "<state> <number>" with state dialing, alerting, incoming, active, held, ending */
