@@ -1,12 +1,11 @@
 @echo off
-rem Builds the 6124 classic photo skin: cuts the phone out of source\6124.png (your own 350x455 product picture of the
-rem phone upright on white), enlarges it four times with Real-ESRGAN, brings it to four pixels per phone pixel
-rem and removes the white around it. Needs WSL with engine\setup-upscaler.sh run once, and a JDK. About a
-rem quarter of an hour on the processor.
+rem Builds the 6124 classic photo skin: brings source\6124.png (your own 500x650 product picture of the phone
+rem upright on white) to four pixels per phone pixel by smooth enlarging (no AI enlarger: see prep.py) and
+rem removes the white around it. Needs WSL with engine\setup-upscaler.sh run once (for its Python), and a JDK.
 setlocal
 cd /d "%~dp0..\.."
 set WSLENV=
-wsl.exe -d Ubuntu -u root -- bash -c "set -e; R=\"$(wslpath '%CD%')/phones\"; P=\"$R/6124c-photo\"; W=/root/.nokiaemu/sr; $W/venv/bin/python -I \"$P/prep.py\" crop \"$P/source/6124-350.png\" $W/work/photo6124.png; $W/venv/bin/python \"$R/n95-8gb-photo/upscale.py\" $W/models/RealESRGAN_x4plus.pth $W/work/photo6124.png $W/work/photo6124-4x.png --tile 256; $W/venv/bin/python -I \"$P/prep.py\" fit $W/work/photo6124-4x.png \"$P/source/photo-4x.png\"" || exit /b 1
+wsl.exe -d Ubuntu -u root -- bash -c "set -e; P=\"$(wslpath '%CD%')/phones/6124c-photo\"; /root/.nokiaemu/sr/venv/bin/python -I \"$P/prep.py\" plain \"$P/source/6124.png\" \"$P/source/photo-4x.png\"" || exit /b 1
 if not exist out\skin mkdir out\skin
 javac -d out\skin phones\6124c-photo\MakeSkin6124.java || exit /b 1
 java -cp out\skin MakeSkin6124
