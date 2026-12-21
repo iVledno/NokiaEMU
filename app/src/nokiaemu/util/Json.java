@@ -22,6 +22,42 @@ public final class Json {
         return v;
     }
 
+    /** JSON text for a value made of Map, List, String, Number, Boolean and null (what {@link #parse} returns). */
+    public static String write(Object v) {
+        StringBuilder b = new StringBuilder();
+        write(b, v);
+        return b.toString();
+    }
+
+    private static void write(StringBuilder b, Object v) {
+        if (v == null || v instanceof Boolean) b.append(v);
+        else if (v instanceof Number n) {
+            double d = n.doubleValue();
+            if (Double.isNaN(d) || Double.isInfinite(d)) b.append("null");
+            else if (d == Math.rint(d) && Math.abs(d) < 1e15) b.append((long) d);
+            else b.append(d);
+        } else if (v instanceof Map<?, ?> m) {
+            b.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (!first) b.append(',');
+                first = false;
+                b.append(quote(String.valueOf(e.getKey()))).append(':');
+                write(b, e.getValue());
+            }
+            b.append('}');
+        } else if (v instanceof Iterable<?> l) {
+            b.append('[');
+            boolean first = true;
+            for (Object o : l) {
+                if (!first) b.append(',');
+                first = false;
+                write(b, o);
+            }
+            b.append(']');
+        } else b.append(quote(String.valueOf(v)));
+    }
+
     /** A JSON string literal for the given text, quotes included. */
     public static String quote(String text) {
         StringBuilder b = new StringBuilder("\"");

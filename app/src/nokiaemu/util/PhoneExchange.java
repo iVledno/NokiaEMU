@@ -40,6 +40,26 @@ public final class PhoneExchange {
         return links.containsKey(id) || links.values().stream().anyMatch(l -> l.callee.equals(id));
     }
 
+    /** A call between two running phones: who dialled, who was called, and whether it was answered yet. */
+    public record Call(String caller, String callee, boolean answered) { }
+
+    /** The calls between running phones as they stand now. */
+    public synchronized List<Call> calls() {
+        List<Call> out = new ArrayList<>();
+        for (Map.Entry<String, Link> e : links.entrySet()) out.add(new Call(e.getKey(), e.getValue().callee, e.getValue().answered));
+        return out;
+    }
+
+    /** The phone this one is talking to in an answered call, or null. */
+    public synchronized String talkingTo(String id) {
+        for (Map.Entry<String, Link> e : links.entrySet()) {
+            if (!e.getValue().answered) continue;
+            if (e.getKey().equals(id)) return e.getValue().callee;
+            if (e.getValue().callee.equals(id)) return e.getKey();
+        }
+        return null;
+    }
+
     /** Call this a few times a second with every running phone. Returns what to tell which phone. */
     public synchronized List<Action> step(List<Phone> phones) {
         Map<String, Phone> byId = new HashMap<>();

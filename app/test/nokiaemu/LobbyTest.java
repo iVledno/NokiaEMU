@@ -1,0 +1,203 @@
+package nokiaemu;
+
+import static nokiaemu.TestMain.check;
+import static nokiaemu.TestMain.eq;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import nokiaemu.util.Json;
+import nokiaemu.util.LobbyClient;
+import nokiaemu.util.LobbyClient.Phone;
+import nokiaemu.util.LobbyServer;
+import nokiaemu.util.LobbyWire;
+
+final class LobbyTest {
+    private static final String A = "0722000095", B = "0722005800";
+
+    /** Writes down everything the server says, one line each. */
+    private static final class Log implements LobbyClient.Listener {
+        final LinkedBlockingQueue<String> lines = new LinkedBlockingQueue<>();
+
+        public void welcome(int id, String name) { lines.add("welcome " + name); }
+        public void error(String text) { lines.add("error " + text); }
+        public void lobbies(List<Map<?, ?>> list) { lines.add("lobbies " + Json.write(list)); }
+        public void joined(String lobby) { lines.add("joined " + lobby); }
+        public void room(String lobby, List<Map<?, ?>> members) { lines.add("room " + lobby + " " + members.size()); }
+        public void action(String phone, String command) { lines.add("action " + phone + " " + command); }
+        public void link(String phone, boolean on, boolean answered, String peer, String peerPhone, String number) {
+            lines.add("link " + phone + " " + (on ? answered ? "talking" : "ringing" : "over") + " " + peer + "/" + peerPhone + "/" + number);
+        }
+        public void deliver(String phone, String submitHex, String number, String from) { lines.add("deliver " + phone + " " + submitHex + " " + number + " " + from); }
+        public void notice(String phone, String text) { lines.add("notice " + phone + " " + text); }
+        public void chat(String from, String text) { lines.add("chat " + from + ": " + text); }
+        public void audio(String phone, byte[] data) { lines.add("audio " + phone + " " + data.length + " " + data[0]); }
+        public void video(String phone, byte[] data) { lines.add("video " + phone + " " + data.length); }
+        public void closed(String why) { lines.add("closed " + why); }
+
+        /** The next line that starts like this; the ones before it are let go. */
+        String next(String start) {
+            try {
+                for (long until = System.currentTimeMillis() + 4000; System.currentTimeMillis() < until;) {
+                    String l = lines.poll(100, TimeUnit.MILLISECONDS);
+                    if (l != null && l.startsWith(start)) return l;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            throw new AssertionError("the server never said: " + start);
+        }
+
+        boolean silent(String start, int ms) throws InterruptedException {
+            for (long until = System.currentTimeMillis() + ms; System.currentTimeMillis() < until;) {
+                String l = lines.poll(50, TimeUnit.MILLISECONDS);
+                if (l != null && l.startsWith(start)) return false;
+            }
+            return true;
+        }
+    }
+
+    private static LobbyClient join(LobbyServer s, Log log, String name, String lobby) throws IOException {
+        LobbyClient c = new LobbyClient("127.0.0.1", s.port(), name, "", log);
+        log.next("welcome");
+        c.join(lobby, "");
+        log.next("joined ");
+        return c;
+    }
+
+    static void testJsonWritesWhatItReads() {
+        String text = "{\"type\":\"room\",\"n\":3,\"half\":0.5,\"ok\":true,\"none\":null,\"list\":[\"a\\\"b\",{\"x\":-1}]}";
+        eq(text, Json.write(Json.parse(text)));
+    }
+
+    static void testMediaFramesNameTheirPhone() throws IOException {
+        LobbyWire.Media m = LobbyWire.media(LobbyWire.media("4441", new byte[] {1, 2, 3}));
+        eq("4441", m.phone());
+        eq(3, m.data().length);
+        eq("Ana", LobbyWire.tidy("  Ana\n", 30));
+        eq(30, LobbyWire.tidy("x".repeat(99), 30).length());
+    }
+
+    static void testCallSoundSurvivesPacking() {
+        for (int v : new int[] {0, 1, -1, 100, -100, 1000, -1000, 12345, -12345, 32767, -32768}) {
+            int back = nokiaemu.audio.VoiceLink.unpack(nokiaemu.audio.VoiceLink.pack((short) v));
+            check(Math.abs(back - v) <= Math.max(16, Math.abs(v) / 16), v + " came back as " + back);
+        }
+        byte[] pcm = new byte[640];
+        for (int i = 0; i < 320; i++) {
+            short s = (short) (8000 * Math.sin(i * 2 * Math.PI * 440 / 16000));
+            pcm[2 * i] = (byte) s;
+            pcm[2 * i + 1] = (byte) (s >> 8);
+        }
+        byte[] packed = nokiaemu.audio.VoiceLink.pack(pcm, pcm.length);
+        eq(320, packed.length);
+        byte[] back = nokiaemu.audio.VoiceLink.unpack(packed);
+        eq(640, back.length);
+        eq(40, nokiaemu.audio.VoiceLink.level(pcm, pcm.length));
+        check(Math.abs(nokiaemu.audio.VoiceLink.level(back, back.length) - 40) <= 2, "as loud as before");
+    }
+
+    static void testCallPicturesArePackedAsJpeg() throws IOException {
+        int n = nokiaemu.util.VideoFeed.WIDTH * nokiaemu.util.VideoFeed.HEIGHT * 3;
+        byte[] raw = new byte[2 * n + 100];                       // two pictures and a cut-off third
+        for (int i = 0; i < n; i += 3) raw[i + 2] = (byte) 200;   // the first is red (BGR)
+        java.util.List<byte[]> got = new java.util.ArrayList<>();
+        nokiaemu.util.VideoFeed.pump(new java.io.ByteArrayInputStream(raw), got::add);
+        eq(2, got.size());
+        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(got.get(0)));
+        eq(320, img.getWidth());
+        eq(240, img.getHeight());
+        int rgb = img.getRGB(160, 120);
+        check((rgb >> 16 & 255) > 180 && (rgb >> 8 & 255) < 30 && (rgb & 255) < 30, "the picture is red: " + Integer.toHexString(rgb));
+        check(got.get(0).length < 20000, "a plain picture packs small");
+    }
+
+    static void testACallAcrossTheLobbyRingsAnswersCarriesSoundAndEnds() throws Exception {
+        LobbyServer s = new LobbyServer(0, "", true);
+        Log la = new Log(), lb = new Log();
+        try {
+            LobbyClient a = join(s, la, "Ana", "Friends"), b = join(s, lb, "Bob", "friends");   // lobby names ignore case
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "idle")));
+            b.phones(List.of(new Phone("p9", B, "Nokia 5800", "idle")));
+            eq("room Friends 2", la.next("room Friends 2"));
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "dialing " + B)));
+            eq("action p9 incoming " + A, lb.next("action"));
+            eq("action p1 wait", la.next("action"));
+            eq("link p1 ringing Bob/Nokia 5800/" + B, la.next("link"));
+            eq("link p9 ringing Ana/Nokia N95 8GB/" + A, lb.next("link"));
+            a.audio("p1", new byte[] {7, 7});
+            check(lb.silent("audio", 300), "no sound before the call is answered");
+            b.phones(List.of(new Phone("p9", B, "Nokia 5800", "active " + A)));
+            eq("action p1 answer", la.next("action"));
+            eq("link p1 talking Bob/Nokia 5800/" + B, la.next("link"));
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "active " + B)));
+            a.audio("p1", new byte[] {5, 6, 7});
+            eq("audio p9 3 5", lb.next("audio"));
+            b.video("p9", new byte[1000]);
+            eq("video p1 1000", la.next("video"));
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "idle")));
+            eq("action p9 hangup", lb.next("action"));
+            eq("link p9 over Ana/Nokia N95 8GB/" + A, lb.next("link"));
+            a.audio("p1", new byte[] {9});
+            check(lb.silent("audio", 300), "no sound after the call");
+        } finally {
+            s.stop();
+        }
+    }
+
+    static void testATextGoesToThePhoneWithThatNumber() throws Exception {
+        LobbyServer s = new LobbyServer(0, "", true);
+        Log la = new Log(), lb = new Log();
+        try {
+            LobbyClient a = join(s, la, "Ana", "Friends"), b = join(s, lb, "Bob", "Friends");
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "idle")));
+            b.phones(List.of(new Phone("p9", B, "Nokia 5800", "idle")));
+            la.next("room Friends 2");
+            Thread.sleep(500);
+            String submit = "15000a8170220085000000ff02c834";            // "Hi" to 0722005800
+            a.sms("p1", submit);
+            eq("deliver p9 " + submit + " " + A + " Ana", lb.next("deliver"));
+            eq("notice p1 The text was passed on to Bob's Nokia 5800.", la.next("notice"));
+            b.sms("p9", "15000a8170220011110000ff02c834");
+            check(lb.next("notice").contains("no phone in the lobby has that number"), "nobody has 0722001111");
+            a.chat("hello");
+            eq("chat Ana: hello", lb.next("chat"));
+        } finally {
+            s.stop();
+        }
+    }
+
+    static void testLobbiesAreSeparateAndLocked() throws Exception {
+        LobbyServer s = new LobbyServer(0, "secret", true);
+        Log la = new Log(), lb = new Log(), lc = new Log();
+        try {
+            new LobbyClient("127.0.0.1", s.port(), "Eve", "guess", lc);
+            eq("error Wrong password for this lobby server.", lc.next("error"));
+            eq("closed Wrong password for this lobby server.", lc.next("closed"));
+
+            LobbyClient a = new LobbyClient("127.0.0.1", s.port(), "Ana", "secret", la);
+            LobbyClient b = new LobbyClient("127.0.0.1", s.port(), "Bob", "secret", lb);
+            la.next("welcome");
+            lb.next("welcome");
+            a.join("One", "key1");
+            la.next("joined One");
+            b.join("One", "nope");
+            eq("error Wrong key for the lobby \"One\".", lb.next("error"));
+            b.join("Two", "");
+            lb.next("joined Two");
+            check(lb.next("lobbies [{\"name\":\"One\"").contains("\"locked\":true"), "lobby One is shown as locked");
+            a.phones(List.of(new Phone("p1", A, "Nokia N95 8GB", "dialing " + B)));
+            b.phones(List.of(new Phone("p9", B, "Nokia 5800", "idle")));
+            check(lb.silent("action", 1200), "a phone in another lobby does not ring");
+            eq(2, s.people());
+            a.close();
+            eq("closed null", la.next("closed"));
+        } finally {
+            s.stop();
+        }
+        eq("closed The lobby server was stopped.", lb.next("closed"));
+    }
+}

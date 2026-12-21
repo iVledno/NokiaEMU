@@ -46,6 +46,7 @@ public final class Launcher extends JFrame {
         super("Nokia Emulator");
         this.root = root;
         this.app = new Settings(root, "app");
+        LobbyLink.init(root);
         setIconImage(PhoneFrame.icon());
         // closing the list ends the app, unless phones are open: then it only goes away
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -70,7 +71,17 @@ public final class Launcher extends JFrame {
         head.add(title);
         head.add(Box.createVerticalStrut(2));
         head.add(Theme.muted("Real phone software, running on this PC. Choose a phone to switch it on."));
-        page.add(head, BorderLayout.NORTH);
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(head, BorderLayout.CENTER);
+        JButton together = Theme.button("Play together...", false);
+        together.setToolTipText("<html>Lobbies: phones on different PCs call and text each other,<br>with live voice and video.</html>");
+        together.addActionListener(e -> LobbyWindow.open(this));
+        JPanel side = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
+        side.setOpaque(false);
+        side.add(together);
+        top.add(side, BorderLayout.EAST);
+        page.add(top, BorderLayout.NORTH);
 
         JPanel cards = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
         cards.setOpaque(false);

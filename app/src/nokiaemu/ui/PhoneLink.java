@@ -20,7 +20,8 @@ final class PhoneLink {
     private PhoneLink() { }
 
     private static final List<PhoneFrame> PHONES = new ArrayList<>();
-    private static final PhoneExchange EXCHANGE = new PhoneExchange();
+    private static PhoneExchange EXCHANGE = new PhoneExchange();
+    private static boolean inLobby;
     private static Timer timer;
 
     static void add(PhoneFrame phone) {
@@ -49,7 +50,7 @@ final class PhoneLink {
     }
 
     /** True while this phone's call is with another open phone. */
-    static boolean linked(PhoneFrame phone) { return EXCHANGE.linked(phone.linkId()); }
+    static boolean linked(PhoneFrame phone) { return EXCHANGE.linked(phone.linkId()) || LobbyLink.linked(phone.linkId()); }
 
     private static List<PhoneExchange.Phone> snapshot() {
         List<PhoneExchange.Phone> out = new ArrayList<>();
@@ -57,12 +58,19 @@ final class PhoneLink {
         return out;
     }
 
-    private static PhoneFrame byId(String id) {
+    static PhoneFrame byId(String id) {
         for (PhoneFrame f : PHONES) if (f.linkId().equals(id)) return f;
         return null;
     }
 
     private static void tick() {
+        if (LobbyLink.active()) {                    // in a lobby its server is the exchange, for this PC's phones too
+            if (!inLobby) EXCHANGE = new PhoneExchange();      // calls it had connected are the lobby's to end now
+            inLobby = true;
+            LobbyLink.report(PHONES);
+            return;
+        }
+        inLobby = false;
         for (PhoneExchange.Action a : EXCHANGE.step(snapshot())) {
             PhoneFrame f = byId(a.id());
             if (f == null) continue;
@@ -73,6 +81,10 @@ final class PhoneLink {
 
     /** A text the phone sent (SMS-SUBMIT in hex, from its modem): handed to the open phone it is addressed to. */
     static void sent(PhoneFrame from, String submitHex) {
+        if (LobbyLink.active()) {
+            LobbyLink.sent(from, submitHex);
+            return;
+        }
         try {
             String to = SmsPdu.submitDestination(submitHex);
             PhoneExchange.Phone p = PhoneExchange.find(snapshot(), from.linkId(), to);

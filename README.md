@@ -364,6 +364,37 @@ Checked on test engines: two N73s on at once, each with its own memory (the firs
 the second at its first-start questions); the first dialled 0722100073 and the second rang showing
 0722000073. Each running phone needs about as much PC memory as the first.
 
+## Play together: lobbies
+
+Phones on **different PCs** can call and text each other, with live voice and video. One person *hosts* a lobby
+server in their emulator; the others connect to that PC's address. On the server everyone picks or makes a
+**lobby** (a room with a name, optionally with a key); the open phones of the people in one lobby are one
+telephone network. Open it with **Play together...** in the phone list, or from a phone's menu.
+
+| | |
+|---|---|
+| Host | *Start hosting* opens a port on this PC (6120 unless you change it) and joins your own server. A password keeps strangers out. The window shows the addresses others on your network use |
+| From far away | the others need to reach that port: forward it (TCP) to your PC in your router and give them your public address, or put the PCs in one VPN. The emulator does not open the router by itself |
+| Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
+| Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
+| Voice | while a call is answered a call window opens on both PCs: your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute buttons for both directions. There is no echo removal – use headphones |
+| Video | *Start my camera* in the call window sends your webcam (320×240, ten pictures a second, about 100 kB a second) – each side decides for itself. Needs ffmpeg, like the phone's live camera |
+| Texts | a text sent to a number in the lobby arrives on that phone |
+| Chat | a line of text to everyone in the lobby, in the window |
+| On one PC | while a lobby is joined its server also connects the calls between your own open phones |
+
+Things to know: the microphone is on in a lobby call unless you untick *Use my microphone in lobby calls*; the
+camera is never sent until you start it; closing the call window mutes the microphone and stops the camera (the
+call itself is ended on the phone). The voice and picture are the PCs', beside the phone: the phone's own
+software still thinks it is in a plain voice call (3G video calls inside the phone are not emulated). The
+connection is **not encrypted** – host for people you know, with a password, or use a VPN. Both sides need the
+same version of the emulator.
+
+Checked on 21 December 2026 with two test phones (N95 8GB and 6124 classic), each joined to a lobby through
+its own connection: call, ring with the caller's number, answer, sound and pictures both ways (made-up tone and
+pictures), hang-up, and a text (Hi) arriving. Not checked: two real PCs over the internet, a real microphone
+and webcam, and the windows operated by hand.
+
 ## Installing apps
 
 *Install apps...* in the phone's right-click menu (also a button in Controls) takes app files from the

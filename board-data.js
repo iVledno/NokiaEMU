@@ -1,8 +1,23 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 17:19",
-  now: "6210 Navigator added (camera still black). E61 Bluetooth tried: not working yet.",
+  updated: "21 Dec 2026, 17:43",
+  now: "Play together (lobbies, voice and video calls) added and checked with two test phones. Next: reaching a host without router setup.",
   projects: [
+    {
+      name: "Play together: lobbies, voice and video calls",
+      about: "Asked 21 Dec: multiplayer with different lobbies, hosted by one player and reached from far away, with real-time voice calling and video calling.",
+      tasks: [
+        { t: "Lobby server inside the emulator", s: "done", n: "one player hosts (port 6120, optional password); several lobbies with optional keys; up to 64 people, 16 per lobby" },
+        { t: "Connect to someone's server and pick a lobby", s: "done", n: "\"Play together...\" in the phone list and in each phone's menu: host, connect, lobby list, who is in with their phones' numbers, chat" },
+        { t: "Calls between phones of a lobby", s: "done", n: "checked with two test phones (N95 8GB and 6124 classic), each joined as its own player: dial, ring with the caller's number, answer, hang up" },
+        { t: "Texts between phones of a lobby", s: "done", n: "checked: \"Hi\" arrived in the 6124's inbox from the other player's number" },
+        { t: "Real-time voice in an answered call", s: "done", n: "PC microphone to the other side and back, 16 kHz, mute buttons. Checked with a made-up tone through the lobby (415 pieces each way in 8 s) and the sound output with silence; not with a real microphone" },
+        { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). Checked with ffmpeg's test picture and made-up pictures through the lobby; not with a real webcam" },
+        { t: "Reach a host from far away", s: "doing", n: "works when the host's port is forwarded in their router or both are in one VPN. Opening the router automatically (UPnP) is being added" },
+        { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
+        { t: "Encryption", s: "todo", n: "the connection is not encrypted yet: host with a password for people you know" }
+      ]
+    },
     {
       name: "More phones at once, webcam and microphone",
       about: "Asked 21 Dec: run several phones (also the same model more than once), give each its own number, call and text between them; the PC's webcam as the phone's live camera; the PC's microphone as the phone's.",
@@ -31,7 +46,7 @@ window.BOARD = {
         { t: "Bluetooth on, file offered", s: "done" },
         { t: "FM radio tunes and seeks", s: "done", n: "needed the newer tuner interface (as the 5800). No sound" },
         { t: "Camera", s: "blocked", n: "opens and reserves our camera, then stays black: it never starts the viewfinder. Cause not found yet" },
-        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet" },
+        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet. Also seen 21 Dec: after the key lock came on over a \"1 new message\" note the screen stopped reacting to keys (cause not found)" },
         { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" }
       ]
     },

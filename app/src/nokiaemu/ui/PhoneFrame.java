@@ -128,6 +128,7 @@ public final class PhoneFrame extends JFrame {
             if (++pollCount % 2 == 0) pollSent();
         });
         callPoll.start();
+        LobbyLink.init(root);
         PhoneLink.add(this);
 
         double zoom = settings.getDouble("zoom", 1.5);
@@ -298,6 +299,7 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("TV-out window", this::showTv));
         menu.add(item("Files for the phone...", this::openFiles));
         menu.add(item("Install apps...", this::showInstaller));
+        menu.add(item("Play together (lobbies)...", () -> LobbyWindow.open(this)));
         menu.add(item("Keyboard keys...", this::showKeys));
         if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();

@@ -22,13 +22,13 @@ import nokiaemu.ui.PhoneFrame;
  *   nokiaemu PHONE-FOLDER         start that phone at once (a folder name under phones/)
  *   nokiaemu PHONE-FOLDER --copy N   start a further copy of it (2..9): its own memory, files and number
  * Options for checking a build: --state NAME (start in that slide state),
- * --selfcheck DIR key,key,... (see ui.SelfCheck), --snapshot-launcher FILE.
+ * --selfcheck DIR key,key,... (see ui.SelfCheck), --snapshot-launcher FILE, --snapshot-lobby FILE FILE.
  */
 public final class Main {
     private static FileLock instanceLock;          // held for the life of the process
 
     public static void main(String[] args) {
-        String startState = null, checkDir = null, checkKeys = null, launcherShot = null;
+        String startState = null, checkDir = null, checkKeys = null, launcherShot = null, lobbyShot = null, callShot = null;
         int copy = 1;
         List<String> rest = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
@@ -42,6 +42,7 @@ public final class Main {
                 }
             }
             else if (args[i].equals("--snapshot-launcher") && i + 1 < args.length) launcherShot = args[++i];
+            else if (args[i].equals("--snapshot-lobby") && i + 2 < args.length) { lobbyShot = args[++i]; callShot = args[++i]; }
             else rest.add(args[i]);
         }
         Path root = Path.of("").toAbsolutePath();
@@ -52,6 +53,18 @@ public final class Main {
         }
         if (!Files.isDirectory(root.resolve("phones"))) {
             die("The phones folder was not found in\n" + root + "\n\nStart the emulator with run.bat from its own folder.");
+        }
+        if (lobbyShot != null) {                    // layout check only: nothing is connected, heard or filmed
+            String a = lobbyShot, b = callShot;
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    nokiaemu.ui.LobbyWindow.snapshots(root, Path.of(a), Path.of(b));
+                } catch (IOException | RuntimeException e) {
+                    System.out.println("snapshot failed: " + e);
+                }
+                System.exit(0);
+            });
+            return;
         }
         if (launcherShot != null) {                 // layout check only: no phone is started
             String file = launcherShot;
