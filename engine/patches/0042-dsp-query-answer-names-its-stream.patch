@@ -1,0 +1,25 @@
+diff -ruN a/src/standins/ehwa/ehwa.cpp b/src/standins/ehwa/ehwa.cpp
+--- a/src/standins/ehwa/ehwa.cpp
++++ b/src/standins/ehwa/ehwa.cpp
+@@ -660,9 +660,11 @@
+ 		TUint32 b[2] = {0, 0}, m[5] = {0, 0, 0, 0, 0};
+ 		Kern::ThreadRawRead(aClient, a2, b, sizeof(b));
+ 		Kern::ThreadRawRead(aClient, (TAny*)b[1], m, sizeof(m));	// len, max, cmd, arg1, arg2
+-		TUint16 eapCmd = 0;
++		TUint16 eapCmd = 0, eapArg = 0;
+ 		if (m[2] == 0x20000000 && m[3])
+ 			Kern::ThreadRawRead(aClient, (TAny*)m[3], &eapCmd, 2);	// payload u16[0]
++		if (m[2] == 0x20000000 && m[3] && m[4] >= 4)
++			Kern::ThreadRawRead(aClient, (TUint8*)m[3] + 2, &eapArg, 2);	// payload u16[1]: the stream a query is about
+ 		Kern::Printf("SYBSTUB: Hwa node send cmd %08x ptr %08x len %d eap %d", m[2], m[3], m[4], eapCmd);
+ 		if (m[2] == 0x20000000 && m[3] && m[4] && eapCmd != 1)
+ 			{
+@@ -704,7 +706,7 @@
+ 				}
+ 			return KErrNone;
+ 			}
+-		n->iReply[0] = (eapCmd == 4) ? 4 : 0;	// u16[0] = reply command (0 = ack, 4 = query answer)
++		n->iReply[0] = (eapCmd == 4) ? (4 | (eapArg << 16)) : 0;	// u16[0] = reply command (0 = ack, 4 = query answer), u16[1] = the stream asked about
+ 		n->iReply[1] = 0;
+ 		n->iReply[2] = 0;
+ 		TRequestStatus* send = (TRequestStatus*)b[0];

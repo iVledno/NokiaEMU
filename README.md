@@ -315,7 +315,7 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-e61.sh
 | Keys | soft keys, Menu, Call, End, the joystick and the whole keyboard, on the picture and on the PC keyboard |
 | Typing | letters; digits with the blue arrow key (on the home screen the digit keys dial without it); `, ;` and `. :`; both Shift keys; Backspace, Enter, Space; *Chr* opens the symbol table. The codes of the `( &`, `) /` and `@ '` keys are not known: the first two write `[` and `]`, the third opens the symbol table (where `@`, `(`, `)` and `/` are). The e-mail key does nothing |
 | SIM card | the SIM is accepted and the signal bars are shown |
-| Calls | **only with the phone on *Silent*** (Power key – *Silent*): an incoming call shows the caller's number, Call answers, End hangs up; a dialled call connects. With a ringing profile the phone stops reacting when a call comes in and has to be switched off and on: playing the ringing tone is what stops it, and the cause is not found yet. Its number among the open phones is 0722000061 |
+| Calls | an incoming call rings and shows the caller's number, Call answers, End hangs up, a call the caller gives up shows as a missed call; a dialled call connects. The ringing profiles work since engine patch 0042: before it the phone stopped reacting at the first key during ringing (stopping the tone asked the sound chip a question whose answer the phone did not accept). No ringing tone is heard |
 | Text messages | an incoming text arrives ("1 new message") and opens with the sender's number. Sending one was not tried |
 | Battery | the level set in Controls shows in the battery bars |
 | Not tried | Bluetooth, WLAN, installing apps, sound |

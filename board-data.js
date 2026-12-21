@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 22:40",
-  now: "6210 Navigator: camera and app install work now. Video calls fixed. Next: the E61's ringing freeze and Bluetooth.",
+  updated: "21 Dec 2026, 22:56",
+  now: "E61: calls now work with a ringing profile (the freeze is fixed). 6210 camera and app install work. Video calls fixed. Next: the E61's Bluetooth and untried parts, then the N73.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -53,7 +53,7 @@ window.BOARD = {
     },
     {
       name: "Nokia E61",
-      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls work only on the Silent profile so far.",
+      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls, texts, battery and typing work.",
       tasks: [
         { t: "Firmware unpacked and taken into the engine", s: "done" },
         { t: "Engine model checked against this firmware", s: "done", n: "the engine's draft model is for exactly this firmware version" },
@@ -64,7 +64,7 @@ window.BOARD = {
         { t: "SIM in, signal bars shown", s: "done" },
         { t: "Text message in", s: "done", n: "\"1 new message\", opens with the sender's number. Sending not tried" },
         { t: "Calls on the Silent profile", s: "done", n: "incoming: number shown, Call answers, End hangs up; dialled call connects" },
-        { t: "Calls with a ringing profile", s: "blocked", n: "the phone stops reacting when a call comes in while the ringing tone plays; every program sits idle, the cause is not found. Until then: Power key - Silent" },
+        { t: "Calls with a ringing profile", s: "done", n: "fixed 21 Dec (engine patch 0042). Found with a kernel message trace: the first key stops the ringing tone, the audio server then asks the sound chip about its stream and waits; our stand-in's answer did not name the stream, so it was ignored. Answer, hang up and a missed call checked on General" },
         { t: "Battery bars follow Controls", s: "done" },
         { t: "Typing from the PC keyboard", s: "done" },
         { t: "Bluetooth", s: "blocked", n: "tried 21 Dec with the E71's chip-driver stand-in: the E61's older Bluetooth software starts talking to it, then stops (panic E32USER-CBase 45 after the second vendor command). Taken out again so the phone stays stable; needs its own handling" },
