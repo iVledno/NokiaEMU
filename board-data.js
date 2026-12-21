@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 14:17",
-  now: "Now: adding the Nokia 6124 classic (from the 6121 classic firmware in the folder). Live webcam and several copies of a phone are done.",
+  updated: "21 Dec 2026, 14:19",
+  now: "Now: Nokia 6124 classic - first image is building. Done today: several copies of one phone with own numbers, live webcam as the phone's camera, N73 battery.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -11,8 +11,23 @@ window.BOARD = {
         { t: "A number for each instance", s: "done", n: "done: every copy has its own number (second N95 0722100095 ...), changeable in Controls - SIM card" },
         { t: "Calls and texts between any open instances", s: "done", n: "call checked between two N73 copies (first dials, second rings with the caller's number); texts use the same exchange as before" },
         { t: "Live picture from the PC's webcam in the phone's Camera", s: "done", n: "done 21 Dec (engine patch 0036): Controls - Camera - 'The phone's camera sees this PC's webcam, live'. Viewfinder moves (about 8 pictures a second), a photo is what the webcam saw. Needs ffmpeg; restart the phone once the first time. Checked on N95 and 5800 test phones with a moving test pattern, not the real webcam" },
-        { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" },
-        { t: "Nokia 6124 classic added as a phone", s: "todo", n: "asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin the 6121 classic (RM-308 v05.11) is, so it is built from that" }
+        { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" }
+      ]
+    },
+    {
+      name: "Nokia 6124 classic",
+      about: "Asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin, the 6121 classic (RM-308 v05.11, S60 3rd Edition FP1, 240x320), is, so the phone runs that software. Goal: the same features as the other phones.",
+      tasks: [
+        { t: "Firmware unpacked and taken into the engine", s: "done", n: "RM-308 05.11: core + language pack (Baltic set, English included); archive only unpacked, nothing run" },
+        { t: "Engine model made (from the E71's, same chip family)", s: "done", n: "nokia-6121c-rm308: 240x320 upright screen, no WLAN, no GPS, 2 MP camera, Bluetooth" },
+        { t: "First phone image built", s: "doing", n: "building now" },
+        { t: "Boots to the home screen", s: "todo" },
+        { t: "Keys mapped (keypad, soft keys, call, end, menu, clear)", s: "todo" },
+        { t: "Phone window from the picture you sent, with pressable keys", s: "todo", n: "upscaled like the other phones" },
+        { t: "SIM in, network shown; calls and texts", s: "todo" },
+        { t: "Camera (with the live webcam), Bluetooth, FM radio", s: "todo" },
+        { t: "Install apps, files, clock, battery", s: "todo" },
+        { t: "In the phone list, README and setup script", s: "todo" }
       ]
     },
     {
