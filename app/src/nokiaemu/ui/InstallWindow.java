@@ -208,12 +208,6 @@ final class InstallWindow extends JDialog {
      */
     private String installLimit() {
         if (profile.has("install")) return null;
-        if (profile.id.startsWith("5800")) {
-            return "<b>Not working on this phone yet.</b> The files do reach its memory card, but when they were tried<br>"
-                    + "the 5800 answered \"Unable to open. File type not supported\" for a .jar and for a .sis, and its<br>"
-                    + "Application manager listed no installation files. Sent over Bluetooth, a .jar opened the installer<br>"
-                    + "from the Inbox, which then stopped after its security question. The engine has to learn this first.";
-        }
         if (profile.id.startsWith("n73")) {
             return "<b>Not working on this phone yet.</b> The files do reach its memory card and the phone's installer<br>"
                     + "starts and asks its questions, but when a Java app was tried the installer stopped while<br>"
@@ -244,9 +238,14 @@ final class InstallWindow extends JDialog {
                     + "\"Receive message via Bluetooth from My PC?\" – answer Yes. The file is then in<br>"
                     + "Messaging – Inbox: open it there and the phone's installer starts.<br><br>");
         }
-        t.append("<b>").append(bluetooth ? "At the next start:" : "After the restart:").append("</b> the file is in the folder <b>").append(folderOnPhone())
-                .append("</b> of the phone's ").append(memoryName()).append(".<br>Open ").append(fileManager())
-                .append(", go to that folder and open the file: the installer starts.<br><br>");
+        if (profile.id.startsWith("5800")) {
+            t.append("<b>At the next start:</b> the file is copied to <b>Installed files</b> on the memory card, but the 5800's<br>"
+                    + "File manager answers \"File type not supported\" for app files in the emulator. Use Bluetooth.<br><br>");
+        } else {
+            t.append("<b>").append(bluetooth ? "At the next start:" : "After the restart:").append("</b> the file is in the folder <b>").append(folderOnPhone())
+                    .append("</b> of the phone's ").append(memoryName()).append(".<br>Open ").append(fileManager())
+                    .append(", go to that folder and open the file: the installer starts.<br><br>");
+        }
 t.append("The phone's installer asks its own questions: \"Install …?\", a warning that the app is<br>"
                 + "untrusted (Continue), and where to install it. The app is then in Applications.<br><br>"
                 + "If it refuses an unsigned app: App. manager – Options – Settings –<br>Software installation – All, then open the file again.<br>"

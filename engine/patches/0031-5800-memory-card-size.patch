@@ -1,0 +1,13 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index abd9823..5186c54 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -73,7 +73,7 @@ letter = "E"
+ local_drive = 2
+ kind = "nvmem2"
+ image = "nvmemory2.img"
+-size = "1G"
++size = "1900M"
+ removable = true
+ flags = "FS_FORMAT_CORRUPT,FS_SCANDRIVE"
+ 

@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 04:26",
-  now: "Working unattended (you are asleep). Phones now call and text each other (N95 and 5800 checked both ways). Next: remove the drawn skins, fix the app installer on the 5800/N73, add the Nokia N82, prepare for GitHub",
+  updated: "21 Dec 2026, 04:57",
+  now: "Working unattended (you are asleep). Done since you left: phones call and text each other, drawn skins removed, 5800 app installer fixed. Next: N73 installer, Nokia N82, prepare for GitHub",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -162,8 +162,9 @@ window.BOARD = {
         { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "5800: neither .jar nor .sis is recognised as an install file (File manager and Application manager). N73: Installer panics KERN-EXEC 0 during a Java install. When one works, add \"install\" to that phone's features in phone.json and the window drops its warning" },
         { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
         { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "blocked", n: "after the security question the phone's installer crashes (USER 11); engine work needed" },
-        { t: "Fix the 5800 installer completely", s: "todo", n: "asked 21 Dec: the installer crashes after its security question (Installer Panic USER 11); find the cause in the engine and fix it" },
-        { t: "Fix installing on the N73", s: "todo", n: "needs a way to get the file to the phone (no Bluetooth there yet) and a working installer" }
+        { t: "Fix the 5800 installer", s: "done", n: "cause: a mistake in the 5800's own firmware - its 'install to which memory' list crashes while a drive has 1000-1023 MB free, and the empty card was exactly 1 GB. Card is now 1900 MB (old cards are enlarged with their files kept, engine patch 0031). Java app: 'Installation complete' and it runs. Symbian app: installs (phone date set back for its 2010 signature)" },
+        { t: "Fix installing on the N73", s: "todo", n: "needs a way to get the file to the phone (no Bluetooth there yet) and a working installer" },
+        { t: "5800: open app files from File manager", s: "todo", n: "File manager answers 'File type not supported' for .jar; installing from a Bluetooth message works, so the Install window points there" }
       ]
     },
     {

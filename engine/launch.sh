@@ -100,6 +100,31 @@ for kind in nvmem nvmem2; do
   fi
 done
 
+# A memory card smaller than the model now asks for is moved into one of the model's size, with everything on it.
+# (The 5800's own "install to which memory" list crashes while a drive has 1000 to 1023 MB free, because its
+# firmware writes that figure into five characters. An empty 1 GB card is always in that range.)
+grow_card() {
+  local img="$DRIVES/nvmemory2.img" toml="$ENGINE/models/${DEVICE%%@*}/model.toml" want have new rc old_n new_n
+  want="$(awk '/^\[\[board.drives\]\]/{k=0} /^kind = "nvmem2"/{k=1} k&&/^size = /{gsub(/"/,"",$3); print $3}' "$toml" 2> /dev/null | head -1)"
+  want="$(numfmt --from=iec "${want:-0}" 2> /dev/null || echo 0)"; have="$(stat -c %s "$img")"
+  [ "$want" -gt "$have" ] || return 0
+  command -v mformat > /dev/null && command -v mcopy > /dev/null || return 0
+  mdir -i "$img" :: > /dev/null 2>&1 || return 0      # never formatted by the phone: nothing to move
+  new="$img.new"; rc="$HOME_DIR/mtoolsrc"; rm -f "$new"
+  printf 'drive o: file="%s"\ndrive n: file="%s"\nmtools_skip_check=1\n' "$img" "$new" > "$rc"
+  truncate -s "$want" "$new" && MTOOLSRC="$rc" mformat -F -c 8 n: || { rm -f "$new"; return 0; }
+  for at in 71 3143; do printf '           ' | dd of="$new" bs=1 seek="$at" conv=notrunc 2> /dev/null; done   # no "NO NAME" label (boot sector and its copy)
+  old_n="$(MTOOLSRC="$rc" mdir -/ -a -b o: 2> /dev/null | wc -l)"
+  [ "$old_n" -gt 0 ] && MTOOLSRC="$rc" mcopy -s -p -m -Q -n "o:/*" n:/ > /dev/null 2>&1
+  new_n="$(MTOOLSRC="$rc" mdir -/ -a -b n: 2> /dev/null | wc -l)"
+  if [ "$new_n" -ge "$old_n" ]; then
+    mv -f "$new" "$img" && echo "NOKIAEMU: the memory card is now $((want >> 20)) MB (was $((have >> 20)) MB), $new_n files and folders moved"
+  else
+    rm -f "$new"; echo "NOKIAEMU: the memory card could not be enlarged ($new_n of $old_n entries copied); it stays as it was"
+  fi
+}
+[ -f "$DRIVES/nvmemory2.img" ] && grow_card
+
 # Files in and out of the phone's mass memory (a FAT image), while the phone is off.
 phone_folder() {                 # where a loose file belongs on the phone, by its type
   case "$(printf '%s' "${1##*.}" | tr 'A-Z' 'a-z')" in
