@@ -238,7 +238,7 @@ final class InstallWindow extends JDialog {
                 .append(", go to that folder and open the file: the installer starts.<br><br>");
         t.append("The phone's installer asks its own questions: \"Install …?\", a warning that the app is<br>"
                 + "untrusted (Continue), and where to install it. The app is then in Applications.<br><br>"
-                + "If it refuses an unsigned app: App. manager – Options – Settings –<br>Software installation – All, then open the file again.<br>"
+                + "If it refuses an unsigned app (the E71 says \"Certificate error\"): App. manager – Options –<br>Settings – Software installation – All, then open the file again.<br>"
                 + "<b>\"Expired certificate\"</b> is the phone's answer to an old app: its signature was valid for<br>"
                 + "a limited time. Set the phone's date back to a year when the app was new (Clock –<br>"
                 + "Options – Settings – Date), install it, then set the date right again.<br>"

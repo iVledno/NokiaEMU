@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 12:36",
-  now: "App installer: every phone now installs by both routes it has. N73 fixed by engine patch 0033, the 5800's File manager route by 0034 (both kernel fixes).",
+  updated: "21 Dec 2026, 13:01",
+  now: "App installer: Java and Symbian apps install on all five phones. Kernel fixes 0033 (N73) and 0034 (5800 File manager); Symbian app now also checked on the E71 and N82.",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -158,7 +158,7 @@ window.BOARD = {
         { t: "Installer window: choose files, see what is waiting and what was sent", s: "done", n: "Install apps... in the phone's right-click menu and in Controls: choose or drop .jar, .jad, .sis, .sisx; shows the app's name, version and which S60 edition a Symbian file names; lists waiting and sent files; remove, offer again, move to the other way. Pictured without a phone attached; not yet clicked inside the running app" },
         { t: "Explain the phone's own questions", s: "done", n: "the window says where the file turns up and what to open, the untrusted warning, Software installation - All, and what the phone's 'Expired certificate' means (set the phone's date back), which was met and solved on the N95" },
         { t: "Test: one Java app on the N95 and on the 5800", s: "done", n: "N95 8GB from File mgr., 5800 from the Bluetooth Inbox and from File mgr., N73 from File manager: installed and runs" },
-        { t: "Test: one Symbian .sis app on each", s: "done", n: "sqlite3_selfsigned.sis installed on the N95 8GB, the 5800 and the N73 (phone date set back, its certificate is from 2010); not tried on the E71 and N82" },
+        { t: "Test: one Symbian .sis app on each", s: "done", n: "sqlite3_selfsigned.sis installed on all five phones (phone date set back, its certificate is from 2010). 21 Dec: E71 and N82 from File mgr. - Installs; the E71 first needs Software installation set to All, as a real one does" },
         { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "done", n: "5800: memory card size (patch 0031). N73: kernel fix (patch 0033). Both checked on test engines" },
         { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
         { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "done", n: "was the memory-card-size crash, fixed by patch 0031" },

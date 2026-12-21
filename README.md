@@ -168,7 +168,7 @@ Its firmware is added to an installed engine with `bash engine/setup-n82.sh /mnt
 | WLAN | WLAN wizard lists the networks of the PC side (the open one and the WPA2 one). Connecting was not tried |
 | Bluetooth | switches on; a file sent from the PC is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox. Pairing and sending from the phone were not tried |
 | FM radio | Visual Radio opens with the tuner (it asks for the region first). Scanning and saved stations were not tried on this phone; no sound, as on the others |
-| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. Symbian apps and the next-start way were not tried |
+| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. A Symbian app put on the memory card at the next start installed from *File mgr. – memory card – Installs* and is listed in App. manager (phone date set back for its old certificate). A Java app by the next-start way was not opened |
 | Typing | uses the N95's key map (same key codes); not checked on this phone |
 | Battery, sound, internet, files from the PC, phones talking | not checked on this phone |
 
@@ -204,7 +204,7 @@ test engine on 21 Dec 2026.
 | GPS | *GPS data – Position* shows the latitude and longitude set in Controls, with accuracy and altitude. Maps was not opened on this phone |
 | WLAN | the phone finds the two test networks; the open one connects and the browser loaded a web page over it. The network with a key was listed but not joined in the check |
 | Bluetooth | switches on (the phone asks for its name the first time), finds *My PC* and pairs with it with a passcode; a file dropped for the phone arrives in Messaging – Inbox, and a picture sent from Gallery arrives on the PC side. The Bluetooth driver needed two changes for this phone (patch 0027) |
-| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app was not tried |
+| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app put on the memory card at the next start installed from *Office – File mgr. – memory card – Installs*, after *Software installation* was set to *All* (see *Installing apps*) |
 | FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). No sound, as on the other phones (engine patch 0029) |
 
 ## Phones talking to each other
@@ -255,8 +255,17 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   was not installed a second time from the Inbox.
 - **E71, Java app over Bluetooth (21 Dec 2026):** it arrived in the Inbox; opening it started the
   installer ("Install Hello Emulator?", the untrusted warning, the details, where to install), it
-  installed, and it is in *Installations* and starts. The Symbian app and the next-start way were not
-  tried on the E71.
+  installed, and it is in *Installations* and starts.
+- **E71, Symbian app at the next start (21 Dec 2026):** the file was in *Office – File mgr. – memory card
+  – Installs*. At first the phone answered "Certificate error. Contact the application supplier." – a new
+  E71 only accepts signed apps, as the real phone does. After *Installations – App. mgr. – Options –
+  Settings – Software installation – All* (and the date set back to 2011 for this app's old certificate)
+  it asked its questions and installed; the phone's installation log lists it as installed. The Java app
+  beside it was shown as an app file but not opened this way.
+- **N82, Symbian app at the next start (21 Dec 2026):** from *Tools – File mgr. – memory card – Installs*
+  the phone asked "Install sqlite3?", gave the untrusted warning, the details, where to install and what
+  the app may do, and App. manager then lists it as installed (date set back to 2011 as well). The Java
+  app beside it was not opened this way.
 - **5800 XpressMusic, over Bluetooth (21 Dec 2026):** the Java app opened the installer from the Inbox,
   asked its questions (the untrusted warning, *Install to: C: Phone mem. / E: Memory card*), showed
   "Installation complete", and *Start* ran it. The Symbian app answered "Expired certificate" until the
