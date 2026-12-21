@@ -30,6 +30,18 @@ if [ ! -d roms/RM-356/31.0.101 ]; then
     python3 tools/fw/store.py import "$FW" < /dev/null || die "tools/fw/store.py import failed"
 fi
 python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die "tools/fw/inventory.py failed"
+# Engine patch 0034: when a driver writes straight into a buffer a program passed in a request, the kernel
+# keeps the request's own note of the buffer's length in step. Without it the 5800's File manager gets the
+# first bytes of a file back with length 0 and cannot open app files ("File type not supported"). The engine
+# applies its kernel patches only when its source tree is first set up, so an engine built before 0034 gets
+# this one here.
+KSRC=build/epocroot/sf/os/kernelhwsrv
+KPATCH="$ENGINE/patches/kernelhwsrv/policy/0031-driver-write-keeps-message-length.patch"
+[ -f "$KPATCH" ] || die "the engine has no kernel fix for the 5800's File manager yet: run engine/setup.sh again (it applies engine patch 0034)"
+if ! grep -q 'a driver has written straight into a descriptor of this thread' "$KSRC/kernel/eka/kernel/sthread.cpp" 2> /dev/null; then
+    say "applying the kernel fix for opening app files"
+    patch -s -p1 -d "$KSRC" < "$KPATCH" || die "the kernel fix could not be applied to $KSRC"
+fi
 say "building the phone image"
 # The image holds a library of ours that is linked against the firmware's own files: the camera
 # (src/adaptation/n95camera with the newer camera interface, engine patch 0023) and the GPS receiver, with copies

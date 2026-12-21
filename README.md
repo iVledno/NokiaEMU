@@ -105,7 +105,7 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Bluetooth | *Settings → Connectivity → Bluetooth*: switches on (tap the switch once), *Options → New paired device* finds "My PC" and pairs with a passcode; a file dropped in `phone-files/5800-xm/bluetooth-send` arrives in Messaging – Inbox, and a photo sent from Gallery (*Send → Via Bluetooth*) arrives in `phone-files/5800-xm/bluetooth` (engine patch 0028; checked on the test engine, not through the app window) |
 | FM radio | *Music → Radio*: choose the region *Other*, answer *Yes* to the automatic scan, and it finds and saves the stations of the list; the next/previous buttons step through them (engine patch 0029). No sound |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
-| Installing apps | Java and Symbian apps sent over Bluetooth install from *Messaging – Inbox* (see *Installing apps*; engine patch 0031) |
+| Installing apps | Java and Symbian apps install both ways: sent over Bluetooth, from *Messaging – Inbox*, and put on the memory card at the next start, from *File mgr. – Installed files* (see *Installing apps*; engine patches 0031 and 0034) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
 Not working on the 5800 yet: video clips have no sound, and the radio is silent; some things take
@@ -261,9 +261,18 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   asked its questions (the untrusted warning, *Install to: C: Phone mem. / E: Memory card*), showed
   "Installation complete", and *Start* ran it. The Symbian app answered "Expired certificate" until the
   phone's date was set back to 2011; then it asked the same questions plus the list of what the app may
-  do, and the phone's install log recorded success. **Use Bluetooth on the 5800:** a file copied to
-  *Installed files* at the next start is there, but the 5800's File manager answers "Unable to open. File
-  type not supported." for app files in the emulator (not solved).
+  do, and the phone's install log recorded success.
+- **5800 XpressMusic, at the next start (21 Dec 2026):** from *File mgr. – E: Memory card – Installed
+  files* the Java app opened the installer, asked its questions and showed "Installation complete"; the
+  Symbian app asked its questions, showed "Installing" and returned to the list (its closing note was not caught).
+  Before, File manager answered "Unable to open. File type not supported." for every app file and showed
+  a "?" beside Java files. The cause was in the engine's kernel: File manager asks for the first 256
+  bytes of a file to learn its type; the 5800's file server first hands back an empty buffer and then lets
+  the memory card's driver fill it in directly, and the kernel, when the request finished, wrote the
+  "empty" length back over the driver's. The bytes arrived but with length 0, so no file had a type.
+  The kernel now keeps the two in step (engine patch 0034; `engine/setup-5800.sh` applies it and builds
+  the kernel again). The kernel is shared: the N95 8GB image was built again with it, starts and rings on an
+  incoming call; the N73, E71 and N82 images were not built again.
   The installer used to stop after the security question. The cause is a mistake in the 5800's own
   firmware: its "install to which memory" list crashes while a drive has between 1000 and 1023 MB free,
   and the emulator's empty memory card was exactly 1 GB. The card is now 1900 MB (engine patch 0031); a

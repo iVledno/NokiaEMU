@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 11:14",
-  now: "App installer: the N73 now installs Java and Symbian apps (kernel fix, engine patch 0033). Next: the 5800's File manager route.",
+  updated: "21 Dec 2026, 12:36",
+  now: "App installer: every phone now installs by both routes it has. N73 fixed by engine patch 0033, the 5800's File manager route by 0034 (both kernel fixes).",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -157,14 +157,14 @@ window.BOARD = {
         { t: "Find the quickest way a file can reach a running phone", s: "done", n: "N95 8GB: a Bluetooth push arrives live in Messaging - Inbox and opening it starts the phone's installer (checked). Every phone: files in to-phone/Installs are copied to the phone's memory at its start (checked on all three)" },
         { t: "Installer window: choose files, see what is waiting and what was sent", s: "done", n: "Install apps... in the phone's right-click menu and in Controls: choose or drop .jar, .jad, .sis, .sisx; shows the app's name, version and which S60 edition a Symbian file names; lists waiting and sent files; remove, offer again, move to the other way. Pictured without a phone attached; not yet clicked inside the running app" },
         { t: "Explain the phone's own questions", s: "done", n: "the window says where the file turns up and what to open, the untrusted warning, Software installation - All, and what the phone's 'Expired certificate' means (set the phone's date back), which was met and solved on the N95" },
-        { t: "Test: one Java app on the N95 and on the 5800", s: "done", n: "N95 8GB from File mgr., 5800 from the Bluetooth Inbox, N73 from File manager: installed and runs" },
+        { t: "Test: one Java app on the N95 and on the 5800", s: "done", n: "N95 8GB from File mgr., 5800 from the Bluetooth Inbox and from File mgr., N73 from File manager: installed and runs" },
         { t: "Test: one Symbian .sis app on each", s: "done", n: "sqlite3_selfsigned.sis installed on the N95 8GB, the 5800 and the N73 (phone date set back, its certificate is from 2010); not tried on the E71 and N82" },
         { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "done", n: "5800: memory card size (patch 0031). N73: kernel fix (patch 0033). Both checked on test engines" },
         { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
         { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "done", n: "was the memory-card-size crash, fixed by patch 0031" },
         { t: "Fix the 5800 installer", s: "done", n: "cause: a mistake in the 5800's own firmware - its 'install to which memory' list crashes while a drive has 1000-1023 MB free, and the empty card was exactly 1 GB. Card is now 1900 MB (old cards are enlarged with their files kept, engine patch 0031). Java app: 'Installation complete' and it runs. Symbian app: installs (phone date set back for its 2010 signature)" },
         { t: "Fix installing on the N73", s: "done", n: "21 Dec: a Java app and a Symbian app install from File manager - Installed files, and the Java app starts. Cause of the old hang: the phone's Java manager started a helper thread and only then began waiting for its 'ready' signal; in the emulator the helper ran first and the signal was lost. Fixed in the engine's kernel (patch 0033)" },
-        { t: "5800: open app files from File manager", s: "todo", n: "File manager answers 'File type not supported' for .jar; installing from a Bluetooth message works, so the Install window points there" }
+        { t: "5800: open app files from File manager", s: "done", n: "21 Dec: a Java app and a Symbian app start their installers from File mgr. - Installed files; the Java one ended with 'Installation complete'. Cause of 'File type not supported': the engine's kernel wrote an old 'empty' length back over the file data the memory card driver had just delivered, so File manager never saw the first bytes of any file. Fixed in the kernel (engine patch 0034)" }
       ]
     },
     {

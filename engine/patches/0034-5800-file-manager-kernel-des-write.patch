@@ -1,0 +1,32 @@
+diff --git a/patches/kernelhwsrv/policy/0031-driver-write-keeps-message-length.patch b/patches/kernelhwsrv/policy/0031-driver-write-keeps-message-length.patch
+new file mode 100644
+index 0000000..d91e5e4
+--- /dev/null
++++ b/patches/kernelhwsrv/policy/0031-driver-write-keeps-message-length.patch
+@@ -0,0 +1,26 @@
++--- a/kernel/eka/kernel/sthread.cpp
+++++ b/kernel/eka/kernel/sthread.cpp
++@@ -1501,6 +1501,23 @@
++ 	if (r!=KErrNone)
++ 		return r;
++ 	r = DoDesWrite(aPtr, d, aSrc, aLength, anOffset, aMode, anOriginatingThread);
+++	// qembian: a driver has written straight into a descriptor of this thread and set its length. If the thread
+++	// passed that descriptor in a message it is still waiting on, the message keeps its own copy of the length
+++	// and writes it back when the message completes (RMessageK::CallbackFunc). Keep that copy in step, or an
+++	// earlier write through the message wins. The Nokia 5800's file server does exactly this for
+++	// RFs::ReadFileSection(): it writes an empty descriptor through the message, then the memory card's driver
+++	// writes the file data directly, and the client got its data back with length 0 (the phone's File manager
+++	// then could not tell what kind of file it had: "Unable to open. File type not supported").
+++	if (r >= 0 && !(aMode & KDoNotUpdateDesLength))
+++		{
+++		RMessageK* m = iSyncMsgPtr;
+++		if (m && !m->IsFree())
+++			{
+++			for (TInt i=0; i<KMaxMessageArguments; ++i)
+++				if (m->IsDescriptor(i) && m->Descriptor(i).IsSet() && m->Ptr(i) == aPtr)
+++					m->Descriptor(i).SetTypeAndLength(r);
+++			}
+++		}
++ 	return r < KErrNone ? r : KErrNone;
++ 	}
++ 
