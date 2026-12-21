@@ -30,8 +30,7 @@ public class MakeSkin6124 {
     public static void main(String[] a) throws Exception {
         File dir = new File("phones/6124c-photo");
         BufferedImage src = ImageIO.read(new File(dir, "source/photo-4x.png"));
-        BufferedImage cut = removeGround(src);
-        smoothOutline(cut);
+        BufferedImage cut = traceOutline(src);
         Lettering6124.apply(cut);
         Graphics2D g = cut.createGraphics();
         g.setColor(Color.BLACK);
@@ -42,7 +41,129 @@ public class MakeSkin6124 {
         System.out.println("wrote art/phone.png " + cut.getWidth() + "x" + cut.getHeight());
     }
 
-    /** The cut-out's edge follows the photograph's pixels, enlarged: here it becomes one smooth line, a little inside. */
+    /**
+     * The phone's outline, traced: in every row the phone runs from its first pixel that is not ground to its last
+     * dark pixel (the photograph has a soft grey shadow on the right, which is left out that way), and the two
+     * edges are then smoothed along the phone so they are clean lines. Everything between them is the phone.
+     */
+    static BufferedImage traceOutline(BufferedImage src) {
+        int w = src.getWidth(), h = src.getHeight();
+        double[] left = new double[h], right = new double[h];
+        for (int y = 0; y < h; y++) {
+            int l = -1, r = -1;
+            for (int x = 0; x < w; x++) {
+                int lo = low(src.getRGB(x, y));
+                if (l < 0 && lo < 185) l = x;
+                if (lo < 120) r = x;
+            }
+            if (l < 0 || r < 0 || r - l < 40) { left[y] = Double.NaN; right[y] = Double.NaN; continue; }
+            left[y] = l; right[y] = r + 3;
+        }
+        left = even(left, true); right = even(right, false);
+        // the same down every column, for the top and bottom ends, where the edge runs along the rows
+        double[] top = new double[w], bottom = new double[w];
+        for (int x = 0; x < w; x++) {
+            int t = -1, b = -1;
+            for (int y = 0; y < h; y++) {
+                int lo = low(src.getRGB(x, y));
+                if (t < 0 && lo < 185) t = y;
+                if (lo < 120) b = y;
+            }
+            if (t < 0 || b < 0 || b - t < 40) { top[x] = Double.NaN; bottom[x] = Double.NaN; continue; }
+            top[x] = t; bottom[x] = b + 3;
+        }
+        top = even(top, true); bottom = even(bottom, false);
+        // One clean shape is fitted to the four traced edges: straight sides where the middle of each edge
+        // lies, and at each end the corner radius that follows the traced edge best.
+        double lx = middle(left), rx = middle(right), ty = middle(top), by = middle(bottom);
+        double rt = radius(left, lx, ty, 1), rb = radius(left, lx, by, -1);
+        System.out.println("outline: x " + lx + ".." + rx + ", y " + ty + ".." + by + ", corner radius " + rt + " top, " + rb + " bottom");
+        java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double();
+        double k = 0.5523;
+        p.moveTo(lx + rt, ty); p.lineTo(rx - rt, ty);
+        p.curveTo(rx - rt + rt * k, ty, rx, ty + rt - rt * k, rx, ty + rt);
+        p.lineTo(rx, by - rb);
+        p.curveTo(rx, by - rb + rb * k, rx - rb + rb * k, by, rx - rb, by);
+        p.lineTo(lx + rb, by);
+        p.curveTo(lx + rb - rb * k, by, lx, by - rb + rb * k, lx, by - rb);
+        p.lineTo(lx, ty + rt);
+        p.curveTo(lx, ty + rt - rt * k, lx + rt - rt * k, ty, lx + rt, ty);
+        p.closePath();
+        BufferedImage mask = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D mg = mask.createGraphics();
+        mg.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        mg.setColor(Color.WHITE);
+        mg.fill(p);
+        mg.dispose();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int al = mask.getRaster().getSample(x, y, 0);
+                if (al > 0) out.setRGB(x, y, al << 24 | (src.getRGB(x, y) & 0xffffff));
+            }
+        }
+        // the rim, drawn: a thin metal edge all the way round, lit from the upper left as in the photograph. It also
+        // covers what is left of the white ground where the fitted shape is a little wider than the phone.
+        Graphics2D og = out.createGraphics();
+        og.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        og.setClip(p);
+        og.setPaint(new java.awt.GradientPaint((float) lx, (float) ty, new Color(206, 209, 213), (float) rx, (float) by, new Color(70, 73, 78)));
+        og.setStroke(new java.awt.BasicStroke(22f));
+        og.draw(p);
+        og.setPaint(new Color(20, 21, 23));
+        og.setStroke(new java.awt.BasicStroke(3f));
+        java.awt.geom.AffineTransform in = java.awt.geom.AffineTransform.getTranslateInstance((lx + rx) / 2, (ty + by) / 2);
+        in.scale(1 - 24 / (rx - lx), 1 - 24 / (by - ty));
+        in.translate(-(lx + rx) / 2, -(ty + by) / 2);
+        og.draw(in.createTransformedShape(p));
+        og.dispose();
+        return out;
+    }
+
+    /** The median of the middle half of an edge: where it runs straight. */
+    static double middle(double[] v) {
+        double[] m = java.util.Arrays.copyOfRange(v, v.length / 4, v.length * 3 / 4);
+        m = java.util.Arrays.stream(m).filter(d -> !Double.isNaN(d)).sorted().toArray();
+        return m[m.length / 2];
+    }
+
+    /** The corner radius whose arc follows the traced left edge best, at the end that starts at row y0 (dir 1 = down from the top). */
+    static double radius(double[] left, double lx, double y0, int dir) {
+        double best = 100, bestErr = Double.MAX_VALUE;
+        for (double r = 60; r <= 520; r += 4) {
+            double err = 0; int n = 0;
+            for (int d = 12; d < 520; d += 4) {
+                int y = (int) Math.round(y0 + dir * d);
+                if (y < 0 || y >= left.length || Double.isNaN(left[y])) continue;
+                double want = d >= r ? lx : lx + r - Math.sqrt(r * r - (r - d) * (r - d));
+                err += Math.abs(left[y] - want); n++;
+            }
+            if (n > 0 && err / n < bestErr) { bestErr = err / n; best = r; }
+        }
+        return best;
+    }
+
+    /** A median over 21 rows takes out single rows that went wrong, an average over 13 makes the line smooth. */
+    static double[] even(double[] v, boolean isLeft) {
+        int h = v.length;
+        double[] med = new double[h], out = new double[h];
+        for (int y = 0; y < h; y++) {
+            if (Double.isNaN(v[y])) { med[y] = Double.NaN; continue; }
+            double[] win = new double[21]; int n = 0;
+            for (int j = y - 10; j <= y + 10; j++) if (j >= 0 && j < h && !Double.isNaN(v[j])) win[n++] = v[j];
+            java.util.Arrays.sort(win, 0, n);
+            med[y] = win[n / 2];
+        }
+        for (int y = 0; y < h; y++) {
+            if (Double.isNaN(med[y])) { out[y] = Double.NaN; continue; }
+            double s = 0; int n = 0;
+            for (int j = y - 6; j <= y + 6; j++) if (j >= 0 && j < h && !Double.isNaN(med[j])) { s += med[j]; n++; }
+            out[y] = s / n;
+        }
+        return out;
+    }
+
+    /** (not used any more: the outline is traced by traceOutline) The cut-out's edge follows the photograph's pixels, enlarged: here it becomes one smooth line, a little inside. */
     static void smoothOutline(BufferedImage img) {
         int w = img.getWidth(), h = img.getHeight(), rad = 9;
         float[] a = new float[w * h];
