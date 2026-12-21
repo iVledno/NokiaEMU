@@ -1,11 +1,11 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 23:52",
-  now: "Night run (22 Dec): easier multiplayer and the video call inside the phone's screen are in. Working on five things side by side: N79 features, N86 8MP features, both phone pictures, open items of the 6210 and E61, open items of the N73 with a re-check of the older phones. Each result is checked a second time before it comes off this board.",
+  updated: "22 Dec 2026, 01:00",
+  now: "Night run (22 Dec): easier multiplayer, the video call inside the phone's screen and both new phone windows are in. Running side by side on test engines: N79 features, N86 8MP features, open items of the 6210 and E61, open items of the N73 with a re-check of the older phones. Each result is checked a second time before it comes off this board.",
   projects: [
     {
       name: "Easier multiplayer",
-      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. 111 tests pass.",
+      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. A review found 13 faults in it and in the video call; all fixed. 119 tests pass.",
       tasks: [
         { t: "Lobbies on the same network show up by themselves", s: "doing", n: "built and checked on this PC alone (the lobby answers whoever looks). Not yet seen between two real PCs: Windows Firewall has to let Java through on the hosting PC" },
         { t: "Invite code from anywhere on the internet", s: "blocked", n: "the code works when the host's router opens the port (tick the box; needs UPnP in the router) or the port is forwarded. Without that nothing reaches a home PC: it would need a server of ours on the internet, which this project does not have" }
@@ -13,7 +13,7 @@ window.BOARD = {
     },
     {
       name: "Video call inside the phone",
-      about: "Asked 22 Dec: the video call should be in the phone itself, not in a separate window. Done 22 Dec: the other side's picture is drawn in the middle of the phone's own screen (own picture small in the corner), camera on Ctrl+K, microphone on Ctrl+M, both also in the phone's right-click menu. The separate call window is gone. 112 tests pass.",
+      about: "Asked 22 Dec: the video call should be in the phone itself, not in a separate window. Done 22 Dec: the other side's picture is drawn in the middle of the phone's own screen (own picture small in the corner), camera on Ctrl+K, microphone on Ctrl+M, both also in the phone's right-click menu. The separate call window is gone. The picture stays upright on a turned phone.",
       tasks: [
         { t: "The phone software's own 3G video call", s: "blocked", n: "the firmware's Video call option needs a 3G video bearer from the modem and the video chip, neither of which the engine has. What works instead: the emulator draws the other side's webcam on the phone's own screen during a normal call" },
         { t: "Check on the real webcam with a phone window open", s: "todo", n: "tested with a moving test picture only: your webcam is not switched on by the checks. Ctrl+K in the phone window during an answered call" }
@@ -21,23 +21,21 @@ window.BOARD = {
     },
     {
       name: "Nokia N79",
-      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended.",
+      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended. Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice.",
       tasks: [
         { t: "Texts, battery, SIM, outgoing calls", s: "doing", n: "being checked on a test engine" },
         { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "doing", n: "the pieces are in the phone image; each is being checked" },
-        { t: "Phone picture with pressable keys", s: "doing", n: "from the picture you sent" },
         { t: "Setup script, README, phone list", s: "doing" }
       ]
     },
     {
       name: "Nokia N86 8MP",
-      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above).",
+      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above). Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice.",
       tasks: [
         { t: "Boots to the home screen", s: "doing", n: "a first image reached the first-start questions; the full image is being built" },
-        { t: "Slide open, closed and media position", s: "doing", n: "finding how this phone reports its slide, so the screen turns" },
+        { t: "Slide open, closed and media position", s: "doing", n: "both slides' codes were read from the firmware and the window sends them; being checked on a running phone" },
         { t: "Calls, texts, battery, SIM", s: "todo" },
         { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "todo" },
-        { t: "Phone picture with pressable keys", s: "doing", n: "open, closed and media position from the picture you sent" },
         { t: "Setup script, README, phone list", s: "doing" }
       ]
     },
