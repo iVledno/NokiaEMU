@@ -39,7 +39,6 @@ import nokiaemu.util.Webcam;
  */
 final class CallWindow extends JDialog {
     final VoiceLink voice;
-    private final VideoFeed feed = new VideoFeed();
     private final Consumer<byte[]> sendVideo;
     private final Settings settings;
     private final String peer;
@@ -49,7 +48,7 @@ final class CallWindow extends JDialog {
             camButton = Theme.button("Start my camera", true);
     private final JLabel note = Theme.muted(" ");
     private final Timer meter;
-    private boolean cameraOn, ended;
+    private boolean cameraOn, ended, local;
 
     CallWindow(Frame owner, String peer, String peerPhone, String number, Consumer<byte[]> sendAudio, Consumer<byte[]> sendVideo, Settings settings) {
         super(owner, "Lobby call – " + peer, false);
@@ -141,7 +140,7 @@ final class CallWindow extends JDialog {
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {      // out of sight: nothing of this PC goes out any more
-                voice.muteMicrophone(true);
+                if (!local) voice.muteMicrophone(true);
                 stopCamera(null);
                 labels();
             }
@@ -149,6 +148,18 @@ final class CallWindow extends JDialog {
         setResizable(false);
         pack();
         if (owner != null) setLocation(owner.getX() + owner.getWidth() + 12, Math.max(0, owner.getY()));
+    }
+
+    /** A call between two phones of this PC: no sound is passed (it would only echo), the camera's picture is. */
+    void beginLocal() {
+        local = true;
+        setTitle("Call – " + peer);
+        voice.muteMicrophone(true);
+        note.setText("Both phones are on this PC: \"Start my camera\" shows your webcam in the other phone's call window.");
+        labels();
+        soundButton.setEnabled(false);
+        meter.start();
+        setVisible(true);
     }
 
     /** Opens the sound and shows the window. */
@@ -204,7 +215,7 @@ final class CallWindow extends JDialog {
                 }
                 String camera = settings.get("camera", "");
                 if (!cameras.contains(camera)) {
-                    camera = cameras.size() == 1 ? cameras.get(0) : (String) JOptionPane.showInputDialog(this, "Which camera?", "Video call",
+                    camera = cameras.size() == 1 || VideoFeed.viewers() > 0 ? cameras.get(0) : (String) JOptionPane.showInputDialog(this, "Which camera?", "Video call",
                             JOptionPane.QUESTION_MESSAGE, null, cameras.toArray(), cameras.get(0));
                     if (camera == null) {
                         cameraFailed(" ");
@@ -222,7 +233,7 @@ final class CallWindow extends JDialog {
     /** Starts sending pictures from this ffmpeg command (the webcam, or the test picture in a check). */
     void showCamera(List<String> command) {
         try {
-            feed.start(command, jpeg -> {
+            VideoFeed.join(this, command, jpeg -> {
                 sendVideo.accept(jpeg);
                 try {
                     mine = ImageIO.read(new ByteArrayInputStream(jpeg));
@@ -251,10 +262,11 @@ final class CallWindow extends JDialog {
     private void stopCamera(String why) {
         if (!cameraOn) return;
         cameraOn = false;
-        feed.stop();
+        VideoFeed.leave(this);
         mine = null;
         sendVideo.accept(new byte[0]);
         if (why != null) {
+            if (why.contains("no picture")) settings.set("camera", "");      // the next try asks which camera again
             note.setForeground(Theme.WARN);
             note.setText(why);
         }
@@ -266,7 +278,7 @@ final class CallWindow extends JDialog {
     void end() {
         ended = true;
         meter.stop();
-        feed.stop();
+        VideoFeed.leave(this);
         voice.stop();
         dispose();
     }

@@ -3,7 +3,9 @@ package nokiaemu.ui;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.swing.Timer;
 
@@ -23,6 +25,7 @@ final class PhoneLink {
     private static PhoneExchange EXCHANGE = new PhoneExchange();
     private static boolean inLobby;
     private static Timer timer;
+    private static final Map<String, CallWindow> CALLS = new java.util.concurrent.ConcurrentHashMap<>();     // answered calls between phones of this PC
 
     static void add(PhoneFrame phone) {
         PHONES.add(phone);
@@ -67,6 +70,8 @@ final class PhoneLink {
         if (LobbyLink.active()) {                    // in a lobby its server is the exchange, for this PC's phones too
             if (!inLobby) EXCHANGE = new PhoneExchange();      // calls it had connected are the lobby's to end now
             inLobby = true;
+            for (CallWindow w : CALLS.values()) w.end();
+            CALLS.clear();
             LobbyLink.report(PHONES);
             return;
         }
@@ -76,6 +81,26 @@ final class PhoneLink {
             if (f == null) continue;
             f.callCommand(a.command(), error -> { });
             if (a.command().startsWith("incoming")) f.notice("Another open phone is calling this one.");
+        }
+        callWindows();
+    }
+
+    /** An answered call between two open phones gets a window on each: the webcam's picture can be shown in it. */
+    private static void callWindows() {
+        for (String id : new ArrayList<>(CALLS.keySet())) {
+            if (EXCHANGE.talkingTo(id) != null && byId(id) != null) continue;
+            CALLS.remove(id).end();
+        }
+        for (PhoneFrame f : PHONES) {
+            String id = f.linkId(), peerId = EXCHANGE.talkingTo(id);
+            PhoneFrame peer = peerId == null ? null : byId(peerId);
+            if (peer == null || CALLS.containsKey(id)) continue;
+            CallWindow w = new CallWindow(f, "the " + peer.phoneName(), peer.phoneName(), peer.number(), data -> { }, data -> {
+                CallWindow other = CALLS.get(peerId);
+                if (other != null) other.remote(data);
+            }, LobbyLink.settings());
+            CALLS.put(id, w);
+            w.beginLocal();
         }
     }
 
