@@ -1,8 +1,19 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 13:01",
-  now: "App installer: Java and Symbian apps install on all five phones. Kernel fixes 0033 (N73) and 0034 (5800 File manager); Symbian app now also checked on the E71 and N82.",
+  updated: "21 Dec 2026, 13:05",
+  now: "New requests taken in: several phones at once with their own numbers, PC webcam and microphone. Now: installer leftovers (.jad+.jar, .sisx) while three phone images rebuild.",
   projects: [
+    {
+      name: "More phones at once, webcam and microphone",
+      about: "Asked 21 Dec: run several phones (also the same model more than once), give each its own number, call and text between them; the PC's webcam as the phone's live camera; the PC's microphone as the phone's.",
+      tasks: [
+        { t: "Several instances of one phone model", s: "todo", n: "each instance needs its own memory, files folder and engine ports; the phone list gets 'Add another ...'" },
+        { t: "A number for each instance", s: "todo", n: "set in Controls; today each model has one fixed default (0722...)" },
+        { t: "Calls and texts between any open instances", s: "todo", n: "the link between phones exists (engine patch 0030); it must route by the instance's number" },
+        { t: "Live picture from the PC's webcam in the phone's Camera", s: "todo", n: "the phone's camera reads a picture from the files folder today; a webcam feed has to replace it while the Camera is open" },
+        { t: "PC microphone as the phone's microphone", s: "todo", n: "for the voice recorder, video clips and calls between phones" }
+      ]
+    },
     {
       name: "Nokia N95 8GB",
       about: "The first phone. Real firmware 35.0.001 (Symbian 9.2) in a photo skin.",
@@ -34,7 +45,8 @@ window.BOARD = {
         { t: "FM radio: find how the Radio app talks to the tuner", s: "done", n: "done: a virtual tuner sits behind the phone's tuner library (engine patch 0029); no headset needed" },
         { t: "FM radio: stations (no sound)", s: "done", n: "search finds stations, Save station keeps them; your own list in phone-files/radio-stations.txt. Sound is not possible: it needs the phone's signal-processor chip" },
         { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" },
-        { t: "Remove the drawn skins", s: "done", n: "every phone is shown only as its photograph; the drawn N95 8GB and 5800 are gone from the phone list and the project" }
+        { t: "Remove the drawn skins", s: "done", n: "every phone is shown only as its photograph; the drawn N95 8GB and 5800 are gone from the phone list and the project" },
+        { t: "FM radio sound", s: "todo", n: "the tuner works on N95, 5800, E71, N82 but is silent" }
       ]
     },
     {
@@ -68,7 +80,9 @@ window.BOARD = {
         { t: "WLAN: driver stand-in and feature flag", s: "done", n: "Wireless LAN is in Connectivity; the 5800 needed its own driver variant (buffer layout between the N95 and newer phones)." },
         { t: "WLAN: search, connect, browse", s: "done", n: "Both test networks connect (open and WPA2 with the key nokiaemu); a page from the internet was shown. One test page closed the phone browser. Engine patch 0025. N95 WLAN re-checked with the changed driver." },
         { t: "FM radio (no sound)", s: "done", n: "Music - Radio: the automatic scan found and saved all 7 stations, next/previous step through them" },
-        { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" }
+        { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" },
+        { t: "Message-centre number set from the start", s: "todo", n: "the phone asks for it before the first sent text" },
+        { t: "Sound in video clips", s: "todo", n: "clips record without sound" }
       ]
     },
     {
@@ -88,7 +102,9 @@ window.BOARD = {
         { t: "Battery level shown on the phone", s: "todo", n: "the level is sent to the phone but the bars stay full" },
         { t: "Operator name and signal bars", s: "todo" },
         { t: "FM radio", s: "todo" },
-        { t: "README section with only what was verified", s: "done" }
+        { t: "README section with only what was verified", s: "done" },
+        { t: "Battery level follows Controls", s: "todo", n: "the bars stay full" },
+        { t: "Camera", s: "todo", n: "answers 'Hardware failure': no stand-in camera for this older phone yet" }
       ]
     },
     {
@@ -147,7 +163,8 @@ window.BOARD = {
         { t: "Try it through the app windows themselves", s: "todo", n: "the checks ran on test engines with the same exchange code, not by clicking in the phone windows" },
         { t: "E71 and N73 in calls and texts with the others", s: "todo" },
         { t: "SIM supplies the message centre number", s: "todo", n: "today each phone asks for it once before its first text; any number works" },
-        { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" }
+        { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" },
+        { t: "Calls and texts checked with the E71, N73 and N82", s: "todo", n: "so far only N95 8GB and 5800, both directions" }
       ]
     },
     {
@@ -164,7 +181,10 @@ window.BOARD = {
         { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "done", n: "was the memory-card-size crash, fixed by patch 0031" },
         { t: "Fix the 5800 installer", s: "done", n: "cause: a mistake in the 5800's own firmware - its 'install to which memory' list crashes while a drive has 1000-1023 MB free, and the empty card was exactly 1 GB. Card is now 1900 MB (old cards are enlarged with their files kept, engine patch 0031). Java app: 'Installation complete' and it runs. Symbian app: installs (phone date set back for its 2010 signature)" },
         { t: "Fix installing on the N73", s: "done", n: "21 Dec: a Java app and a Symbian app install from File manager - Installed files, and the Java app starts. Cause of the old hang: the phone's Java manager started a helper thread and only then began waiting for its 'ready' signal; in the emulator the helper ran first and the signal was lost. Fixed in the engine's kernel (patch 0033)" },
-        { t: "5800: open app files from File manager", s: "done", n: "21 Dec: a Java app and a Symbian app start their installers from File mgr. - Installed files; the Java one ended with 'Installation complete'. Cause of 'File type not supported': the engine's kernel wrote an old 'empty' length back over the file data the memory card driver had just delivered, so File manager never saw the first bytes of any file. Fixed in the kernel (engine patch 0034)" }
+        { t: "5800: open app files from File manager", s: "done", n: "21 Dec: a Java app and a Symbian app start their installers from File mgr. - Installed files; the Java one ended with 'Installation complete'. Cause of 'File type not supported': the engine's kernel wrote an old 'empty' length back over the file data the memory card driver had just delivered, so File manager never saw the first bytes of any file. Fixed in the kernel (engine patch 0034)" },
+        { t: "Test: .jad + .jar pair and a .sisx file", s: "doing", n: "files made; being tried on the N95 8GB" },
+        { t: "Test: Java app opened from File manager on the E71 and N82", s: "todo", n: "so far only over Bluetooth there" },
+        { t: "N73, E71, N82 images rebuilt with the kernel fix 0034", s: "doing", n: "building now; each must boot and take a call" }
       ]
     },
     {
@@ -196,7 +216,9 @@ window.BOARD = {
         { t: "Setup script engine/setup-n82.sh and engine patch", s: "done", n: "engine/setup-n82.sh, engine patch 0032" },
         { t: "Phone profile in the app, README section with only what was verified", s: "doing", n: "profile and README section written; the app window was not opened with this phone yet" },
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
-        { t: "Outgoing call, sending a text, battery level", s: "done", n: "checked 21 Dec on the test engine: dialled call connects and ends, a text is sent (the phone asks once for a message centre number), the battery bars follow the slider" }
+        { t: "Outgoing call, sending a text, battery level", s: "done", n: "checked 21 Dec on the test engine: dialled call connects and ends, a text is sent (the phone asks once for a message centre number), the battery bars follow the slider" },
+        { t: "Message-centre number set from the start", s: "todo", n: "the phone asks for it before the first sent text" },
+        { t: "Operator name on the home screen", s: "todo", n: "the SIM is accepted but the name does not show" }
       ]
     },
     {
