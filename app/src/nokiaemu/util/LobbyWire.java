@@ -19,8 +19,10 @@ public final class LobbyWire {
     public static final byte JSON = 'J', AUDIO = 'A', VIDEO = 'V';
     /** No frame is longer: a call picture is a few tens of kilobytes. */
     public static final int MAX_FRAME = 1 << 20;
+    /** What encrypting adds to a frame. */
+    public static final int SEALED_EXTRA = 16;
     /** Protocol version, said in "hello": a server refuses a client of another version. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     public record Frame(byte kind, byte[] data) {
         public String text() { return new String(data, StandardCharsets.UTF_8); }
@@ -30,7 +32,7 @@ public final class LobbyWire {
     public record Media(String phone, byte[] data) { }
 
     public static void write(DataOutputStream out, byte kind, byte[] data) throws IOException {
-        if (data.length > MAX_FRAME) throw new IOException("frame too long");
+        if (data.length > MAX_FRAME + SEALED_EXTRA) throw new IOException("frame too long");
         synchronized (out) {
             out.writeInt(data.length);
             out.writeByte(kind);
@@ -41,7 +43,7 @@ public final class LobbyWire {
 
     public static Frame read(DataInputStream in) throws IOException {
         int n = in.readInt();
-        if (n < 0 || n > MAX_FRAME) throw new IOException("bad frame length " + n);
+        if (n < 0 || n > MAX_FRAME + SEALED_EXTRA) throw new IOException("bad frame length " + n);
         byte kind = in.readByte();
         if (kind != JSON && kind != AUDIO && kind != VIDEO) throw new IOException("bad frame kind " + kind);
         byte[] data = new byte[n];

@@ -387,7 +387,9 @@ Things to know: the microphone is on in a lobby call unless you untick *Use my m
 camera is never sent until you start it; closing the call window mutes the microphone and stops the camera (the
 call itself is ended on the phone). The voice and picture are the PCs', beside the phone: the phone's own
 software still thinks it is in a plain voice call (3G video calls inside the phone are not emulated). The
-connection is **not encrypted** – host for people you know, with a password, or use a VPN. Both sides need the
+connection is **encrypted** (a fresh key for every connection, AES-GCM), and the server password is proved, never
+sent. With a password nobody in between can read or pose as the server; without one a listener is still shut
+out, but the two ends cannot tell whether somebody sits in between – so set a password. Both sides need the
 same version of the emulator.
 
 Checked on 21 December 2026 with two test phones (N95 8GB and 6124 classic), each joined to a lobby through

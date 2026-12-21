@@ -24,7 +24,9 @@ import java.util.concurrent.TimeUnit;
  * passes texts on, and during an answered call carries the two sides' sound and pictures to each other.
  * One person runs it ("hosts"); nothing is kept when it stops. Wire format: {@link LobbyWire}.
  *
- * Messages from an emulator: hello {version, name, password}; join {lobby, key}; leave; phones {list of
+ * Every connection is encrypted ({@link LobbySeal}); the password is proved, not sent.
+ *
+ * Messages from an emulator: hello {version, name, proof}; join {lobby, key}; leave; phones {list of
  * {id, number, name, call}}; sms {from, pdu}; chat {text}. To an emulator: welcome {id, name}; error {text};
  * lobbies {list}; joined {lobby}; room {lobby, members}; action {phone, command}; link {phone, on, answered,
  * peer, peerPhone, number}; deliver {phone, pdu, number, from}; notice {phone, text}; chat {from, text}.
@@ -39,6 +41,7 @@ public final class LobbyServer {
         final int id;
         final Socket socket;
         LobbyOutbox out;
+        LobbySeal seal;
         String name;                                  // null until "hello" was accepted
         Room room;
         Map<String, PhoneInfo> phones = new LinkedHashMap<>();
@@ -123,7 +126,6 @@ public final class LobbyServer {
                     c = new Conn(nextId++, s);
                     conns.put(c.id, c);
                 }
-                c.out = new LobbyOutbox(new DataOutputStream(new BufferedOutputStream(s.getOutputStream())), "lobby-send-" + c.id, () -> drop(c, null));
                 Thread t = new Thread(() -> read(c), "lobby-read-" + c.id);
                 t.setDaemon(true);
                 t.start();
@@ -136,8 +138,14 @@ public final class LobbyServer {
     private void read(Conn c) {
         try {                                         // the socket is closed in drop(), after the last word was sent
             DataInputStream in = new DataInputStream(new BufferedInputStream(c.socket.getInputStream()));
+            DataOutputStream out = new DataOutputStream(new BufferedOutputStream(c.socket.getOutputStream()));
+            c.socket.setSoTimeout(10000);                 // for the key exchange; none after it
+            c.seal = LobbySeal.handshake(in, out, true);
+            c.socket.setSoTimeout(0);
+            c.out = new LobbyOutbox(out, c.seal, "lobby-send-" + c.id, () -> drop(c, null));
             while (!stopped) {
                 LobbyWire.Frame f = LobbyWire.read(in);
+                f = new LobbyWire.Frame(f.kind(), c.seal.open(f.kind(), f.data()));
                 if (f.kind() == LobbyWire.JSON) {
                     Object m = Json.parse(f.text());
                     if (!(m instanceof Map<?, ?> map)) throw new IOException("not a message");
@@ -183,12 +191,12 @@ public final class LobbyServer {
             if (!(m.get("version") instanceof Number v) || v.intValue() != LobbyWire.VERSION) {
                 return refuse(c, "This lobby server is of another version of the emulator. Use the same version on both PCs.");
             }
-            if (!MessageDigest.isEqual(password.getBytes(StandardCharsets.UTF_8), LobbyWire.str(m, "password").getBytes(StandardCharsets.UTF_8))) {
+            if (!LobbySeal.same(c.seal.proof(password, "client"), LobbyWire.str(m, "proof"))) {
                 return refuse(c, "Wrong password for this lobby server.");
             }
             String name = LobbyWire.tidy(m.get("name"), 30);
             c.name = name.isEmpty() ? "Guest " + c.id : name;
-            c.out.send(LobbyWire.msg("welcome", "id", c.id, "name", c.name));
+            c.out.send(LobbyWire.msg("welcome", "id", c.id, "name", c.name, "proof", c.seal.proof(password, "server")));
             c.out.send(lobbies());
             return true;
         }

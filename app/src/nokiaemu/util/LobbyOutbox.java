@@ -16,13 +16,13 @@ final class LobbyOutbox {
     private final Thread thread;
     private volatile boolean closed;
 
-    LobbyOutbox(DataOutputStream out, String name, Runnable onBroken) {
+    LobbyOutbox(DataOutputStream out, LobbySeal seal, String name, Runnable onBroken) {
         thread = new Thread(() -> {
             try {
                 while (!closed) {
                     LobbyWire.Frame f = queue.take();
                     if (f.data() == null) break;
-                    LobbyWire.write(out, f.kind(), f.data());
+                    LobbyWire.write(out, f.kind(), seal.seal(f.kind(), f.data()));
                 }
             } catch (IOException e) {
                 if (!closed) onBroken.run();

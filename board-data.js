@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 17:53",
-  now: "Play together (lobbies, voice and video calls, router opening) added; checked with two test phones.",
+  updated: "21 Dec 2026, 21:52",
+  now: "Working through every open item. Lobby encryption done; next the 6210's camera.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -15,7 +15,7 @@ window.BOARD = {
         { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). Checked with ffmpeg's test picture and made-up pictures through the lobby; not with a real webcam" },
         { t: "Reach a host from far away", s: "done", n: "\"Ask my router to open the port (UPnP)\" when hosting: opens the port, shows the public address, closes it again on stop. Checked against a made-up router on this PC only, not a real one. Without UPnP: forward the port by hand or use a VPN" },
         { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
-        { t: "Encryption", s: "todo", n: "the connection is not encrypted yet: host with a password for people you know" }
+        { t: "Encryption", s: "done", n: "every connection gets a fresh key (X25519) and is encrypted (AES-GCM); the password is proved, not sent. Tested with a listener in the middle that sees nothing readable" }
       ]
     },
     {

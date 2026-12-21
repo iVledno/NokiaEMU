@@ -170,6 +170,54 @@ final class LobbyTest {
         }
     }
 
+    static void testTheConnectionIsEncryptedAndThePasswordIsNotSent() throws Exception {
+        LobbyServer s = new LobbyServer(0, "hunter2-secret", true);
+        java.io.ByteArrayOutputStream seen = new java.io.ByteArrayOutputStream();
+        // somebody in the middle who passes everything on and keeps a copy
+        try (java.net.ServerSocket tap = new java.net.ServerSocket(0, 5, java.net.InetAddress.getLoopbackAddress())) {
+            Thread t = new Thread(() -> {
+                try {
+                    java.net.Socket a = tap.accept(), b = new java.net.Socket("127.0.0.1", s.port());
+                    for (java.net.Socket[] p : new java.net.Socket[][] {{a, b}, {b, a}}) {
+                        Thread c = new Thread(() -> {
+                            try {
+                                byte[] buf = new byte[4096];
+                                for (int n; (n = p[0].getInputStream().read(buf)) > 0;) {
+                                    synchronized (seen) { seen.write(buf, 0, n); }
+                                    p[1].getOutputStream().write(buf, 0, n);
+                                    p[1].getOutputStream().flush();
+                                }
+                            } catch (IOException e) {
+                                // closed
+                            }
+                        });
+                        c.setDaemon(true);
+                        c.start();
+                    }
+                } catch (IOException e) {
+                    // closed
+                }
+            });
+            t.setDaemon(true);
+            t.start();
+            Log la = new Log();
+            LobbyClient a = new LobbyClient("127.0.0.1", tap.getLocalPort(), "Ana-the-name", "hunter2-secret", la);
+            eq("welcome Ana-the-name", la.next("welcome"));
+            a.join("Hidden-lobby", "");
+            la.next("joined");
+            a.chat("a private line");
+            la.next("chat");
+            String wire;
+            synchronized (seen) { wire = seen.toString(java.nio.charset.StandardCharsets.ISO_8859_1); }
+            check(wire.length() > 300, "the tap saw the traffic");
+            for (String secret : new String[] {"hunter2", "Ana-the-name", "Hidden-lobby", "a private line", "welcome"}) {
+                check(!wire.contains(secret), "not readable on the wire: " + secret);
+            }
+        } finally {
+            s.stop();
+        }
+    }
+
     static void testLobbiesAreSeparateAndLocked() throws Exception {
         LobbyServer s = new LobbyServer(0, "secret", true);
         Log la = new Log(), lb = new Log(), lc = new Log();

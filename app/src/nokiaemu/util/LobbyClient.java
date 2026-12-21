@@ -44,6 +44,9 @@ public final class LobbyClient {
 
     private final Socket socket;
     private final LobbyOutbox out;
+    private final LobbySeal seal;
+    private final DataInputStream in;
+    private final String password;
     private final Listener listener;
     private volatile boolean closed;
     private volatile String lastError;
@@ -54,8 +57,19 @@ public final class LobbyClient {
         socket = new Socket();
         socket.connect(new InetSocketAddress(host, port), 8000);
         socket.setTcpNoDelay(true);
-        out = new LobbyOutbox(new DataOutputStream(new BufferedOutputStream(socket.getOutputStream())), "lobby-client-send", () -> end("The connection to the lobby server was lost."));
-        out.send(LobbyWire.msg("hello", "version", LobbyWire.VERSION, "name", name, "password", password == null ? "" : password));
+        socket.setSoTimeout(10000);
+        in = new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+        DataOutputStream raw = new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+        try {
+            seal = LobbySeal.handshake(in, raw, false);
+        } catch (IOException e) {
+            socket.close();
+            throw new IOException("what answered there is not a lobby server of this version");
+        }
+        socket.setSoTimeout(0);
+        this.password = password == null ? "" : password;
+        out = new LobbyOutbox(raw, seal, "lobby-client-send", () -> end("The connection to the lobby server was lost."));
+        out.send(LobbyWire.msg("hello", "version", LobbyWire.VERSION, "name", name, "proof", seal.proof(this.password, "client")));
         Thread t = new Thread(this::read, "lobby-client");
         t.setDaemon(true);
         t.start();
@@ -99,9 +113,10 @@ public final class LobbyClient {
 
     private void read() {
         String why = "The connection to the lobby server was lost.";
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(socket.getInputStream()))) {
+        try {
             while (!closed) {
                 LobbyWire.Frame f = LobbyWire.read(in);
+                f = new LobbyWire.Frame(f.kind(), seal.open(f.kind(), f.data()));
                 if (f.kind() == LobbyWire.JSON) {
                     if (Json.parse(f.text()) instanceof Map<?, ?> m) message(m);
                 } else {
@@ -122,10 +137,22 @@ public final class LobbyClient {
         return out;
     }
 
+    private void welcomed(Map<?, ?> m) {
+        listener.welcome(m.get("id") instanceof Number n ? n.intValue() : 0, LobbyWire.str(m, "name"));
+    }
+
     private void message(Map<?, ?> m) {
         String phone = LobbyWire.str(m, "phone");
         switch (LobbyWire.str(m, "type")) {
-            case "welcome" -> listener.welcome(m.get("id") instanceof Number n ? n.intValue() : 0, LobbyWire.str(m, "name"));
+            case "welcome" -> {
+                if (!LobbySeal.same(seal.proof(password, "server"), LobbyWire.str(m, "proof"))) {
+                    lastError = "The server could not show that it knows the password: someone may be sitting in between. Not connected.";
+                    listener.error(lastError);
+                    throw new IllegalStateException("unproven server");
+                }
+                welcomed(m);
+            }
+
             case "error" -> {
                 lastError = LobbyWire.str(m, "text");
                 listener.error(lastError);
