@@ -116,25 +116,37 @@ final class LobbyTest {
         check(got.get(0).length < 20000, "a plain picture packs small");
     }
 
-    static void testOneCameraServesTwoCallWindowsAndSaysWhyItFailed() throws Exception {
-        java.util.concurrent.atomic.AtomicInteger a = new java.util.concurrent.atomic.AtomicInteger(), b = new java.util.concurrent.atomic.AtomicInteger();
+    static void testOneCameraServesAPhoneAndTwoCallWindowsAndSaysWhyItFailed() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger a = new java.util.concurrent.atomic.AtomicInteger(), b = new java.util.concurrent.atomic.AtomicInteger(),
+                raw = new java.util.concurrent.atomic.AtomicInteger(), wrong = new java.util.concurrent.atomic.AtomicInteger();
         List<String> ended = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-        Object one = new Object(), two = new Object();
-        try {
-            VideoFeed.join(one, VideoFeed.testCommand(), jpeg -> a.incrementAndGet(), ended::add);
+        Object phone = new Object(), one = new Object(), two = new Object();
+        List<String> source = nokiaemu.util.Webcam.testCommand();
+        try {                                         // a phone's live camera has the webcam first...
+            nokiaemu.util.CameraHub.join("cam", source, phone, frame -> {
+                raw.incrementAndGet();
+                if (frame.length != nokiaemu.util.CameraHub.FRAME) wrong.incrementAndGet();
+            }, ended::add);
         } catch (IOException e) {
             return;                                   // no ffmpeg on this PC: nothing to check
         }
-        VideoFeed.join(two, List.of("no-such-program"), jpeg -> b.incrementAndGet(), ended::add);     // the camera is on already
-        check(VideoFeed.viewers() == 2, "two viewers");
-        for (int i = 0; i < 80 && (a.get() < 5 || b.get() < 5); i++) Thread.sleep(100);
-        check(a.get() >= 5 && b.get() >= 5, "both get the pictures: " + a + " and " + b);
+        java.util.function.Consumer<byte[]> jpegA = jpeg -> {
+            if (jpeg.length > 2 && (jpeg[0] & 255) == 0xff && (jpeg[1] & 255) == 0xd8) a.incrementAndGet();
+        };
+        VideoFeed.join(one, "cam", List.of("no-such-program"), jpegA, ended::add);                      // ...and the calls get it too
+        VideoFeed.join(two, "cam", List.of("no-such-program"), jpeg -> b.incrementAndGet(), ended::add);
+        check(nokiaemu.util.CameraHub.takers("cam") == 3, "three takers");
+        for (int i = 0; i < 80 && (a.get() < 5 || b.get() < 5 || raw.get() < 5); i++) Thread.sleep(100);
+        check(a.get() >= 5 && b.get() >= 5 && raw.get() >= 5, "all get the pictures: " + a + ", " + b + " and " + raw);
+        check(wrong.get() == 0, "raw pictures are whole");
+        nokiaemu.util.CameraHub.leave(phone);
         VideoFeed.leave(one);
         int was = b.get();
         Thread.sleep(600);
         check(b.get() > was, "the camera stays on for the one who is left");
         VideoFeed.leave(two);
-        VideoFeed.join(one, VideoFeed.testCommand(), jpeg -> a.incrementAndGet(), ended::add);          // on again at once
+        check(nokiaemu.util.CameraHub.takers("cam") == 0, "off with the last taker");
+        VideoFeed.join(one, "cam", source, jpegA, ended::add);                                          // on again at once
         was = a.get();
         for (int i = 0; i < 80 && a.get() < was + 3; i++) Thread.sleep(100);
         check(a.get() >= was + 3, "pictures again after stopping and starting");
@@ -142,11 +154,11 @@ final class LobbyTest {
         Thread.sleep(300);
         check(ended.isEmpty(), "stopping is not reported as a failure: " + ended);
 
-        VideoFeed.join(one, List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "no-such-file.avi", "-f", "rawvideo", "-"), jpeg -> { }, ended::add);
+        VideoFeed.join(one, "cam", List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "no-such-file.avi", "-f", "rawvideo", "-"), jpeg -> { }, ended::add);
         for (int i = 0; i < 80 && ended.isEmpty(); i++) Thread.sleep(100);
         check(ended.size() == 1 && ended.get(0).startsWith("The camera gave no picture") && ended.get(0).contains("ffmpeg: Error opening input"),
                 "ffmpeg's reason is passed on: " + ended);
-        check(VideoFeed.viewers() == 0, "nobody is left on a failed camera");
+        check(nokiaemu.util.CameraHub.takers("cam") == 0, "nobody is left on a failed camera");
     }
 
     static void testACallAcrossTheLobbyRingsAnswersCarriesSoundAndEnds() throws Exception {

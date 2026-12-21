@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 23:02",
-  now: "E61: calls now work with a ringing profile (the freeze is fixed). 6210 camera and app install work. Video calls fixed. Next: the E61's Bluetooth and untried parts, then the N73.",
+  updated: "21 Dec 2026, 23:10",
+  now: "Video calls: the webcam is now shared between the phones' live camera and the call windows (that was the failure). E61 ringing calls, 6210 camera and app install fixed. Next: E61 Bluetooth, then the N73.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -12,7 +12,7 @@ window.BOARD = {
         { t: "Calls between phones of a lobby", s: "done", n: "checked with two test phones (N95 8GB and 6124 classic), each joined as its own player: dial, ring with the caller's number, answer, hang up" },
         { t: "Texts between phones of a lobby", s: "done", n: "checked: \"Hi\" arrived in the 6124's inbox from the other player's number" },
         { t: "Real-time voice in an answered call", s: "done", n: "PC microphone to the other side and back, 16 kHz, mute buttons. Checked with a made-up tone through the lobby (415 pieces each way in 8 s) and the sound output with silence; not with a real microphone" },
-        { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). 21 Dec, after \"video calling does not work\": calls between two phones on the same PC now open call windows too, one webcam serves both windows, a failed camera shows what ffmpeg reported and asks for the camera again. Checked with ffmpeg's test picture (107 tests); not with a real webcam" },
+        { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). Cause of \"does not work\" (21 Dec): the phone's live camera already held the webcam and Windows gives it to one program only. Now one capture per camera feeds every phone's live camera and every call window (CameraHub). Same-PC calls open call windows too. Checked with ffmpeg's test picture (two phones + a call at once); not with the real webcam" },
         { t: "Reach a host from far away", s: "done", n: "\"Ask my router to open the port (UPnP)\" when hosting: opens the port, shows the public address, closes it again on stop. Checked against a made-up router on this PC only, not a real one. Without UPnP: forward the port by hand or use a VPN" },
         { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
         { t: "Encryption", s: "done", n: "every connection gets a fresh key (X25519) and is encrypted (AES-GCM); the password is proved, not sent. Tested with a listener in the middle that sees nothing readable" }

@@ -65,25 +65,47 @@ public final class Webcam {
                 "-pix_fmt", "bgr0", "-f", "rawvideo", "-");
     }
 
+    /** The same picture from ffmpeg's moving test pattern instead of a webcam (for checks: no camera is switched on). */
+    public static List<String> testCommand() {
+        return List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-re", "-f", "lavfi", "-i",
+                "testsrc2=size=" + WIDTH + "x" + HEIGHT + ":rate=15", "-pix_fmt", "bgr0", "-f", "rawvideo", "-");
+    }
+
     /**
-     * Starts the picture flowing: source (ffmpeg) into sink (camlive.py in WSL). What the sink says goes to says,
-     * a line at a time, and "ended" follows when the flow stops by itself.
+     * Starts the picture flowing: this camera's pictures (CameraHub: source is started only when nobody has the
+     * camera yet, so several phones and a call share one webcam) into sink (camlive.py in WSL). What the sink
+     * says goes to says, a line at a time, and "ended" follows when the flow stops by itself.
      */
-    public synchronized void start(List<String> source, List<String> sink, Consumer<String> says) throws IOException {
+    public synchronized void start(String camera, List<String> source, List<String> sink, Consumer<String> says) throws IOException {
         stop();
         stopped = false;
-        ProcessBuilder a = new ProcessBuilder(source).redirectError(ProcessBuilder.Redirect.DISCARD);
-        ProcessBuilder b = new ProcessBuilder(sink).redirectErrorStream(true);
-        List<Process> ps;
+        Process p;
         try {
-            ps = ProcessBuilder.startPipeline(List.of(a, b));
+            p = new ProcessBuilder(sink).redirectErrorStream(true).start();
         } catch (IOException e) {
-            throw new IOException("The webcam could not be started (" + e.getMessage() + "). Is ffmpeg installed?");
+            throw new IOException("The webcam could not be started (" + e.getMessage() + ").");
         }
-        Process[] mine = ps.toArray(new Process[0]);
+        Process[] mine = {p};
         chain = mine;
+        java.io.OutputStream to = p.getOutputStream();
+        try {
+            CameraHub.join(camera, source, this, frame -> {
+                try {
+                    to.write(frame);
+                    to.flush();
+                } catch (IOException e) {
+                    CameraHub.leave(this);              // the sink is gone: its reader below says so
+                }
+            }, why -> {
+                p.destroy();                            // the camera stopped: the reader below reports "ended"
+            });
+        } catch (IOException e) {
+            p.destroy();
+            chain = null;
+            throw e;
+        }
         Thread t = new Thread(() -> {
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(mine[1].getInputStream(), StandardCharsets.UTF_8))) {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = r.readLine()) != null) {
                     line = line.replace("\u0000", "").strip();
@@ -92,20 +114,22 @@ public final class Webcam {
             } catch (IOException ignored) {
                 // the flow ended
             }
-            for (Process p : mine) p.destroy();
-            if (!stopped) says.accept("ended");
+            p.destroy();
+            if (chain == mine) CameraHub.leave(this);
+            if (!stopped && chain == mine) says.accept("ended");
         }, "webcam");
         t.setDaemon(true);
         t.start();
     }
 
     public synchronized boolean running() {
-        return chain != null && chain[0].isAlive() && chain[1].isAlive();
+        return chain != null && chain[0].isAlive() && CameraHub.has(this);
     }
 
     /** Stops the flow (the webcam's light goes out). Safe when nothing runs. */
     public synchronized void stop() {
         stopped = true;
+        CameraHub.leave(this);
         if (chain == null) return;
         for (Process p : chain) p.destroy();
         for (Process p : chain) {

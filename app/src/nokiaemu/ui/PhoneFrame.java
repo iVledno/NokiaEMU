@@ -791,7 +791,7 @@ public final class PhoneFrame extends JFrame {
                 if (found.isEmpty()) return "No webcam was found on this PC.";
                 camera = found.get(0);
             }
-            webcam.start(nokiaemu.util.Webcam.ffmpegCommand(camera), engine.liveCameraCommand(nokiaemu.util.Webcam.WIDTH, nokiaemu.util.Webcam.HEIGHT),
+            webcam.start(camera, nokiaemu.util.Webcam.ffmpegCommand(camera), engine.liveCameraCommand(nokiaemu.util.Webcam.WIDTH, nokiaemu.util.Webcam.HEIGHT),
                     line -> SwingUtilities.invokeLater(() -> notice(webcamSays(line))));
             return null;
         } catch (IOException | IllegalArgumentException e) {

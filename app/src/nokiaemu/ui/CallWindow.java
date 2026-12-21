@@ -215,7 +215,7 @@ final class CallWindow extends JDialog {
                 }
                 String camera = settings.get("camera", "");
                 if (!cameras.contains(camera)) {
-                    camera = cameras.size() == 1 || VideoFeed.viewers() > 0 ? cameras.get(0) : (String) JOptionPane.showInputDialog(this, "Which camera?", "Video call",
+                    camera = cameras.size() == 1 ? cameras.get(0) : (String) JOptionPane.showInputDialog(this, "Which camera?", "Video call",
                             JOptionPane.QUESTION_MESSAGE, null, cameras.toArray(), cameras.get(0));
                     if (camera == null) {
                         cameraFailed(" ");
@@ -223,17 +223,17 @@ final class CallWindow extends JDialog {
                     }
                     settings.set("camera", camera);
                 }
-                showCamera(VideoFeed.cameraCommand(camera));
+                showCamera(camera, Webcam.ffmpegCommand(camera));
             });
         }, "call-camera-list");
         t.setDaemon(true);
         t.start();
     }
 
-    /** Starts sending pictures from this ffmpeg command (the webcam, or the test picture in a check). */
-    void showCamera(List<String> command) {
+    /** Starts sending this camera's pictures; source is its ffmpeg command (the webcam, or the test picture in a check). */
+    void showCamera(String camera, List<String> source) {
         try {
-            VideoFeed.join(this, command, jpeg -> {
+            VideoFeed.join(this, camera, source, jpeg -> {
                 sendVideo.accept(jpeg);
                 try {
                     mine = ImageIO.read(new ByteArrayInputStream(jpeg));

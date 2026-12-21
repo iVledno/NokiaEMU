@@ -133,58 +133,42 @@ public final class VideoFeed {
         return "The camera gave no picture. Is another program (or a phone's live camera) using it?" + (s.isEmpty() ? "" : " ffmpeg: " + s);
     }
 
-    // ---- one camera, several viewers: two call windows of one PC cannot both open the webcam
-    private static final VideoFeed SHARED = new VideoFeed();
-    private static final Map<Object, Consumer<byte[]>> PICTURES = new LinkedHashMap<>();
-    private static final Map<Object, Consumer<String>> ENDED = new LinkedHashMap<>();
-
-    /** Gives who the camera's pictures, starting the camera when nobody had it yet. */
-    public static void join(Object who, List<String> command, Consumer<byte[]> picture, Consumer<String> ended) throws IOException {
-        synchronized (PICTURES) {
-            boolean first = PICTURES.isEmpty();
-            PICTURES.put(who, picture);
-            ENDED.put(who, ended);
-            if (!first) return;
-            try {
-                SHARED.start(command, jpeg -> {
-                    List<Consumer<byte[]>> to;
-                    synchronized (PICTURES) {
-                        to = new ArrayList<>(PICTURES.values());
-                    }
-                    for (Consumer<byte[]> c : to) c.accept(jpeg);
-                }, why -> {
-                    if (why == null) return;
-                    List<Consumer<String>> to;
-                    synchronized (PICTURES) {
-                        to = new ArrayList<>(ENDED.values());
-                        PICTURES.clear();
-                        ENDED.clear();
-                    }
-                    for (Consumer<String> c : to) c.accept(why);
-                });
-            } catch (IOException e) {
-                PICTURES.remove(who);
-                ENDED.remove(who);
-                throw e;
+    /** A raw 640x480 picture of the hub (four bytes a pixel) as a 320x240 one (three a pixel): 2x2 pixels averaged. */
+    static byte[] half(byte[] frame) {
+        byte[] out = new byte[WIDTH * HEIGHT * 3];
+        int w = Webcam.WIDTH * 4;
+        for (int y = 0, o = 0; y < HEIGHT; y++) {
+            int a = 2 * y * w, b = a + w;
+            for (int x = 0; x < WIDTH; x++, a += 8, b += 8) {
+                for (int c = 0; c < 3; c++) {
+                    out[o++] = (byte) (((frame[a + c] & 255) + (frame[a + 4 + c] & 255) + (frame[b + c] & 255) + (frame[b + 4 + c] & 255) + 2) >> 2);
+                }
             }
         }
+        return out;
     }
 
-    /** who wants no more pictures; the camera goes off with its last viewer. Safe when who never joined. */
-    public static void leave(Object who) {
-        synchronized (PICTURES) {
-            if (PICTURES.remove(who) == null) return;
-            ENDED.remove(who);
-            if (PICTURES.isEmpty()) SHARED.stop();
-        }
+    /**
+     * Gives who this camera's pictures as JPEGs, ten a second. The camera is the app's shared one (CameraHub):
+     * a phone's live camera and other call windows can have it at the same time. source starts it when nobody
+     * had it yet.
+     */
+    public static void join(Object who, String camera, List<String> source, Consumer<byte[]> picture, Consumer<String> ended) throws IOException {
+        long[] last = {0};
+        CameraHub.join(camera, source, who, frame -> {
+            long now = System.nanoTime();
+            if (now - last[0] < 1_000_000_000L / FPS * 9 / 10) return;
+            last[0] = now;
+            try {
+                picture.accept(jpeg(half(frame)));
+            } catch (IOException e) {
+                // this picture is skipped
+            }
+        }, ended);
     }
 
-    /** How many are looking at the shared camera. */
-    public static int viewers() {
-        synchronized (PICTURES) {
-            return PICTURES.size();
-        }
-    }
+    /** who wants no more pictures; the camera goes off with its last taker. Safe when who never joined. */
+    public static void leave(Object who) { CameraHub.leave(who); }
 
     public synchronized boolean running() { return process != null && process.isAlive(); }
 
