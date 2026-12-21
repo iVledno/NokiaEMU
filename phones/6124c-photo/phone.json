@@ -1,0 +1,41 @@
+{
+ "id": "6124c",
+ "name": "Nokia 6124 classic",
+ "skin": "Photo",
+ "about": "2007 · Symbian S60 3rd Edition FP1 · 6121 classic software",
+ "engine": { "device": "nokia-6121c-rm308", "wslDistro": "Ubuntu", "vncDisplay": 2, "qmpPort": 4442 },
+ "art": { "width": 374, "height": 822 },
+ "screen": { "x": 61, "y": 101, "w": 240, "h": 320 },
+ "features": ["sms","install","typing"],
+ "states": [
+  { "name": "upright", "label": "Held upright", "image": "art/phone.png" }
+ ],
+ "keys": [
+  { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 20, "y": 472.5, "w": 96, "h": 38.5, "pc": ["F5", "OPEN_BRACKET"] },
+  { "name": "rsk", "label": "Right softkey", "qcode": "f7", "x": 258, "y": 472.5, "w": 92, "h": 38.5, "pc": ["F7", "CLOSE_BRACKET"] },
+  { "name": "menu", "label": "Menu", "qcode": "f8", "x": 15, "y": 514, "w": 77, "h": 40, "pc": ["F8", "HOME"] },
+  { "name": "clear", "label": "Clear", "qcode": "backspace", "x": 270, "y": 514, "w": 82, "h": 40, "pc": ["BACK_SPACE", "DELETE"] },
+  { "name": "call", "label": "Call", "qcode": "f2", "x": 30, "y": 558, "w": 90, "h": 38, "pc": ["F2"] },
+  { "name": "end", "label": "End", "qcode": "f3", "x": 253, "y": 558, "w": 92, "h": 38, "pc": ["F3", "END"] },
+  { "name": "up", "label": "Up", "qcode": "up", "x": 145, "y": 475, "w": 68, "h": 25, "pc": ["UP"] },
+  { "name": "down", "label": "Down", "qcode": "down", "x": 145, "y": 570, "w": 68, "h": 25, "pc": ["DOWN"] },
+  { "name": "left", "label": "Left", "qcode": "left", "x": 120, "y": 500, "w": 25, "h": 70, "pc": ["LEFT"] },
+  { "name": "right", "label": "Right", "qcode": "right", "x": 213, "y": 500, "w": 25, "h": 70, "pc": ["RIGHT"] },
+  { "name": "ok", "label": "Select", "qcode": "f6", "x": 145, "y": 500, "w": 68, "h": 70, "pc": ["ENTER", "F6"] },
+  { "name": "1", "label": "1", "qcode": "1", "x": 30, "y": 597.5, "w": 101, "h": 45, "pc": ["1", "NUMPAD1"] },
+  { "name": "2", "label": "2", "qcode": "2", "x": 131, "y": 597.5, "w": 99, "h": 45, "pc": ["2", "NUMPAD2"] },
+  { "name": "3", "label": "3", "qcode": "3", "x": 230, "y": 597.5, "w": 115, "h": 45, "pc": ["3", "NUMPAD3"] },
+  { "name": "4", "label": "4", "qcode": "4", "x": 30, "y": 642.5, "w": 101, "h": 45, "pc": ["4", "NUMPAD4"] },
+  { "name": "5", "label": "5", "qcode": "5", "x": 131, "y": 642.5, "w": 99, "h": 45, "pc": ["5", "NUMPAD5"] },
+  { "name": "6", "label": "6", "qcode": "6", "x": 230, "y": 642.5, "w": 115, "h": 45, "pc": ["6", "NUMPAD6"] },
+  { "name": "7", "label": "7", "qcode": "7", "x": 30, "y": 687.5, "w": 101, "h": 45, "pc": ["7", "NUMPAD7"] },
+  { "name": "8", "label": "8", "qcode": "8", "x": 131, "y": 687.5, "w": 99, "h": 45, "pc": ["8", "NUMPAD8"] },
+  { "name": "9", "label": "9", "qcode": "9", "x": 230, "y": 687.5, "w": 115, "h": 45, "pc": ["9", "NUMPAD9"] },
+  { "name": "star", "label": "*", "qcode": "f9", "x": 30, "y": 732.5, "w": 101, "h": 47.5, "pc": ["F9", "MULTIPLY"] },
+  { "name": "0", "label": "0", "qcode": "0", "x": 131, "y": 732.5, "w": 99, "h": 47.5, "pc": ["0", "NUMPAD0"] },
+  { "name": "hash", "label": "#", "qcode": "f10", "x": 230, "y": 732.5, "w": 115, "h": 47.5, "pc": ["F10", "BACK_SLASH"] },
+  { "name": "power", "label": "Power", "qcode": "f4", "pc": ["F4"] },
+  { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
+  { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] }
+ ]
+}

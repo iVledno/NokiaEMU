@@ -8,6 +8,7 @@ phone with keys you can click. Five phones are in the list:
 | **Nokia N95 8GB** (RM-320) | 35.0.001, S60 3rd Edition FP1 | the most complete: the tables below are this phone |
 | **Nokia 5800 XpressMusic** (RM-356) | 31.0.101, S60 5th Edition (touch) | [its own section](#nokia-5800-xpressmusic) |
 | **Nokia N82** (RM-313) | 31.0.016, S60 3rd Edition FP1 | [its own section](#nokia-n82) |
+| **Nokia 6124 classic** (software of the 6121 classic, RM-308) | 05.11, S60 3rd Edition FP1 | [its own section](#nokia-6124-classic) |
 | **Nokia E71** (RM-346) | 200.21.118, S60 3rd Edition FP1 | [its own section](#nokia-e71) |
 | **Nokia N73** (RM-133) | 4.0839.42.2.1, S60 3rd Edition | [its own section](#nokia-n73); the least complete |
 
@@ -233,6 +234,30 @@ test engine on 21 Dec 2026.
 | Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app put on the memory card at the next start installed from *Office – File mgr. – memory card – Installs*, after *Software installation* was set to *All* (see *Installing apps*) |
 | FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). No sound, as on the other phones (engine patch 0029) |
 
+## Nokia 6124 classic
+
+The 6124 classic is the Vodafone version of the 6121 classic: the same phone with another name on it.
+The emulator's 6124 classic runs the **6121 classic's software** (RM-308, version 05.11, Symbian 9.2,
+S60 3rd Edition FP1, 240×320), because that is the firmware at hand; the 6124's own files (RM-422) would
+differ in the operator's start-up picture and menu items. The phone in the list is cut from a product
+picture of the 6124 classic. **The picture is not part of this repository.**
+
+Add it to an installed engine with your own firmware files (unpacked, never an installer that is run):
+
+```powershell
+wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6124.sh" "/mnt/c/path/to/RM-308 05.11"
+```
+
+| | |
+|---|---|
+| Start | boots to the first-start questions (region, date, time) and then the home screen, in about a minute and a half |
+| Keys | soft keys, Menu, Clear, Call, End, the scroll key and the keypad, on the picture and on the PC keyboard (the N82's PC keys) |
+| SIM card | with the SIM in, *3G* and the signal bars are shown |
+| Calls | an incoming call rings with the caller's number, Call answers, End hangs up; its number among the open phones is 0722006124 |
+| Everything else | **not checked yet**: text messages, the camera (the engine's camera is not built into this phone's image yet), Bluetooth, FM radio, installing apps, battery level, sound. The window offers text messages, typing and Install apps as on the N73 |
+
+Checked on a test engine on 21 December 2026 (engine patch 0037). The phone window itself was not operated.
+
 ## Phones talking to each other
 
 Several phones can be on at the same time: right-click a phone – **Open another phone...** – and switch
@@ -374,7 +399,7 @@ The access point is kept with the phone's state.
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
 - For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
