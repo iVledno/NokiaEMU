@@ -211,7 +211,8 @@ final class InstallWindow extends JDialog {
         if (profile.id.startsWith("5800")) {
             return "<b>Not working on this phone yet.</b> The files do reach its memory card, but when they were tried<br>"
                     + "the 5800 answered \"Unable to open. File type not supported\" for a .jar and for a .sis, and its<br>"
-                    + "Application manager listed no installation files. The engine has to learn this first.";
+                    + "Application manager listed no installation files. Sent over Bluetooth, a .jar opened the installer<br>"
+                    + "from the Inbox, which then stopped after its security question. The engine has to learn this first.";
         }
         if (profile.id.startsWith("n73")) {
             return "<b>Not working on this phone yet.</b> The files do reach its memory card and the phone's installer<br>"

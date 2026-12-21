@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 02:49",
-  now: "Working unattended overnight. E71 camera/GPS/WLAN/Bluetooth done. Now: re-check N95 Bluetooth/WLAN after the driver changes, then 5800 Bluetooth, then FM radio",
+  updated: "21 Dec 2026, 03:15",
+  now: "Working unattended overnight. E71 extras and 5800 Bluetooth done and committed. Now: FM radio (N95, 5800, E71)",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -62,8 +62,8 @@ window.BOARD = {
         { t: "GPS: positioning plug-in with a fix you choose", s: "done", n: "the phone's two GPS plug-ins now lead to our receiver (same one as the N95). Checked on the test phone: Location, GPS data, Position shows the latitude and longitude given at start" },
         { t: "GPS: Controls position, Maps, README, engine patch 0024", s: "done", n: "GPS position control shown for the 5800; Maps starts and shows its map view, then Nokia's terms screen (left for the user to accept, nothing behind it checked)" },
         { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
-        { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "todo", n: "find which controller driver this firmware opens (the N95's was BC02)" },
-        { t: "Bluetooth: pair with \"My PC\", files both ways", s: "todo" },
+        { t: "Bluetooth: driver stand-in so the phone can switch it on", s: "done", n: "the N95's chip driver stand-in plus the newer driver's extra requests (engine patch 0028)" },
+        { t: "Bluetooth: pair with \"My PC\", files both ways", s: "done", n: "pairs with \"My PC\"; note58.txt PC to phone, a Gallery photo phone to PC" },
         { t: "WLAN: driver stand-in and feature flag", s: "done", n: "Wireless LAN is in Connectivity; the 5800 needed its own driver variant (buffer layout between the N95 and newer phones)." },
         { t: "WLAN: search, connect, browse", s: "done", n: "Both test networks connect (open and WPA2 with the key nokiaemu); a page from the internet was shown. One test page closed the phone browser. Engine patch 0025. N95 WLAN re-checked with the changed driver." },
         { t: "FM radio: tuner and headset", s: "todo", n: "same plan as the N95: virtual stations from PC audio files" },
@@ -138,7 +138,9 @@ window.BOARD = {
         { t: "Explain the phone's own questions", s: "done", n: "the window says where the file turns up and what to open, the untrusted warning, Software installation - All, and what the phone's 'Expired certificate' means (set the phone's date back), which was met and solved on the N95" },
         { t: "Test: one Java app on the N95 and on the 5800", s: "blocked", n: "N95 8GB: done, a test Java app installed from File mgr. and runs. 5800: blocked by the engine, the phone says 'Unable to open. File type not supported.' and its Application manager lists no installation files. N73 (extra): the installer starts, then crashes while Installing" },
         { t: "Test: one Symbian .sis app on each", s: "blocked", n: "N95 8GB: done, sqlite3_selfsigned.sis from Nokia's SDK installed from the Inbox after the phone's date was set back to 2010 (first answer: Expired certificate). 5800: blocked by the engine, same 'File type not supported' as for Java. N73: not tried" },
-        { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "5800: neither .jar nor .sis is recognised as an install file (File manager and Application manager). N73: Installer panics KERN-EXEC 0 during a Java install. When one works, add \"install\" to that phone's features in phone.json and the window drops its warning" }
+        { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "5800: neither .jar nor .sis is recognised as an install file (File manager and Application manager). N73: Installer panics KERN-EXEC 0 during a Java install. When one works, add \"install\" to that phone's features in phone.json and the window drops its warning" },
+        { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
+        { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "blocked", n: "after the security question the phone's installer crashes (USER 11); engine work needed" }
       ]
     }
   ]

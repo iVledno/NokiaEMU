@@ -90,11 +90,12 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | GPS | as on the N95: the phone's GPS receiver has a fix at the place set in *Controls → GPS position* (applies when the phone restarts). Checked in *Applications → Location → GPS data → Position*: latitude, longitude, accuracy and altitude (engine patch 0024) |
 | Maps | the Maps application starts, draws its map view and asks for Nokia's terms to be accepted (answer "No" to going online: the map servers are long gone). Nothing behind the terms screen was checked on this phone |
 | WLAN | as on the N95: *Settings → Connectivity → Wireless LAN* opens the WLAN wizard, which finds the two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), and connects to either; *Start web browsing* then loads pages through the PC's internet connection (engine patch 0025). Checked: both networks connect, and the phone's start page address came back from the internet and was shown. One test page (example.com) made the phone's browser close itself; other pages were not tried |
+| Bluetooth | *Settings → Connectivity → Bluetooth*: switches on (tap the switch once), *Options → New paired device* finds "My PC" and pairs with a passcode; a file dropped in `phone-files/5800-xm/bluetooth-send` arrives in Messaging – Inbox, and a photo sent from Gallery (*Send → Via Bluetooth*) arrives in `phone-files/5800-xm/bluetooth` (engine patch 0028; checked on the test engine, not through the app window) |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: the engine has no Bluetooth or FM radio for this
-phone (on the N95 each of these needed its own driver work), and video clips have no sound; some things take
+Not working on the 5800 yet: the engine has no FM radio for this
+phone, and video clips have no sound; some things take
 seconds, the dialler most of all.
 
 ## Nokia N73
@@ -174,7 +175,7 @@ The window only carries files; the installing is done by the phone's own install
 | | |
 |---|---|
 | At the next start (every phone) | the file waits in `to-phone/Installs` of the phone's files folder and is copied to the folder *Installs* of the phone's memory (E:) when the phone starts. The N95 8GB shows it as *Installs* (File mgr., mass memory tab), the 5800 and the N73 as *Installed files* on the memory card. Opening the file there starts the installer |
-| Now, over Bluetooth (N95 8GB, E71) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
+| Now, over Bluetooth (N95 8GB, E71, 5800) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
 | Waiting and sent | the window lists what waits and what went, and a waiting file can be removed, offered again or moved to the other way |
 
 What was checked with the firmware (20 Dec 2026), with two test apps: a one-screen Java app made for the
@@ -194,6 +195,9 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
 - **5800 XpressMusic: installing does not work yet.** Both files were on the memory card after the
   start, but the phone answered "Unable to open. File type not supported." for each, and its Application
   manager listed no installation files. This is a limit of the engine's 5800, not of the files.
+  Sent over Bluetooth instead (21 Dec 2026), the Java app opened the installer from the Inbox ("Install",
+  the untrusted warning), and after *Continue* the installer stopped with an error inside the phone;
+  the app was not installed. The Symbian app showed nothing when opened from the Inbox.
 - **N73: installing does not work yet.** Both files were on the memory card and the installer asked
   its questions for the Java app, then stopped while "Installing" (once by itself, once when the menu
   was opened meanwhile); the app was not there afterwards. The Symbian file was not tried on the N73.

@@ -33,7 +33,7 @@ python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die 
 say "building the phone image"
 # The image holds a library of ours that is linked against the firmware's own files: the camera
 # (src/adaptation/n95camera with the newer camera interface, engine patch 0023) and the GPS receiver, with copies
-# of the phone's two GPS plug-ins that lead to it (patch 0024). WLAN (patch 0025) is drivers in the engine and needs
+# of the phone's two GPS plug-ins that lead to it (patch 0024). WLAN (0025) and Bluetooth (0028) are drivers in the engine and need
 # nothing here. On a new machine the first image build lays the
 # firmware's files out and stops at the missing library.
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}')"
