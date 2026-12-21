@@ -26,7 +26,7 @@ public final class PhoneProfile {
     public final Path dir;
     public final String id;
     public final String name;
-    /** What this picture set is called in the phone list ("Photo", "Drawing"). */
+    /** What this picture set is called in the phone list ("Photo"). */
     public final String skin;
     /** One short line about the phone for the phone list. */
     public final String about;

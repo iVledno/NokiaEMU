@@ -79,15 +79,14 @@ final class PhoneProfileTest {
         check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(fixture("{not json"))).contains("phone.json"), "bad JSON names the file");
     }
 
-    /** The shipped N95 8GB profile: loads, its pictures exist, every drawn key sits on the picture. */
+    /** The shipped N95 8GB profile loads and has every key of the phone (its pictures are built locally). */
     static void testShippedN95Profile() {
-        Path dir = Path.of("phones", "n95-8gb");
-        if (!Files.exists(dir.resolve("phone.json"))) throw new AssertionError("run the tests from the repository root (phones/n95-8gb/phone.json not found)");
+        Path dir = Path.of("phones", "n95-8gb-photo");
+        if (!Files.exists(dir.resolve("phone.json"))) throw new AssertionError("run the tests from the repository root (phones/n95-8gb-photo/phone.json not found)");
         PhoneProfile p = PhoneProfile.load(dir);
         eq("nokia-n95-8gb-rm320@35.0.001-v05", p.engineDevice);
         eq(240, p.screen.width);
         eq(320, p.screen.height);
-        for (PhoneProfile.State s : p.states) check(Files.exists(s.image()), "artwork exists: " + s.image());
         for (String must : new String[] {"lsk", "rsk", "ok", "up", "down", "left", "right", "menu", "call", "end", "clear", "1", "0", "star", "hash"}) {
             check(p.key(must) != null && p.key(must).drawn(), "key " + must + " is drawn");
         }
@@ -106,7 +105,6 @@ final class PhoneProfileTest {
     }
 
     static void testShipped5800Profile() {
-        check5800(PhoneProfile.load(Path.of("phones", "5800-xm")), true);
         check5800(PhoneProfile.load(Path.of("phones", "5800-xm-photo")), false);   // its picture is built locally
     }
 
@@ -116,7 +114,7 @@ final class PhoneProfileTest {
         eq(360, p.screen.width);
         eq(640, p.screen.height);
         eq(true, p.touch);
-        PhoneProfile n95 = PhoneProfile.load(Path.of("phones", "n95-8gb"));
+        PhoneProfile n95 = PhoneProfile.load(Path.of("phones", "n95-8gb-photo"));
         check(p.vncDisplay != n95.vncDisplay && p.qmpPort != n95.qmpPort, "the two phones use different engine ports");
         for (PhoneProfile.State s : p.states) {
             check(!built || Files.exists(s.image()), "artwork exists: " + s.image());
@@ -141,7 +139,7 @@ final class PhoneProfileTest {
         eq(false, p.touch);
         check(!p.has("camera") && !p.has("gps") && !p.has("bluetooth") && !p.has("wlan"), "the engine has none of these for the N73");
         check(p.has("typing") && !p.has("sms"), "the N73 types from the PC keyboard; text messages wait for the engine");
-        for (String other : new String[] {"n95-8gb", "5800-xm"}) {
+        for (String other : new String[] {"n95-8gb-photo", "5800-xm-photo"}) {
             PhoneProfile o = PhoneProfile.load(Path.of("phones", other));
             check(p.vncDisplay != o.vncDisplay && p.qmpPort != o.qmpPort, "own engine ports, not those of " + other);
         }
@@ -161,9 +159,9 @@ final class PhoneProfileTest {
         eq("f20", p.key("multimedia").qcode());
     }
 
-    /** The key map shared by the drawn skin and the photo skin (whose pictures are built locally). */
-    static void testKeyMapOfBothSkins() {
-        for (String skin : new String[] {"n95-8gb", "n95-8gb-photo"}) checkKeyMap(PhoneProfile.load(Path.of("phones", skin)));
+    /** The key map of the N95 8GB photo skin (its pictures are built locally). */
+    static void testKeyMapOfTheN95() {
+        checkKeyMap(PhoneProfile.load(Path.of("phones", "n95-8gb-photo")));
     }
 
     static void checkKeyMap(PhoneProfile p) {

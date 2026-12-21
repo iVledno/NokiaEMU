@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 04:24",
+  updated: "21 Dec 2026, 04:26",
   now: "Working unattended (you are asleep). Phones now call and text each other (N95 and 5800 checked both ways). Next: remove the drawn skins, fix the app installer on the 5800/N73, add the Nokia N82, prepare for GitHub",
   projects: [
     {
@@ -33,7 +33,8 @@ window.BOARD = {
         { t: "SIM removal without any restart", s: "blocked", n: "not possible on the real phone either (SIM under the battery); would need the firmware's own SIM-change notice decoded" },
         { t: "FM radio: find how the Radio app talks to the tuner", s: "done", n: "done: a virtual tuner sits behind the phone's tuner library (engine patch 0029); no headset needed" },
         { t: "FM radio: stations (no sound)", s: "done", n: "search finds stations, Save station keeps them; your own list in phone-files/radio-stations.txt. Sound is not possible: it needs the phone's signal-processor chip" },
-        { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" }
+        { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" },
+        { t: "Remove the drawn skins", s: "done", n: "every phone is shown only as its photograph; the drawn N95 8GB and 5800 are gone from the phone list and the project" }
       ]
     },
     {

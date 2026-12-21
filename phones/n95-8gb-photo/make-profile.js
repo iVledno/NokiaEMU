@@ -1,4 +1,4 @@
-// Writes phone.json for the drawn skin and for the photo skin (the same layout, enlarged: see the end). Key regions were read off art/keypad.png (2 px per art
+// Writes phone.json for the photo skin (the layout below, enlarged: see the end). Key regions were read off art/keypad.png (2 px per art
 // unit), so the numbers below are picture pixels and are halved on the way out.
 //   node phones/n95-8gb-photo/make-profile.js
 const keys = [];
@@ -56,9 +56,6 @@ const one = o => JSON.stringify(o).replace(/([:,])/g, '$1 ').replace(/\{/g, '{ '
 const write = (dir, p) => require('fs').writeFileSync(require('path').join(dir, 'phone.json'), '{\n' + Object.entries(p).map(([key, v]) =>
   Array.isArray(v) ? ` "${key}": [\n` + v.map(e => '  ' + one(e)).join(',\n') + '\n ]' : ` "${key}": ${one(v)}`).join(',\n') + '\n}\n');
 
-// The drawn skin (phones/n95-8gb) uses the layout above as it is.
-write(require('path').join(__dirname, '..', 'n95-8gb'), { ...profile, skin: 'Drawing' });
-
 // The photo skin is the same layout enlarged about the screen, so that the live screen sits inside
 // the photo's screen opening with a black border around it (the same numbers as MakeSkin.java).
 const R = 430 / 240, PX = 426 / 244, GROW = R / PX, NX = 37, NY = 73;
@@ -71,4 +68,4 @@ write(__dirname, {
   keys: keys.map(key => key.x === undefined ? key
     : { ...key, x: r2(NX + (key.x - OX) * GROW), y: r2(NY + (key.y - OY) * GROW), w: r2(key.w * GROW), h: r2(key.h * GROW) }),
 });
-console.log('wrote phone.json (' + keys.length + ' keys) for both skins');
+console.log('wrote phone.json (' + keys.length + ' keys) for the photo skin');
