@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 14:55",
-  now: "Now: Nokia 6124 classic has camera, live webcam picture, Bluetooth, radio, battery and app install working on a test engine.",
+  updated: "21 Dec 2026, 14:58",
+  now: "Now: adding the Nokia E61 (firmware unpacked). The board page was fixed: it now shows in the app's preview too.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -12,6 +12,21 @@ window.BOARD = {
         { t: "Calls and texts between any open instances", s: "done", n: "call checked between two N73 copies (first dials, second rings with the caller's number); texts use the same exchange as before" },
         { t: "Live picture from the PC's webcam in the phone's Camera", s: "done", n: "done 21 Dec (engine patch 0036): Controls - Camera - 'The phone's camera sees this PC's webcam, live'. Viewfinder moves (about 8 pictures a second), a photo is what the webcam saw. Needs ffmpeg; restart the phone once the first time. Checked on N95 and 5800 test phones with a moving test pattern, not the real webcam" },
         { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" }
+      ]
+    },
+    {
+      name: "Nokia E61",
+      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard) is in the Nokia folder; the engine has a draft model for it.",
+      tasks: [
+        { t: "Firmware unpacked and taken into the engine", s: "doing" },
+        { t: "Engine model checked against this firmware", s: "todo" },
+        { t: "First phone image built", s: "todo" },
+        { t: "Boots to the home screen", s: "todo" },
+        { t: "Keys mapped (keyboard, soft keys, call, end, menu, joystick)", s: "todo" },
+        { t: "Phone window from the picture you sent", s: "todo", n: "the picture is a stock-photo preview with PREVIEW marks across it; the marks stay (I do not remove watermarks)" },
+        { t: "SIM in, network shown; calls and texts", s: "todo" },
+        { t: "Bluetooth, WLAN, typing, install apps, battery", s: "todo", n: "the real E61 has no camera, no GPS and no FM radio" },
+        { t: "In the phone list, README and setup script", s: "todo" }
       ]
     },
     {
