@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 05:55",
-  now: "Nokia N82 added and the project prepared for GitHub (nothing uploaded). Open: N73 app installer, your decision about the e-mail address in the commits.",
+  updated: "21 Dec 2026, 11:14",
+  now: "App installer: the N73 now installs Java and Symbian apps (kernel fix, engine patch 0033). Next: the 5800's File manager route.",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -84,7 +84,7 @@ window.BOARD = {
         { t: "Incoming text messages", s: "done", n: "checked 21 Dec with the rebuilt engine: '1 new message', opens with sender and text; the Controls panel now offers it for the N73" },
         { t: "Camera: viewfinder and photo", s: "todo", n: "the phone says 'Hardware failure'; needs the camera stand-in adapted to this older firmware" },
         { t: "Bluetooth: on, pair, files both ways", s: "todo", n: "needed to get apps onto the phone" },
-        { t: "Install a Java app", s: "todo" },
+        { t: "Install a Java app", s: "done", n: "installs from File manager - Installed files and starts (engine patch 0033)" },
         { t: "Battery level shown on the phone", s: "todo", n: "the level is sent to the phone but the bars stay full" },
         { t: "Operator name and signal bars", s: "todo" },
         { t: "FM radio", s: "todo" },
@@ -157,13 +157,13 @@ window.BOARD = {
         { t: "Find the quickest way a file can reach a running phone", s: "done", n: "N95 8GB: a Bluetooth push arrives live in Messaging - Inbox and opening it starts the phone's installer (checked). Every phone: files in to-phone/Installs are copied to the phone's memory at its start (checked on all three)" },
         { t: "Installer window: choose files, see what is waiting and what was sent", s: "done", n: "Install apps... in the phone's right-click menu and in Controls: choose or drop .jar, .jad, .sis, .sisx; shows the app's name, version and which S60 edition a Symbian file names; lists waiting and sent files; remove, offer again, move to the other way. Pictured without a phone attached; not yet clicked inside the running app" },
         { t: "Explain the phone's own questions", s: "done", n: "the window says where the file turns up and what to open, the untrusted warning, Software installation - All, and what the phone's 'Expired certificate' means (set the phone's date back), which was met and solved on the N95" },
-        { t: "Test: one Java app on the N95 and on the 5800", s: "blocked", n: "N95 8GB: done, a test Java app installed from File mgr. and runs. 5800: blocked by the engine, the phone says 'Unable to open. File type not supported.' and its Application manager lists no installation files. N73 (extra): the installer starts, then crashes while Installing" },
-        { t: "Test: one Symbian .sis app on each", s: "blocked", n: "N95 8GB: done, sqlite3_selfsigned.sis from Nokia's SDK installed from the Inbox after the phone's date was set back to 2010 (first answer: Expired certificate). 5800: blocked by the engine, same 'File type not supported' as for Java. N73: not tried" },
-        { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "todo", n: "tried 21 Dec: the Java installer asks all its questions, then stays at 'Installing' for ever (the phone's Java manager never answers). Ruled out: the SIM card, the memory card size, and a kernel fault seen in the log (harmless probe). Not solved" },
+        { t: "Test: one Java app on the N95 and on the 5800", s: "done", n: "N95 8GB from File mgr., 5800 from the Bluetooth Inbox, N73 from File manager: installed and runs" },
+        { t: "Test: one Symbian .sis app on each", s: "done", n: "sqlite3_selfsigned.sis installed on the N95 8GB, the 5800 and the N73 (phone date set back, its certificate is from 2010); not tried on the E71 and N82" },
+        { t: "Engine: make the 5800 and the N73 start and finish their installers", s: "done", n: "5800: memory card size (patch 0031). N73: kernel fix (patch 0033). Both checked on test engines" },
         { t: "E71: Java app over Bluetooth installs and starts", s: "done", n: "21 Dec: installer ran from the Inbox, app is in Installations" },
-        { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "blocked", n: "after the security question the phone's installer crashes (USER 11); engine work needed" },
+        { t: "5800 over Bluetooth: installer starts, then stops with an error", s: "done", n: "was the memory-card-size crash, fixed by patch 0031" },
         { t: "Fix the 5800 installer", s: "done", n: "cause: a mistake in the 5800's own firmware - its 'install to which memory' list crashes while a drive has 1000-1023 MB free, and the empty card was exactly 1 GB. Card is now 1900 MB (old cards are enlarged with their files kept, engine patch 0031). Java app: 'Installation complete' and it runs. Symbian app: installs (phone date set back for its 2010 signature)" },
-        { t: "Fix installing on the N73", s: "todo", n: "needs a way to get the file to the phone (no Bluetooth there yet) and a working installer" },
+        { t: "Fix installing on the N73", s: "done", n: "21 Dec: a Java app and a Symbian app install from File manager - Installed files, and the Java app starts. Cause of the old hang: the phone's Java manager started a helper thread and only then began waiting for its 'ready' signal; in the emulator the helper ran first and the signal was lost. Fixed in the engine's kernel (patch 0033)" },
         { t: "5800: open app files from File manager", s: "todo", n: "File manager answers 'File type not supported' for .jar; installing from a Bluetooth message works, so the Install window points there" }
       ]
     },
@@ -195,7 +195,8 @@ window.BOARD = {
         { t: "Files exchange, clock, battery, sound", s: "todo" },
         { t: "Setup script engine/setup-n82.sh and engine patch", s: "done", n: "engine/setup-n82.sh, engine patch 0032" },
         { t: "Phone profile in the app, README section with only what was verified", s: "doing", n: "profile and README section written; the app window was not opened with this phone yet" },
-        { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" }
+        { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
+        { t: "Outgoing call, sending a text, battery level", s: "done", n: "checked 21 Dec on the test engine: dialled call connects and ends, a text is sent (the phone asks once for a message centre number), the battery bars follow the slider" }
       ]
     },
     {

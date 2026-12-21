@@ -1,0 +1,24 @@
+diff --git a/patches/kernelhwsrv/policy/0030-resume-keeps-caller-running.patch b/patches/kernelhwsrv/policy/0030-resume-keeps-caller-running.patch
+new file mode 100644
+index 0000000..c813c29
+--- /dev/null
++++ b/patches/kernelhwsrv/policy/0030-resume-keeps-caller-running.patch
+@@ -0,0 +1,18 @@
++--- a/kernel/eka/kernel/sexec.cpp
+++++ b/kernel/eka/kernel/sexec.cpp
++@@ -651,6 +651,15 @@
++ 	__KTRACE_OPT(KEXEC,Kern::Printf("Exec::ThreadResume"));
++ 	if (aThread->iOwningProcess->iSecurityZone!=TheCurrentThread->iOwningProcess->iSecurityZone)
++ 		K::ProcessIsolationFailure(__PLATSEC_DIAGNOSTIC_STRING("Use of RThread::Resume on a thread in another process"));
+++	// qembian: a thread that resumes another one goes on running, as it does on a real phone. Firmware code
+++	// relies on it: the N73's MIDP2SipPush.dll calls RThread::Resume() and only then RThread::Rendezvous(status),
+++	// so the new thread must not call Rendezvous(KErrNone) first. With the caller's time slice used up (the
+++	// emulated CPU is slower in places and ticks can arrive in a burst) the scheduler switched to the new
+++	// thread of equal priority at once (NThreadBase::Ready: iTime==0), the rendezvous was lost and the Java
+++	// manager waited for ever. A fresh time slice here keeps the order the code was written for.
+++	NThread* cur=NKern::CurrentThread();
+++	if (cur->iTime==0 && cur->iTimeslice>0)
+++		cur->iTime=cur->iTimeslice;
++ 	aThread->Resume();
++ 	}
++ 

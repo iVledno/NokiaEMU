@@ -123,7 +123,7 @@ Its firmware is added to an installed engine with `bash engine/setup-n73.sh /mnt
 (a few minutes; run here with the files below). The folder must hold the two flash files of the N73
 Music Edition, RM-133, version 4.0839.42.2.1: `N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx` and
 `N73_rofx_4.0839.42.2.1_PRD.V05` (the language pack with English). The script also applies the kernel fix
-this older phone needs to start at all (engine patch 0019).
+this older phone needs to start at all (engine patch 0019) and the one its app installer needs (0033).
 
 | | |
 |---|---|
@@ -135,6 +135,7 @@ this older phone needs to start at all (engine patch 0019).
 | Clock | *Set the phone's clock to the PC's* works: the home screen showed the PC's date |
 | Sound | with sound on, the phone opens its sound output to the PC and played its ring tone into it. Nobody listened to it |
 | Files | a file put in `phone-files/n73/to-phone` was in the phone's memory card (*File manager → Other*) after the next start and opened there |
+| Installing apps | a Java app and a Symbian app put on the memory card (*Install apps*, at the next start) install from *File manager – Installed files*; the Java app starts (engine patch 0033; see *Installing apps*) |
 | Phone state | settings and the received message were still there after restarting. *Save* and *Restore phone state* were not tried on this phone |
 | Battery | **does not work**: the phone always shows a full battery, whatever the slider says |
 | Camera | **does not work**: the Camera application says "Hardware failure: restart camera" and the camera key does nothing (the engine has no camera for this phone) |
@@ -268,11 +269,17 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   and the emulator's empty memory card was exactly 1 GB. The card is now 1900 MB (engine patch 0031); a
   card of the old size is enlarged at the next start with everything on it kept. Filling the card until
   1000 to 1023 MB are free brings the crash back, as it would on a real 5800.
-- **N73: installing does not work yet.** Both files were on the memory card and the installer asked
-  its questions for the Java app, then stopped while "Installing" (once by itself, once when the menu
-  was opened meanwhile); the app was not there afterwards. Tried again on 21 Dec 2026: the bar stays at about 85 % of "Installing" for
-  good, with the SIM in or out; the phone's Java manager is started and never answers. Not solved.
-  The Symbian file was not tried on the N73.
+- **N73, at the next start (21 Dec 2026):** both files were in *File manager – memory card – Installed
+  files*. The Java app asked its questions, installed, is listed in *App. manager* as installed, shows in
+  *Applications* and starts. The Symbian app, with the phone's date set back as above, asked its
+  questions ("Application not compatible with phone. Continue anyway?", where to install, its access
+  list) and finished with "Installation complete". The N73 has no Bluetooth in the emulator, so the
+  next-start way is the one to use.
+  Before, the installer stayed at "Installing" for ever. The cause was timing: the phone's Java manager
+  starts a helper thread and only afterwards begins to wait for its "ready" signal, which works on a real
+  phone because the starting thread keeps running. In the emulator the helper sometimes ran first and
+  the signal was lost. The engine's kernel now lets a thread that starts another one keep running
+  (engine patch 0033; `engine/setup-n73.sh` applies it and builds the kernel again).
 - Not tried: a `.jad` with its `.jar`, a `.sisx`, a Symbian app signed by Symbian Signed, an app for
   the older Symbian versions (the window marks those as unlikely to install), dragging files onto the
   window with the mouse (adding goes through the same code as *Choose files*), large apps.

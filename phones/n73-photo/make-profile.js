@@ -51,7 +51,7 @@ const profile = {
   engine: { device: 'nokia-n73-rm133', wslDistro: 'Ubuntu', vncDisplay: 6, qmpPort: 4446 },
   art: { width: 334, height: 730 },
   screen: { x: 46, y: 84, w: 240, h: 320 },
-  features: ['sms', 'typing'],
+  features: ['sms', 'install', 'typing'],
   states: [{ name: 'upright', label: 'Held upright', image: 'art/phone.png' }],
   keys,
 };

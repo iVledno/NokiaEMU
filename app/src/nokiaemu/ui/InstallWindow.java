@@ -208,11 +208,6 @@ final class InstallWindow extends JDialog {
      */
     private String installLimit() {
         if (profile.has("install")) return null;
-        if (profile.id.startsWith("n73")) {
-            return "<b>Not working on this phone yet.</b> The files do reach its memory card and the phone's installer<br>"
-                    + "starts and asks its questions, but when a Java app was tried the installer stopped while<br>"
-                    + "\"Installing\" and the app was not there afterwards. A Symbian app was not tried.";
-        }
         return "Installing was not tried on this phone in the emulator yet: the files are carried to it,<br>what its installer does with them is not known.";
     }
 

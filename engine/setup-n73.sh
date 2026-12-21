@@ -40,6 +40,16 @@ fi
 # and that kernel stops in its first instructions (black screen). Take the line out; the build below redoes the kernel.
 CFG=build/epocroot/sf/adapt/qemu/baseport/syborgmv/config.inc
 [ -f "$CFG" ] && sed -i '/^\tINIT_NUMERIC_CONSTANT\tInitialMMUCR,/d' "$CFG"
+# Engine patch 0033: the kernel lets a thread that resumes another one go on running. Without it the N73's Java
+# manager loses a start-up signal and the app installer stays at "Installing". The engine applies its kernel
+# patches only when its source tree is first set up, so an engine built before 0033 gets this one here.
+KSRC=build/epocroot/sf/os/kernelhwsrv
+KPATCH="$ENGINE/patches/kernelhwsrv/policy/0030-resume-keeps-caller-running.patch"
+[ -f "$KPATCH" ] || die "the engine has no kernel fix for the N73 app installer yet: run engine/setup.sh again (it applies engine patch 0033)"
+if ! grep -q 'a thread that resumes another one goes on running' "$KSRC/kernel/eka/kernel/sexec.cpp" 2> /dev/null; then
+    say "applying the kernel fix for the app installer"
+    patch -s -p1 -d "$KSRC" < "$KPATCH" || die "the kernel fix could not be applied to $KSRC"
+fi
 python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die "tools/fw/inventory.py failed (the engine's N73 model is made for RM-133 4.0839.42.2.1 and RM-132 3.0717.1.4.1)"
 say "building the phone image"
 python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
