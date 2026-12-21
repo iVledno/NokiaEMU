@@ -6,11 +6,10 @@
 <title>Nokia Emulator – work board</title>
 <style>
   :root {
-    --bg: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #667085; --line: #e3e6ec;
+    /* always dark: a preview pane reports a light system whatever the PC is set to */
+    color-scheme: dark;
+    --bg: #14171d; --card: #1d222b; --ink: #e8ebf1; --muted: #9aa4b5; --line: #2c333f;
     --done: #1f9d61; --doing: #2f6fed; --todo: #98a2b3; --blocked: #d9822b;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #14171d; --card: #1d222b; --ink: #e8ebf1; --muted: #9aa4b5; --line: #2c333f; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.3 "Segoe UI", system-ui, sans-serif; }
