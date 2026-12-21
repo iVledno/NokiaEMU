@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
   updated: "21 Dec 2026, 14:32",
-  now: "Now: Nokia 6124 classic - first image is building. Done today: several copies of one phone with own numbers, live webcam as the phone's camera, N73 battery.",
+  now: "Now: Nokia 6124 classic boots, rings and has its phone window; next its text messages, camera, Bluetooth and apps.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -20,14 +20,14 @@ window.BOARD = {
       tasks: [
         { t: "Firmware unpacked and taken into the engine", s: "done", n: "RM-308 05.11: core + language pack (Baltic set, English included); archive only unpacked, nothing run" },
         { t: "Engine model made (from the E71's, same chip family)", s: "done", n: "nokia-6121c-rm308: 240x320 upright screen, no WLAN, no GPS, 2 MP camera, Bluetooth" },
-        { t: "First phone image built", s: "doing", n: "building now" },
-        { t: "Boots to the home screen", s: "todo" },
-        { t: "Keys mapped (keypad, soft keys, call, end, menu, clear)", s: "todo" },
-        { t: "Phone window from the picture you sent, with pressable keys", s: "todo", n: "upscaled like the other phones" },
-        { t: "SIM in, network shown; calls and texts", s: "todo" },
-        { t: "Camera (with the live webcam), Bluetooth, FM radio", s: "todo" },
-        { t: "Install apps, files, clock, battery", s: "todo" },
-        { t: "In the phone list, README and setup script", s: "todo" }
+        { t: "First phone image built", s: "done", n: "built on the first try (engine patch 0037)" },
+        { t: "Boots to the home screen", s: "done", n: "first-start questions, then the home screen with 3G shown; about 1.5 minutes" },
+        { t: "Keys mapped (keypad, soft keys, call, end, menu, clear)", s: "done", n: "soft keys, Menu, Clear, Call, End, scroll key, keypad; checked by keys on a test engine" },
+        { t: "Phone window from the picture you sent, with pressable keys", s: "done", n: "cut out, enlarged 4x, screen fitted; in the phone list as Nokia 6124 classic" },
+        { t: "SIM in, network shown; calls and texts", s: "doing", n: "SIM and network shown; an incoming call rings, answers and ends. Text messages not checked yet" },
+        { t: "Camera (with the live webcam), Bluetooth, FM radio", s: "todo", n: "not started: the engine's camera, the Bluetooth check and the radio for this phone" },
+        { t: "Install apps, files, clock, battery", s: "todo", n: "not checked yet" },
+        { t: "In the phone list, README and setup script", s: "done", n: "done: phone list, README section, engine/setup-6124.sh" }
       ]
     },
     {
