@@ -289,7 +289,7 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6210.s
 | Bluetooth | switches on; a file put in `bluetooth-send` is offered ("Receive message via Bluetooth from My PC?") |
 | FM radio | *Applications – Radio* opens, the tuner seeks and finds the stations of the stations file. No sound |
 | Battery | the level set in Controls shows in the battery bars |
-| Camera | **does not work yet**: the Camera opens and reserves our camera, then stays on a black screen (it never starts the viewfinder) |
+| Camera | the Camera app (*Applications – Camera*): live viewfinder and photos (3.2 megapixels, 2048×1536). It turns the picture on its side, as on the real phone: right-click – *Turned on its side*. Needed engine patch 0041 (the app's second camera handle has to be confirmed before the first one is switched on); video clips were not tried |
 | Not tried | installing apps, sound |
 | Not there | no WLAN (the real phone has none) |
 
@@ -378,7 +378,7 @@ telephone network. Open it with **Play together...** in the phone list, or from 
 | Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
 | Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
 | Voice | while a call is answered a call window opens on both PCs: your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute buttons for both directions. There is no echo removal – use headphones |
-| Video | *Start my camera* in the call window sends your webcam (320×240, ten pictures a second, about 100 kB a second) – each side decides for itself. Needs ffmpeg, like the phone's live camera |
+| Video | *Start my camera* in the call window sends your webcam (320×240, ten pictures a second, about 100 kB a second) – each side decides for itself. Needs ffmpeg, like the phone's live camera. A call between two phones on the **same PC** (no lobby needed) opens the call windows too: the camera you start in one shows in the other. The webcam can only be used once: switch a phone's live camera off first. If the camera gives no picture the window says what ffmpeg reported and asks which camera again the next time. The phone's own *Video call* menu option is not this (the modem's 3G video call is not emulated): make a normal voice call and start the camera in the call window |
 | Texts | a text sent to a number in the lobby arrives on that phone |
 | Chat | a line of text to everyone in the lobby, in the window |
 | On one PC | while a lobby is joined its server also connects the calls between your own open phones |

@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 21:52",
-  now: "Working through every open item. Lobby encryption done; next the 6210's camera.",
+  updated: "21 Dec 2026, 22:27",
+  now: "Video calls fixed (window for same-PC calls too, shared camera, real error text). 6210 camera works. Next: the 6210's app install, then the E61.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -12,7 +12,7 @@ window.BOARD = {
         { t: "Calls between phones of a lobby", s: "done", n: "checked with two test phones (N95 8GB and 6124 classic), each joined as its own player: dial, ring with the caller's number, answer, hang up" },
         { t: "Texts between phones of a lobby", s: "done", n: "checked: \"Hi\" arrived in the 6124's inbox from the other player's number" },
         { t: "Real-time voice in an answered call", s: "done", n: "PC microphone to the other side and back, 16 kHz, mute buttons. Checked with a made-up tone through the lobby (415 pieces each way in 8 s) and the sound output with silence; not with a real microphone" },
-        { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). Checked with ffmpeg's test picture and made-up pictures through the lobby; not with a real webcam" },
+        { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). 21 Dec, after \"video calling does not work\": calls between two phones on the same PC now open call windows too, one webcam serves both windows, a failed camera shows what ffmpeg reported and asks for the camera again. Checked with ffmpeg's test picture (107 tests); not with a real webcam" },
         { t: "Reach a host from far away", s: "done", n: "\"Ask my router to open the port (UPnP)\" when hosting: opens the port, shows the public address, closes it again on stop. Checked against a made-up router on this PC only, not a real one. Without UPnP: forward the port by hand or use a VPN" },
         { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
         { t: "Encryption", s: "done", n: "every connection gets a fresh key (X25519) and is encrypted (AES-GCM); the password is proved, not sent. Tested with a listener in the middle that sees nothing readable" }
@@ -32,7 +32,7 @@ window.BOARD = {
     },
     {
       name: "Nokia 6210 Navigator",
-      about: "Asked 21 Dec with a picture. Type RM-367, firmware 05.501 (S60 3rd Edition FP2, 240x320, slide, GPS). In the phone list since 21 Dec; everything but the camera works so far.",
+      about: "Asked 21 Dec with a picture. Type RM-367, firmware 05.501 (S60 3rd Edition FP2, 240x320, slide, GPS). In the phone list since 21 Dec; calls, texts, GPS, Bluetooth, radio and camera work.",
       tasks: [
         { t: "Phone picture cut from the photo you sent", s: "done", n: "plain enlargement, ground and shadow cut away, screen blanked" },
         { t: "Firmware unpacked and taken into the engine", s: "done", n: "your download (RM-367 05.501); only the flash files were unpacked, nothing was run" },
@@ -45,7 +45,7 @@ window.BOARD = {
         { t: "GPS position", s: "done", n: "GPS data - Position shows the position given to the engine. Maps and the compass not tried" },
         { t: "Bluetooth on, file offered", s: "done" },
         { t: "FM radio tunes and seeks", s: "done", n: "needed the newer tuner interface (as the 5800). No sound" },
-        { t: "Camera", s: "blocked", n: "opens and reserves our camera, then stays black: it never starts the viewfinder. Cause not found yet" },
+        { t: "Camera", s: "done", n: "viewfinder and photos (2048x1536) on a test engine. Cause of the black screen: the app opens a second camera handle and waits for its confirmation before the first is switched on; ours confirmed it too late (engine patch 0041). Video clips not tried" },
         { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet" },
         { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" }
       ]

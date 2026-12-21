@@ -1,0 +1,29 @@
+diff -ruN a/src/adaptation/n95camera/n95camera.cpp b/src/adaptation/n95camera/n95camera.cpp
+--- a/src/adaptation/n95camera/n95camera.cpp
++++ b/src/adaptation/n95camera/n95camera.cpp
+@@ -779,6 +779,25 @@
+ void CN95Cam::Event()
+ 	{
+ 	// one event per run, and nothing of ours is touched after the callback: the observer may delete the camera
++	if (!(iPending & EEvReserve))
++		{
++		// A reserve asked of another handle of this camera (a duplicate, or the camera a duplicate was made from) is
++		// answered before anything later of ours: every handle has its own active object, and the scheduler would
++		// otherwise serve the first one's whole chain (reserve, power on, settings) before the second one's reserve.
++		// The 6210 Navigator's Camera does not start its viewfinder when its second handle is confirmed that late.
++		CN95Cam* root = iRoot ? iRoot : this;
++		CN95Cam* other = (root != this && (root->iPending & EEvReserve)) ? root : NULL;
++		for (TInt i = 0; !other && i < KMaxDups; ++i)
++			if (root->iDups[i] && root->iDups[i] != this && (root->iDups[i]->iPending & EEvReserve))
++				other = root->iDups[i];
++		if (other)
++			{
++			if (iPending)
++				iEvents->Kick();
++			other->Event();
++			return;
++			}
++		}
+ 	if (iPending & EEvReserve)
+ 		{
+ 		iPending &= ~EEvReserve;
