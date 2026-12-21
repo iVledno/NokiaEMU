@@ -1,10 +1,21 @@
 # Nokia Emulator
 
-Runs the **real firmware** of a Nokia phone on a Windows 11 PC, inside a window shaped like the
-phone. The first phone is the **Nokia N95 8GB (RM-320)**, software 35.0.001 (Symbian 9.2, S60 3rd
-Edition FP1). The second is the **Nokia 5800 XpressMusic (RM-356)**, software 31.0.101 (Symbian 9.4,
-S60 5th Edition), a touch-screen phone that is at an earlier stage – see [its own section](#nokia-5800-xpressmusic).
+Runs the **real firmware** of a Nokia phone on a Windows 11 PC, inside a window that is a picture of the
+phone with keys you can click. Five phones are in the list:
+
+| Phone | Software | State |
+|---|---|---|
+| **Nokia N95 8GB** (RM-320) | 35.0.001, S60 3rd Edition FP1 | the most complete: the tables below are this phone |
+| **Nokia 5800 XpressMusic** (RM-356) | 31.0.101, S60 5th Edition (touch) | [its own section](#nokia-5800-xpressmusic) |
+| **Nokia N82** (RM-313) | 31.0.016, S60 3rd Edition FP1 | [its own section](#nokia-n82) |
+| **Nokia E71** (RM-346) | 200.21.118, S60 3rd Edition FP1 | [its own section](#nokia-e71) |
+| **Nokia N73** (RM-133) | 4.0839.42.2.1, S60 3rd Edition | [its own section](#nokia-n73); the least complete |
+
 More phones can be added as folders under `phones/`.
+
+**Not in this repository, and needed to use it:** the phones' firmware (your own files, see *Requirements*)
+and the photographs the phone windows are made from (your own pictures, see *Phones and skins*). Without a
+picture a phone has no window; without its firmware it cannot start.
 
 The emulation itself is done by the open-source engine [qembian](https://github.com/emgfc/qembian)
 (QEMU with a Symbian board), which runs in WSL2. This project is the Windows front end: the phone
@@ -259,7 +270,9 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   1000 to 1023 MB are free brings the crash back, as it would on a real 5800.
 - **N73: installing does not work yet.** Both files were on the memory card and the installer asked
   its questions for the Java app, then stopped while "Installing" (once by itself, once when the menu
-  was opened meanwhile); the app was not there afterwards. The Symbian file was not tried on the N73.
+  was opened meanwhile); the app was not there afterwards. Tried again on 21 Dec 2026: the bar stays at about 85 % of "Installing" for
+  good, with the SIM in or out; the phone's Java manager is started and never answers. Not solved.
+  The Symbian file was not tried on the N73.
 - Not tried: a `.jad` with its `.jar`, a `.sisx`, a Symbian app signed by Symbian Signed, an app for
   the older Symbian versions (the window marks those as unlikely to install), dragging files onto the
   window with the mouse (adding goes through the same code as *Choose files*), large apps.

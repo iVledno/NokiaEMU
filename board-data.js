@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 05:50",
-  now: "Nokia N82 added: boots, calls, texts, camera, GPS, WLAN, Bluetooth, radio and Java install checked on a test engine. Next: prepare the repository for GitHub.",
+  updated: "21 Dec 2026, 05:52",
+  now: "Nokia N82 added and the project prepared for GitHub (nothing uploaded). Open: N73 app installer, your decision about the e-mail address in the commits.",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -196,6 +196,20 @@ window.BOARD = {
         { t: "Setup script engine/setup-n82.sh and engine patch", s: "done", n: "engine/setup-n82.sh, engine patch 0032" },
         { t: "Phone profile in the app, README section with only what was verified", s: "doing", n: "profile and README section written; the app window was not opened with this phone yet" },
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" }
+      ]
+    },
+    {
+      name: "Ready for GitHub",
+      about: "Asked 21 Dec: prepare the project to be put on your GitHub account. Nothing was uploaded; no repository was created.",
+      tasks: [
+        { t: "No firmware, photos or phone files in the project's history", s: "done", n: "checked every file of all 59 commits: only code, scripts, docs and engine patches (123 files)" },
+        { t: ".gitignore covers firmware, photos, phone files, settings and build output", s: "done", n: "roms/, *.C0R, *.fpsx, phone-files/, settings/, out/, screenshots/, every phone's source/ and art/" },
+        { t: "No private paths or addresses inside the files", s: "done", n: "only the licence names you as the copyright holder (iVledno)" },
+        { t: "Licence and credit to the engine", s: "done", n: "MIT licence file; README credits qembian (MIT) and says the engine patches follow its licence" },
+        { t: "README opens with all five phones and what is not included", s: "done" },
+        { t: "Fix: two engine patches lost their Windows line ends when downloaded", s: "done", n: "would have stopped the E71 and N82 from starting on a fresh copy; now stored byte for byte" },
+        { t: "Your e-mail address is in every commit (author line)", s: "blocked", n: "uploading as it is would make it public. Yours to decide: keep it, or switch to GitHub's private noreply address before the first upload (commands are in the last chat message)" },
+        { t: "Create the repository on GitHub and upload", s: "blocked", n: "yours to do: it publishes the project under your account" }
       ]
     }
   ]

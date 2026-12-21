@@ -2,3 +2,6 @@
 *.bat text eol=crlf
 *.png binary
 *.patch text eol=lf
+# these two carry a phone start-up file whose lines must end in CR LF: stored byte for byte
+engine/patches/0026-e71.patch -text
+engine/patches/0032-nokia-n82.patch -text
