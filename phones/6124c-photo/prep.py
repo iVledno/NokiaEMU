@@ -1,6 +1,8 @@
 """Makes the 6124 classic picture four pixels per art unit, without an AI enlarger (run by make-skin.bat in WSL).
 
-    python prep.py plain PHOTO OUT.png
+    python prep.py plain PHOTO OUT.png         smooth enlarging only
+    python prep.py crop PHOTO CROPPED.png      cut the phone out, for the AI enlarger (Real-ESRGAN, upscale.py)
+    python prep.py fit  CROPPED-4x.png OUT.png bring the AI-enlarged picture to four pixels per art unit
 
 The product picture is small (500x650), and an AI enlarger invents detail at that size: the keys and the
 lettering came out looking painted. So the picture is only enlarged smoothly (Lanczos) and sharpened a little:
@@ -19,12 +21,22 @@ R = 500 / 350
 S, X0, Y0 = 0.535 * R, 77.37 * R, 10.97 * R
 ART_W, ART_H, K = 374, 822, 4
 
+CROP = (104, 10, 402, 648)   # the phone with a little white around it, on the 500x650 picture
+
 mode, src, dst = sys.argv[1:4]
 im = Image.open(src).convert("RGB")
-if mode != "plain":
-    sys.exit("plain PHOTO OUT.png")
+if mode == "fit":
+    f = im.size[0] / (CROP[2] - CROP[0])   # how much the enlarger enlarged it
+    box = ((X0 - CROP[0]) * f, (Y0 - CROP[1]) * f, (X0 - CROP[0] + ART_W * S) * f, (Y0 - CROP[1] + ART_H * S) * f)
+    im.resize((ART_W * K, ART_H * K), Image.LANCZOS, box=box).save(dst)
+    sys.exit()
+if mode not in ("plain", "crop"):
+    sys.exit("plain, crop or fit")
 if im.size != (500, 650):
     sys.exit(f"the picture is {im.size[0]}x{im.size[1]}, the positions here are for 500x650")
+if mode == "crop":
+    im.crop(CROP).save(dst)
+    sys.exit()
 # white beyond the picture's edge, where the art reaches a little past it
 PAD = 30
 big = Image.new("RGB", (im.size[0] + 2 * PAD, im.size[1] + 2 * PAD), (255, 255, 255))
