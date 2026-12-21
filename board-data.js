@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 22:27",
-  now: "Video calls fixed (window for same-PC calls too, shared camera, real error text). 6210 camera works. Next: the 6210's app install, then the E61.",
+  updated: "21 Dec 2026, 22:40",
+  now: "6210 Navigator: camera and app install work now. Video calls fixed. Next: the E61's ringing freeze and Bluetooth.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -46,8 +46,9 @@ window.BOARD = {
         { t: "Bluetooth on, file offered", s: "done" },
         { t: "FM radio tunes and seeks", s: "done", n: "needed the newer tuner interface (as the 5800). No sound" },
         { t: "Camera", s: "done", n: "viewfinder and photos (2048x1536) on a test engine. Cause of the black screen: the app opens a second camera handle and waits for its confirmation before the first is switched on; ours confirmed it too late (engine patch 0041). Video clips not tried" },
-        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet" },
-        { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" }
+        { t: "Install apps", s: "done", n: "a Java app from the card (File mgr. - Memory card - Installed files) installs and starts. The installer crashed (Panic USER 11) with an empty 1 GB card - the 5800's firmware bug - so the card is 1900 MB now. Bluetooth route: the phone refused the file twice (not solved). .sis not tried" },
+        { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" },
+        { t: "Maps, compass, sound, video clips", s: "todo", n: "not tried yet" }
       ]
     },
     {

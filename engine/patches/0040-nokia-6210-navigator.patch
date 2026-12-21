@@ -499,7 +499,7 @@ diff -ruN a/models/nokia-6210n-rm367/model.toml b/models/nokia-6210n-rm367/model
 +local_drive = 2
 +kind = "nvmem2"
 +image = "nvmemory2.img"
-+size = "1G"
++size = "1900M"
 +removable = true
 +flags = "FS_FORMAT_CORRUPT,FS_SCANDRIVE"
 +

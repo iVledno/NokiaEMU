@@ -48,7 +48,7 @@ const profile = {
   engine: { device: 'nokia-6210n-rm367', wslDistro: 'Ubuntu', vncDisplay: 8, qmpPort: 4448 },
   art: { width: 320, height: 864 },
   screen: { x: 38, y: 114, w: 240, h: 320 },
-  features: ['sms', 'camera', 'gps', 'bluetooth', 'radio', 'typing'],
+  features: ['sms', 'camera', 'gps', 'bluetooth', 'radio', 'install', 'typing'],
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
     // the Camera turns the picture: its top is then at the left of the upright screen

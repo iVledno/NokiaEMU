@@ -290,7 +290,8 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6210.s
 | FM radio | *Applications – Radio* opens, the tuner seeks and finds the stations of the stations file. No sound |
 | Battery | the level set in Controls shows in the battery bars |
 | Camera | the Camera app (*Applications – Camera*): live viewfinder and photos (3.2 megapixels, 2048×1536). It turns the picture on its side, as on the real phone: right-click – *Turned on its side*. Needed engine patch 0041 (the app's second camera handle has to be confirmed before the first one is switched on); video clips were not tried |
-| Not tried | installing apps, sound |
+| Install apps | a Java app queued in *Install apps* (next start) is on the memory card under *Office – File mgr. – Memory card – Installed files*; opening it installs it and it starts ("Hello Emulator"). The card is 1900 MB: with an empty 1 GB card the phone's installer crashed (its firmware cannot show 1000–1023 MB free). An older 1 GB card is moved into a larger one at the next start. A file sent over Bluetooth right after switching Bluetooth on was refused twice; .sis files were not tried |
+| Not tried | Maps, the compass, sound, video clips |
 | Not there | no WLAN (the real phone has none) |
 
 Checked on a test engine on 21 December 2026 (engine patch 0040). The phone window itself was not operated.
