@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 17:13",
-  now: "6210 Navigator added (camera still black). E61 Bluetooth is next.",
+  updated: "21 Dec 2026, 17:19",
+  now: "6210 Navigator added (camera still black). E61 Bluetooth tried: not working yet.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -51,7 +51,8 @@ window.BOARD = {
         { t: "Calls with a ringing profile", s: "blocked", n: "the phone stops reacting when a call comes in while the ringing tone plays; every program sits idle, the cause is not found. Until then: Power key - Silent" },
         { t: "Battery bars follow Controls", s: "done" },
         { t: "Typing from the PC keyboard", s: "done" },
-        { t: "Bluetooth, WLAN, install apps", s: "doing", n: "Bluetooth drivers added to its image (the firmware has the same Bluetooth chip driver as the E71); testing next. WLAN and installing after that" },
+        { t: "Bluetooth", s: "blocked", n: "tried 21 Dec with the E71's chip-driver stand-in: the E61's older Bluetooth software starts talking to it, then stops (panic E32USER-CBase 45 after the second vendor command). Taken out again so the phone stays stable; needs its own handling" },
+        { t: "WLAN, install apps", s: "todo", n: "not tried yet" },
         { t: "In the phone list, README and setup script", s: "done", n: "engine/setup-e61.sh, engine patch 0039, README section" }
       ]
     },
