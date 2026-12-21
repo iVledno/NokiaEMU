@@ -1,0 +1,284 @@
+--- a/src/adaptation/n95camera/n95camera.cpp
++++ b/src/adaptation/n95camera/n95camera.cpp
+@@ -60,6 +60,14 @@
+ _LIT(KViewFile, "E:\\System\\Data\\n95cam\\view.raw");
+ _LIT(KStillFile, "E:\\System\\Data\\n95cam\\still-%dx%d.jpg");
+ // the front camera's own picture, when the host put one there; without it the front camera sees the main one
++// The host's live picture (the PC's webcam): "NCAL", width, height, a counter the host raises with every picture it
++// has put into the file, then the XRGB8888 pixels. The file is there from the start (the host cannot make files on
++// a drive the phone is using) and the host writes into its place on the drive; the camera looks at the counter
++// with every frame and takes the picture when it has moved. ls<width>.jpg: the photo of each size, kept current
++// by the host the same way; the file's last four bytes say how long the JPEG in it is. Both are opened for direct
++// reading: the file server's cache would go on giving the picture it read first.
++_LIT(KLiveFile, "E:\\System\\Data\\n95cam\\live.raw");
++_LIT(KLiveStill, "E:\\System\\Data\\n95cam\\ls%d.jpg");
+ _LIT(KViewFileFront, "E:\\System\\Data\\n95cam\\front-view.raw");
+ _LIT(KStillFileFront, "E:\\System\\Data\\n95cam\\front-still-%dx%d.jpg");
+ 
+@@ -351,6 +359,9 @@
+ 	CFbsBitmap* MakeBitmap(const TSize& aSize, TDisplayMode aMode);
+ 	void Paint(CFbsBitmap& aBitmap);
+ 	TUint32 Pixel(TInt aX, TInt aY, TInt aW, TInt aH) const;
++	void Row(TUint32* aOut, TInt aY, TInt aW, TInt aH, TBool aMirror) const;
++	TBool PollLive();
++	void FillScene();
+ 	void DoCapture();
+ 	void Composite();
+ private:
+@@ -404,6 +415,12 @@
+ 	TInt iTick;
+ 	TUint32* iView;				// the host's picture (XRGB8888), NULL = the generated one
+ 	TSize iViewSize;
++	RFs iLiveFs;				// the live picture's file, open while this camera lives
++	RFile iLiveFile;
++	TBool iLiveTried, iLiveOpen, iLive;
++	TUint32 iLiveSeen;
++	TUint32* iShown;			// live picture: what the direct viewfinder last put on the screen (as iScene)
++	TSize iUiSize;				// the direct viewfinder as the application sees it (iScene is turned when iTurned)
+ 	TInt iZoom, iDigitalZoom, iContrast, iBrightness, iJpegQuality;
+ 	TFlash iFlash;
+ 	TExposure iExposure;
+@@ -534,6 +551,12 @@
+ 	delete iComposite;
+ 	User::Free(iScene);
+ 	User::Free(iView);
++	User::Free(iShown);
++	if (iLiveOpen)
++		{
++		iLiveFile.Close();
++		iLiveFs.RHandleBase::Close();
++		}
+ 	for (TInt i = 0; i < KMaxProbes; ++i)
+ 		User::Free(iProbes[i]);
+ 	}
+@@ -575,7 +598,105 @@
+ 	fs.RHandleBase::Close();		// RFs::Close is not an export of the 9.2 file server client
+ 	}
+ 
++// True when the host has put a new live picture into its file; the picture is then what the camera sees. The
++// counter found when the camera starts does not count: a file left from an earlier run stays unused.
++TBool CN95Cam::PollLive()
++	{
++	TUint32 hdr[4] = {0, 0, 0, 0};
++	TPtr8 h((TUint8*)hdr, sizeof(hdr));
++	if (!iLiveOpen)
++		{
++		if (iLiveTried)
++			return EFalse;
++		iLiveTried = ETrue;
++		if (iLiveFs.Connect() != KErrNone)
++			return EFalse;
++		TInt r = iLiveFile.Open(iLiveFs, KLiveFile, EFileRead | EFileShareReadersOnly | EFileReadDirectIO);
++		if (r == KErrNone && (r = iLiveFile.Read(0, h)) == KErrNone && (h.Length() != (TInt)sizeof(hdr) || hdr[0] != 0x4c41434e))
++			r = KErrCorrupt;
++		LOG(_L("N95CAM: live picture %S: %d (counter %d)"), &KLiveFile, r, hdr[3]);
++		if (r != KErrNone)
++			{
++			iLiveFile.Close();
++			iLiveFs.RHandleBase::Close();
++			return EFalse;
++			}
++		iLiveOpen = ETrue;
++		iLiveSeen = hdr[3];
++		return EFalse;
++		}
++	if (iLiveFile.Read(0, h) != KErrNone || h.Length() != (TInt)sizeof(hdr) || hdr[0] != 0x4c41434e || hdr[3] == iLiveSeen)
++		return EFalse;
++	TInt w = hdr[1], ht = hdr[2];
++	if (w < 16 || ht < 16 || w > 640 || ht > 480)
++		return EFalse;
++	if (!iView || iViewSize.iWidth != w || iViewSize.iHeight != ht)
++		{
++		TUint32* v = (TUint32*)User::Alloc(w * ht * 4);
++		if (!v)
++			return EFalse;
++		User::Free(iView);
++		iView = v;
++		iViewSize.SetSize(w, ht);
++		if (!iLive)
++			LOG(_L("N95CAM: live picture %dx%d from the host"), w, ht);
++		}
++	TPtr8 d((TUint8*)iView, w * ht * 4);
++	iLiveFile.Read(sizeof(hdr), d);
++	iLiveSeen = hdr[3];
++	iLive = ETrue;
++	return ETrue;
++	}
++
+ // ---------------------------------------------------------------- the picture
++// one line of the scene scaled to aW x aH (aW pixels into aOut), with no division for each pixel
++void CN95Cam::Row(TUint32* aOut, TInt aY, TInt aW, TInt aH, TBool aMirror) const
++	{
++	if (!iView)
++		{
++		for (TInt x = 0; x < aW; ++x)
++			aOut[x] = Pixel(aMirror ? aW - 1 - x : x, aY, aW, aH);
++		return;
++		}
++	const TUint32* src = iView + (aY * iViewSize.iHeight / aH) * iViewSize.iWidth;
++	TInt step = (iViewSize.iWidth << 16) / aW, f = 0;
++	if (aMirror)
++		for (TInt x = aW - 1; x >= 0; --x, f += step)
++			aOut[x] = src[f >> 16];
++	else
++		for (TInt x = 0; x < aW; ++x, f += step)
++			aOut[x] = src[f >> 16];
++	}
++
++// the direct viewfinder's picture, as it goes to the screen (turned when the frame buffer is)
++void CN95Cam::FillScene()
++	{
++	if (!iScene)
++		return;
++	TInt w = iDirectRect.Width(), h = iDirectRect.Height();
++	if (!iTurned)
++		{
++		for (TInt y = 0; y < h; ++y)
++			{
++			TUint32* o = iScene + y * w;
++			Row(o, y, w, h, EFalse);
++			for (TInt x = 0; x < w; ++x)
++				o[x] |= 0xff000000;
++			}
++		return;
++		}
++	TUint32* line = (TUint32*)User::Alloc(iUiSize.iWidth * 4);
++	if (!line)
++		return;
++	for (TInt x = 0; x < w; ++x)
++		{
++		Row(line, iUiSize.iHeight - 1 - x, iUiSize.iWidth, iUiSize.iHeight, EFalse);
++		for (TInt y = 0; y < h; ++y)
++			iScene[y * w + x] = line[y] | 0xff000000;
++		}
++	User::Free(line);
++	}
++
+ // one pixel (0x00RRGGBB) of the scene scaled to aW x aH
+ TUint32 CN95Cam::Pixel(TInt aX, TInt aY, TInt aW, TInt aH) const
+ 	{
+@@ -611,16 +732,18 @@
+ 	TSize s = aBitmap.SizeInPixels();
+ 	TDisplayMode mode = aBitmap.DisplayMode();
+ 	TInt bpp = mode == EColor64K ? 2 : mode == EColor16M ? 3 : 4;
+-	TUint8* row = (TUint8*)User::Alloc(s.iWidth * 4);
++	TUint8* row = (TUint8*)User::Alloc(s.iWidth * 8);
+ 	if (!row)
+ 		return;
++	TUint32* line = (TUint32*)(row + s.iWidth * 4);
+ 	TPtr8 d(row, s.iWidth * bpp, s.iWidth * bpp);
+ 	for (TInt y = 0; y < s.iHeight; ++y)
+ 		{
+ 		TUint8* p = row;
++		Row(line, y, s.iWidth, s.iHeight, iVfMirror);
+ 		for (TInt x = 0; x < s.iWidth; ++x)
+ 			{
+-			TUint32 c = Pixel(iVfMirror ? s.iWidth - 1 - x : x, y, s.iWidth, s.iHeight);
++			TUint32 c = line[x];
+ 			if (bpp == 4)
+ 				{ *(TUint32*)p = c | 0xff000000; p += 4; }
+ 			else if (bpp == 3)
+@@ -794,20 +917,20 @@
+ 	if (!iScene || iDirectRect.Size() != size || iTurned != turned)
+ 		{
+ 		iTurned = turned;
++		User::Free(iShown);
++		iShown = NULL;
+ 		User::Free(iScene);
+ 		delete iComposite;
+ 		iComposite = NULL;
+ 		iScene = (TUint32*)User::Alloc(size.iWidth * size.iHeight * 4);
+-		if (iScene)
+-			for (TInt y = 0; y < size.iHeight; ++y)
+-				for (TInt x = 0; x < size.iWidth; ++x)
+-					iScene[y * size.iWidth + x] = (turned ? Pixel(y, uiSize.iHeight - 1 - x, uiSize.iWidth, uiSize.iHeight) :
+-															 Pixel(x, y, size.iWidth, size.iHeight)) | 0xff000000;
+ 		CFbsBitmap* b = new CFbsBitmap;
+ 		if (b && b->Create(size, EColor16MU) == KErrNone)
+ 			iComposite = b;
+ 		else
+ 			delete b;
++		iUiSize = uiSize;
++		iDirectRect = phys;
++		FillScene();
+ 		}
+ 	iDirectRect = phys;
+ 	iDirect = ETrue;
+@@ -855,10 +978,21 @@
+ 		d.SetLength(w * 4);
+ 		iScreen->GetScanLine(d, TPoint(iDirectRect.iTl.iX, iDirectRect.iTl.iY + y), w, EColor16MU);
+ 		const TUint32* scene = iScene + y * w;
++		const TUint32* shown = iShown ? iShown + y * w : NULL;
+ 		TBool before = ETrue;
+ 		for (TInt x = 0; x < w; ++x)
+ 			{
+ 			TBool is = (row[x] & KKeyMask) == (iKey & KKeyMask);
++			if (!is && shown && ((row[x] ^ shown[x]) & KKeyMask) == 0)		// still the last live picture here
++				{
++				if (((row[x] ^ scene[x]) & KKeyMask) != 0)
++					{
++					row[x] = scene[x];
++					++found;
++					}
++				before = EFalse;
++				continue;
++				}
+ 			if (is && (!strict || (before && (x + 1 == w || (row[x + 1] & KKeyMask) == (iKey & KKeyMask)))))
+ 				{
+ 				row[x] = scene[x];
+@@ -919,6 +1053,22 @@
+ #endif
+ 	++iTick;
+ 	iTimer->After(KFrameMicros);
++	if ((iTick & 1) && PollLive())			// the host's webcam: a new picture at most every second frame
++		{
++		if (iDirect && iScene)
++			{
++			// A moving picture: the screen no longer shows the key colour where the last picture went, so those
++			// places are known by the last picture itself (Composite).
++			TInt n = iDirectRect.Width() * iDirectRect.Height() * 4;
++			if (!iShown)
++				iShown = (TUint32*)User::Alloc(n);
++			if (iShown)
++				Mem::Copy(iShown, iScene, n);
++			FillScene();
++			}
++		else if (iVfBitmap)
++			Paint(*iVfBitmap);
++		}
+ 	if (iDirect)
+ 		{
+ #ifdef CAM_OBS2
+@@ -953,7 +1103,15 @@
+ 			{
+ 			RFile f;
+ 			r = KErrNotFound;
+-			if (iIndex)
++			TBool live = EFalse;
++			if (iLive)
++				{
++				TBuf<64> ls;
++				ls.Format(KLiveStill, size.iWidth);
++				r = f.Open(fs, ls, EFileRead | EFileShareReadersOnly | EFileReadDirectIO);
++				live = r == KErrNone;
++				}
++			if (r != KErrNone && iIndex)
+ 				{
+ 				TBuf<64> front;
+ 				front.Format(KStillFileFront, size.iWidth, size.iHeight);
+@@ -972,6 +1130,15 @@
+ 						{
+ 						TPtr8 d = data->Des();
+ 						r = f.Read(d);
++						if (live && r == KErrNone)
++							{
++							// the JPEG's own length is in the file's last four bytes; none yet: the host has not come that far
++							TInt n = len >= 4 ? d[len - 4] | (d[len - 3] << 8) | (d[len - 2] << 16) | (d[len - 1] << 24) : 0;
++							if (n > 0 && n <= len - 4)
++								d.SetLength(n);
++							else
++								r = KErrNotReady;
++							}
+ 						}
+ 					else
+ 						r = KErrNoMemory;

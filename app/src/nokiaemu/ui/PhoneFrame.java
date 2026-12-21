@@ -73,6 +73,7 @@ public final class PhoneFrame extends JFrame {
     private final Runnable onPhoneList;
     private final Path screenshotDir;
     private final Path filesDir;
+    private final nokiaemu.util.Webcam webcam = new nokiaemu.util.Webcam();
     private final ExecutorService keyQueue = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-keys"));
     private final ExecutorService lifecycle = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-lifecycle"));
     private final Map<Integer, KeyDef> heldPcKeys = new HashMap<>();
@@ -766,6 +767,45 @@ public final class PhoneFrame extends JFrame {
     String lastCall() { return qmp == null ? null : lastCall; }
 
     /** A line for the controls window's status row, if that window is open. */
+    /**
+     * The PC's webcam as the phone's camera, on or off (Controls – Camera). On: started now when the phone is up,
+     * and again after every start of the phone. Returns what went wrong, or null.
+     */
+    String setWebcam(boolean on, String camera) {
+        settings.set("webcam", on);
+        if (camera != null) settings.set("webcamName", camera);
+        webcam.stop();
+        if (!on || qmp == null) return null;
+        return startWebcam();
+    }
+
+    boolean webcamRunning() { return webcam.running(); }
+
+    private String startWebcam() {
+        String camera = settings.get("webcamName", "");
+        try {
+            if (camera.isBlank()) {
+                List<String> found = nokiaemu.util.Webcam.cameras();
+                if (found.isEmpty()) return "No webcam was found on this PC.";
+                camera = found.get(0);
+            }
+            webcam.start(nokiaemu.util.Webcam.ffmpegCommand(camera), engine.liveCameraCommand(nokiaemu.util.Webcam.WIDTH, nokiaemu.util.Webcam.HEIGHT),
+                    line -> SwingUtilities.invokeLater(() -> notice(webcamSays(line))));
+            return null;
+        } catch (IOException | IllegalArgumentException e) {
+            return e.getMessage();
+        }
+    }
+
+    private static String webcamSays(String line) {
+        if (line.equals("ended")) return "The webcam picture stopped. Is another program using the camera? Tick the box again to retry.";
+        if (line.startsWith("the first picture")) return "The phone's camera now shows the webcam. Open Camera on the phone.";
+        if (line.startsWith("live picture into")) return "Webcam started...";
+        return capitalFirst(line);
+    }
+
+    private static String capitalFirst(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+
     void notice(String text) {
         if (controls != null) controls.notice(text);
     }
@@ -913,6 +953,10 @@ public final class PhoneFrame extends JFrame {
                 if (my != session) return;
                 view.setShowScreen(true);
             });
+            if (profile.has("camera") && settings.getBool("webcam", false)) {
+                String why = startWebcam();
+                if (why != null) SwingUtilities.invokeLater(() -> notice(why));
+            }
             // the battery the user last chose, once the phone's software is up far enough to listen
             sleep(30_000);
             if (my == session && !shuttingDown) setBattery(settings.getInt("battery", 80), settings.getBool("charger", false));
@@ -971,6 +1015,7 @@ public final class PhoneFrame extends JFrame {
 
     /** Drops both links; with quit, asks the engine to exit first and stops it. */
     private void disconnect(boolean quit) {
+        webcam.stop();                              // it writes into the phone's memory: never while the phone is off
         QmpClient q = qmp;
         RfbClient r = rfb;
         qmp = null;

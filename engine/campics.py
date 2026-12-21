@@ -9,6 +9,10 @@ Writes into OUTDIR, for copying to E:\\System\\Data\\n95cam on the phone:
 Without PICTURE (or when it cannot be read) a drawn landscape is used.
 With FRONT_PICTURE the front (secondary) camera gets its own front-view.raw and front-still-<w>x<h>.jpg;
 without it the phone shows the main picture in the front camera too.
+Also the places for the PC's live webcam picture, which camlive.py fills while the phone runs (a file cannot be
+added to a drive the phone is using, so they are there from the start):
+    live.raw              "NCAL", width, height, a counter, then XRGB8888 pixels
+    ls<width>.jpg         the photo of each size; the JPEG, zeros, and in the last four bytes the JPEG's length
 """
 import io
 import struct
@@ -21,6 +25,13 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 SIZES = [(2592, 1944), (2048, 1536), (1600, 1200), (1024, 768), (640, 480), (320, 240)]
 VIEW = (640, 480)
 FRONT_SIZES = [(640, 480), (320, 240)]
+LIVE = (320, 240)                       # the live picture: small, the phone reads it several times a second
+LIVE_HEADER = 16
+
+
+def live_still_room(size):
+    """bytes kept for the live photo of this size (a webcam picture made larger compresses well)"""
+    return size[0] * size[1] // 3 + 65536
 
 
 def landscape(w=1296, h=972):
@@ -97,12 +108,12 @@ def _ifd(entries, at, next_ifd=0):
     return out + struct.pack("<I", next_ifd) + blob
 
 
-def camera_jpeg(img, size, quality=88):
+def camera_jpeg(img, size, quality=88, resample=Image.LANCZOS):
     """IMG at SIZE as the file a camera writes: Exif 2.2 with every mandatory tag and a 160x120 thumbnail first, no
     JFIF header. The phone's Exif reader refuses less, and its Camera takes the preview of a front-camera photo from
     the thumbnail."""
-    main = _jpeg(ImageOps.fit(img, size, Image.LANCZOS), quality)
-    thumb = _jpeg(ImageOps.fit(img, (160, 120), Image.LANCZOS), 75)
+    main = _jpeg(ImageOps.fit(img, size, resample), quality)
+    thumb = _jpeg(ImageOps.fit(img, (160, 120), resample), 75)
     now = time.strftime("%Y:%m:%d %H:%M:%S").encode() + b"\0"
     asc = lambda t: (2, len(t) + 1, t.encode() + b"\0")
     short = lambda v: (3, 1, struct.pack("<H", v))
@@ -147,6 +158,9 @@ def main():
     for size in SIZES:
         (out / f"still-{size[0]}x{size[1]}.jpg").write_bytes(camera_jpeg(img, size))
     print(f"campics: wrote view.raw and {len(SIZES)} stills to {out}")
+    (out / "live.raw").write_bytes(b"NCAL" + struct.pack("<III", LIVE[0], LIVE[1], 0) + bytes(LIVE[0] * LIVE[1] * 4))
+    for size in SIZES:
+        (out / f"ls{size[0]}.jpg").write_bytes(bytes(live_still_room(size)))
     if len(sys.argv) > 3 and sys.argv[3]:
         try:
             front = ImageOps.exif_transpose(Image.open(sys.argv[3])).convert("RGB")

@@ -25,6 +25,7 @@ public final class EngineProcess {
     private static final int LOG_LINES = 200;
     private static final String WSL_SCRIPT = "/root/.nokiaemu/launch.sh";
     private static final String WSL_CAMPICS = "/root/.nokiaemu/campics.py";
+    private static final String WSL_CAMLIVE = "/root/.nokiaemu/camlive.py";
 
     private final PhoneProfile profile;
     private final Path launchScript;
@@ -43,6 +44,22 @@ public final class EngineProcess {
      * (GpsPosition.parse), null = the GPS receiver sees no satellites.
      */
     public record Options(String simOperator, boolean sound, boolean clockNow, Path filesDir, String gps) { }
+
+    /**
+     * The command that takes raw pictures (width x height, 4 bytes a pixel) on its standard input and puts them
+     * into this running phone's camera: camlive.py inside WSL.
+     */
+    public List<String> liveCameraCommand(int width, int height) {
+        List<String> cmd = new ArrayList<>(List.of("wsl.exe", "-d", profile.wslDistro, "-u", "root", "--",
+                "python3", WSL_CAMLIVE, "--device", profile.engineDevice));
+        if (profile.copy > 1) {
+            cmd.add("--copy");
+            cmd.add(String.valueOf(profile.copy));
+        }
+        cmd.add(String.valueOf(width));
+        cmd.add(String.valueOf(height));
+        return cmd;
+    }
 
     /** A Windows path as WSL sees it (C:\\a\\b -> /mnt/c/a/b), or null when it is not on a drive letter. */
     public static String wslPath(Path p) {
@@ -106,6 +123,8 @@ public final class EngineProcess {
         installFile(launchScript, WSL_SCRIPT);
         Path helper = launchScript.resolveSibling("campics.py");
         if (Files.isRegularFile(helper)) installFile(helper, WSL_CAMPICS);
+        Path live = launchScript.resolveSibling("camlive.py");
+        if (Files.isRegularFile(live)) installFile(live, WSL_CAMLIVE);
     }
 
     private void installFile(Path source, String wslFile) throws IOException {

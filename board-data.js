@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 13:42",
-  now: "Now: live webcam picture in the phone's Camera, then the PC microphone. Several copies of one phone are done.",
+  updated: "21 Dec 2026, 14:17",
+  now: "Now: adding the Nokia 6124 classic (from the 6121 classic firmware in the folder). Live webcam and several copies of a phone are done.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -10,8 +10,9 @@ window.BOARD = {
         { t: "Several instances of one phone model", s: "done", n: "done 21 Dec: 'Another one' under every phone in the list switches on a further copy (up to 9), each with its own memory, card, files folder and settings; checked with two N73s on test engines" },
         { t: "A number for each instance", s: "done", n: "done: every copy has its own number (second N95 0722100095 ...), changeable in Controls - SIM card" },
         { t: "Calls and texts between any open instances", s: "done", n: "call checked between two N73 copies (first dials, second rings with the caller's number); texts use the same exchange as before" },
-        { t: "Live picture from the PC's webcam in the phone's Camera", s: "todo", n: "the phone's camera reads a picture from the files folder today; a webcam feed has to replace it while the Camera is open" },
-        { t: "PC microphone as the phone's microphone", s: "todo", n: "for the voice recorder, video clips and calls between phones" }
+        { t: "Live picture from the PC's webcam in the phone's Camera", s: "done", n: "done 21 Dec (engine patch 0036): Controls - Camera - 'The phone's camera sees this PC's webcam, live'. Viewfinder moves (about 8 pictures a second), a photo is what the webcam saw. Needs ffmpeg; restart the phone once the first time. Checked on N95 and 5800 test phones with a moving test pattern, not the real webcam" },
+        { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" },
+        { t: "Nokia 6124 classic added as a phone", s: "todo", n: "asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin the 6121 classic (RM-308 v05.11) is, so it is built from that" }
       ]
     },
     {

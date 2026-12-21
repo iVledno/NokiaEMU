@@ -79,6 +79,10 @@ final class ControlPanel extends JDialog {
             root.add(section(message()));
             root.add(Box.createVerticalStrut(10));
         }
+        if (profile.has("camera")) {
+            root.add(section(camera()));
+            root.add(Box.createVerticalStrut(10));
+        }
         if (profile.has("gps")) {
             root.add(section(gps()));
             root.add(Box.createVerticalStrut(10));
@@ -438,6 +442,75 @@ final class ControlPanel extends JDialog {
         row.setOpaque(false);
         row.add(send);
         p.add(row, wide(3));
+        return p;
+    }
+
+    private JPanel camera() {
+        JPanel p = column();
+        p.add(Theme.heading("Camera"), wide(0));
+        JCheckBox live = Theme.check("The phone's camera sees this PC's webcam, live");
+        live.setSelected(settings.getBool("webcam", false));
+        javax.swing.JComboBox<String> which = new javax.swing.JComboBox<>();
+        which.setFont(Theme.SMALL);
+        which.setFocusable(false);
+        String saved = settings.get("webcamName", "");
+        if (!saved.isBlank()) which.addItem(saved);
+        boolean[] listed = {false}, filling = {false};
+        Runnable list = () -> {                       // asked of ffmpeg only when the user wants the webcam
+            if (listed[0]) return;
+            listed[0] = true;
+            new Thread(() -> {
+                java.util.List<String> found;
+                String why = null;
+                try {
+                    found = nokiaemu.util.Webcam.cameras();
+                } catch (java.io.IOException e) {
+                    found = java.util.List.of();
+                    why = e.getMessage();
+                }
+                java.util.List<String> names = found;
+                String problem = why;
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    filling[0] = true;
+                    Object chosen = which.getSelectedItem();
+                    which.removeAllItems();
+                    for (String n : names) which.addItem(n);
+                    if (chosen != null && names.contains(chosen)) which.setSelectedItem(chosen);
+                    filling[0] = false;
+                    if (problem != null) say(problem, Theme.WARN);
+                    else if (names.isEmpty()) say("No webcam was found on this PC.", Theme.WARN);
+                });
+            }, "webcam-list").start();
+        };
+        Runnable changed = () -> {
+            if (filling[0]) return;
+            if (live.isSelected()) list.run();
+            String why = phone.setWebcam(live.isSelected(), (String) which.getSelectedItem());
+            if (why != null) say(why, Theme.WARN);
+            else if (live.isSelected()) say(phone.webcamRunning() ? "Starting the webcam..." : "The webcam starts with the phone.", Theme.OK);
+            else say("Webcam off. The camera shows its picture again the next time Camera is opened.", Theme.OK);
+        };
+        live.addActionListener(e -> changed.run());
+        which.addActionListener(e -> { if (live.isSelected()) changed.run(); });
+        which.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { list.run(); }
+
+            @Override
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) { }
+
+            @Override
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) { }
+        });
+        p.add(live, wide(1));
+        p.add(Theme.label("Webcam"), at(0, 2));
+        GridBagConstraints c = at(1, 2);
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(which, c);
+        p.add(Theme.muted("<html>The viewfinder moves with the webcam and a photo is what it saw. Needs ffmpeg on this PC.<br>"
+                + "Off: the camera sees the newest picture in phone-files\\camera (front camera: camera-front).<br>"
+                + "The first time, restart the phone once so its memory gets the place for the live picture.</html>"), wide(3));
         return p;
     }
 

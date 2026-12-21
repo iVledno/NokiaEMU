@@ -39,7 +39,7 @@ This table is the Nokia N95 8GB.
 | Sound in calls | the other side's voice, played by the PC in place of the network once the call connects: a sentence you type in Controls, spoken by Windows' own voice (again with *Say it*). Optionally your microphone is recorded during the call to `phone-files/calls`. Switch it off in Controls – Calls |
 | Internet | the phone's browser and apps go online through the PC's connection (mobile data, needs the SIM in and an access point, see below) |
 | Files from the PC | pictures, music, videos and other files put in `phone-files/to-phone` are copied to the phone's mass memory at its next start; the phone's own folders are copied out to `phone-files/from-phone` (menu: *Files for the phone...*) |
-| Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images`. Video mode records clips too (640×480 MP4 down to 176×144 3GP, made by the phone's own encoder, without sound): they are saved in the Gallery and copied to `phone-files/from-phone/Videos`. *Options → Use secondary camera* switches to the front camera (portrait, mirrored, 320×240 photos and small clips); it sees the newest picture in `phone-files/camera-front`, or the main camera's picture when that folder is empty |
+| Camera | the phone's own Camera app: viewfinder, settings and taking photos (PC key C, or hold it on the home screen to open the camera). It sees a drawn landscape, or the newest picture you put in `phone-files/camera` (applies when the phone restarts). Photos land in the phone's Gallery and, at the next start, in `phone-files/from-phone/Images`. Video mode records clips too (640×480 MP4 down to 176×144 3GP, made by the phone's own encoder, without sound): they are saved in the Gallery and copied to `phone-files/from-phone/Videos`. *Options → Use secondary camera* switches to the front camera (portrait, mirrored, 320×240 photos and small clips); it sees the newest picture in `phone-files/camera-front`, or the main camera's picture when that folder is empty. **Live webcam:** Controls – Camera – *The phone's camera sees this PC's webcam, live* (see below) |
 | Incoming text message | any sender and text, while the phone runs |
 | Sound | ringtones and other phone sounds play on the PC |
 | GPS | the phone's own GPS receiver has a fix at a place you choose (Controls – GPS position, applies when the phone restarts): coordinates, altitude and satellite signal bars in Tools – Connectivity – GPS data, and for any app that asks the phone where it is. The position stands still |
@@ -52,6 +52,32 @@ This table is the Nokia N95 8GB.
 | Clock | can be set to the PC's date and time |
 | Phone state | kept between runs; can be saved, restored and reset to factory |
 | Screenshots | Ctrl+S saves the phone's screen as a PNG in `screenshots/` |
+
+## The PC's webcam as the phone's camera
+
+Controls – **Camera** – tick *The phone's camera sees this PC's webcam, live* and choose the webcam. The
+viewfinder of the phone's Camera then moves with the webcam (about eight pictures a second, 320×240
+stretched to the viewfinder), and a photo is what the webcam saw at that moment, at the size the Camera
+is set to (the webcam's 640×480 made larger). Both cameras of the phone show the webcam. Untick the box
+and the webcam is released at once (its light goes out); the camera shows its still picture again the next
+time Camera is opened. The setting is remembered: with the box ticked, the webcam starts with the phone.
+
+- **Needs ffmpeg** on this PC (`winget install Gyan.FFmpeg`): Java cannot read a camera, ffmpeg does it.
+- **The first time, restart the phone once**: the place for the live picture is put on the phone's memory
+  (E:, about 5 MB in `System\Data\n95cam`) when it starts. A phone started before this was added says
+  "this phone has no place for a live picture yet".
+- Works on the phones with a camera in the emulator: N95 8GB, N82, 5800 and E71 (not the N73).
+- Recorded video clips take the same moving picture, still without sound.
+- Needs engine patch 0036 (run `engine\setup.sh` again: it rebuilds the phone images).
+
+How it works: a running phone has its memory open, so no file can be copied to it. `engine/camlive.py`
+(in WSL) finds where the live picture's files lie inside the memory image and writes each new picture
+straight into those places; the phone's camera looks at a counter in the file with every frame. If the
+files move or vanish (the memory was formatted), the writer stops by itself.
+
+Checked on test engines with a moving test pattern in place of a real webcam (the real webcam was not
+switched on for the check): N95 8GB viewfinder followed the pattern's seconds counter and the photo
+showed the pattern; the 5800's viewfinder followed it too, there through the app's own webcam code. The N82 and E71 images were built with the same camera code and not tried one by one.
 
 ## What does not work (engine limits)
 
@@ -347,6 +373,7 @@ The access point is kept with the phone's state.
 
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
+- For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
 - The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 

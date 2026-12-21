@@ -1,0 +1,117 @@
+package nokiaemu.util;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The PC's webcam as the phone's camera. Java cannot read a camera itself, so ffmpeg (which must be installed
+ * and on the PATH) takes the pictures and hands them, through a pipe, to engine/camlive.py inside WSL, which
+ * puts them into the running phone's memory where its camera looks (see that file).
+ */
+public final class Webcam {
+    /** The picture handed over: enough for the viewfinder and a fair photo, small enough to move ten times a second. */
+    public static final int WIDTH = 640, HEIGHT = 480;
+
+    private static final Pattern DEVICE = Pattern.compile("\"([^\"]+)\"\\s+\\((video|audio)\\)");
+
+    private Process[] chain;
+    private volatile boolean stopped;
+
+    /** The names in ffmpeg's device list ("... "USB2.0 HD UVC WebCam" (video)") of this kind, "video" or "audio". */
+    public static List<String> parseDevices(String ffmpegOutput, String kind) {
+        List<String> out = new ArrayList<>();
+        Matcher m = DEVICE.matcher(ffmpegOutput == null ? "" : ffmpegOutput);
+        while (m.find()) if (m.group(2).equals(kind) && !out.contains(m.group(1))) out.add(m.group(1));
+        return out;
+    }
+
+    /** The cameras ffmpeg sees. Throws with a message for the user when ffmpeg is not there. */
+    public static List<String> cameras() throws IOException {
+        Process p;
+        try {
+            p = new ProcessBuilder("ffmpeg", "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy")
+                    .redirectErrorStream(true).start();
+        } catch (IOException e) {
+            throw new IOException("ffmpeg was not found on this PC. Install it (winget install Gyan.FFmpeg) and start the emulator again.");
+        }
+        p.getOutputStream().close();
+        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        try {
+            p.waitFor(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        p.destroyForcibly();
+        return parseDevices(out, "video");
+    }
+
+    /** ffmpeg's command line: this camera's picture, cropped to 4:3, ten times a second, raw to standard output. */
+    public static List<String> ffmpegCommand(String camera) {
+        if (camera == null || camera.isBlank() || camera.indexOf('"') >= 0) throw new IllegalArgumentException("no camera chosen");
+        return List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", "video=" + camera,
+                "-vf", "fps=10,scale=" + WIDTH + ":" + HEIGHT + ":force_original_aspect_ratio=increase,crop=" + WIDTH + ":" + HEIGHT,
+                "-pix_fmt", "bgr0", "-f", "rawvideo", "-");
+    }
+
+    /**
+     * Starts the picture flowing: source (ffmpeg) into sink (camlive.py in WSL). What the sink says goes to says,
+     * a line at a time, and "ended" follows when the flow stops by itself.
+     */
+    public synchronized void start(List<String> source, List<String> sink, Consumer<String> says) throws IOException {
+        stop();
+        stopped = false;
+        ProcessBuilder a = new ProcessBuilder(source).redirectError(ProcessBuilder.Redirect.DISCARD);
+        ProcessBuilder b = new ProcessBuilder(sink).redirectErrorStream(true);
+        List<Process> ps;
+        try {
+            ps = ProcessBuilder.startPipeline(List.of(a, b));
+        } catch (IOException e) {
+            throw new IOException("The webcam could not be started (" + e.getMessage() + "). Is ffmpeg installed?");
+        }
+        Process[] mine = ps.toArray(new Process[0]);
+        chain = mine;
+        Thread t = new Thread(() -> {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(mine[1].getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    line = line.replace("\u0000", "").strip();
+                    if (line.startsWith("camlive: ")) says.accept(line.substring(9));
+                }
+            } catch (IOException ignored) {
+                // the flow ended
+            }
+            for (Process p : mine) p.destroy();
+            if (!stopped) says.accept("ended");
+        }, "webcam");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public synchronized boolean running() {
+        return chain != null && chain[0].isAlive() && chain[1].isAlive();
+    }
+
+    /** Stops the flow (the webcam's light goes out). Safe when nothing runs. */
+    public synchronized void stop() {
+        stopped = true;
+        if (chain == null) return;
+        for (Process p : chain) p.destroy();
+        for (Process p : chain) {
+            try {
+                if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroyForcibly();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                p.destroyForcibly();
+            }
+        }
+        chain = null;
+    }
+}
