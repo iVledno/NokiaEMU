@@ -168,7 +168,7 @@ Its firmware is added to an installed engine with `bash engine/setup-n82.sh /mnt
 | WLAN | WLAN wizard lists the networks of the PC side (the open one and the WPA2 one). Connecting was not tried |
 | Bluetooth | switches on; a file sent from the PC is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox. Pairing and sending from the phone were not tried |
 | FM radio | Visual Radio opens with the tuner (it asks for the region first). Scanning and saved stations were not tried on this phone; no sound, as on the others |
-| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. A Symbian app put on the memory card at the next start installed from *File mgr. – memory card – Installs* and is listed in App. manager (phone date set back for its old certificate). A Java app by the next-start way was not opened |
+| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. A Symbian app put on the memory card at the next start installed from *File mgr. – memory card – Installs* and is listed in App. manager (phone date set back for its old certificate). A Java app installs that way too |
 | Typing | uses the N95's key map (same key codes); not checked on this phone |
 | Battery, sound, internet, files from the PC, phones talking | not checked on this phone |
 
@@ -261,11 +261,11 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   E71 only accepts signed apps, as the real phone does. After *Installations – App. mgr. – Options –
   Settings – Software installation – All* (and the date set back to 2011 for this app's old certificate)
   it asked its questions and installed; the phone's installation log lists it as installed. The Java app
-  beside it was shown as an app file but not opened this way.
+  beside it opens the installer from there as well.
 - **N82, Symbian app at the next start (21 Dec 2026):** from *Tools – File mgr. – memory card – Installs*
   the phone asked "Install sqlite3?", gave the untrusted warning, the details, where to install and what
   the app may do, and App. manager then lists it as installed (date set back to 2011 as well). The Java
-  app beside it was not opened this way.
+  app beside it installs from there as well.
 - **5800 XpressMusic, over Bluetooth (21 Dec 2026):** the Java app opened the installer from the Inbox,
   asked its questions (the untrusted warning, *Install to: C: Phone mem. / E: Memory card*), showed
   "Installation complete", and *Start* ran it. The Symbian app answered "Expired certificate" until the
@@ -281,7 +281,11 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   "empty" length back over the driver's. The bytes arrived but with length 0, so no file had a type.
   The kernel now keeps the two in step (engine patch 0034; `engine/setup-5800.sh` applies it and builds
   the kernel again). The kernel is shared: the N95 8GB image was built again with it, starts and rings on an
-  incoming call; the N73, E71 and N82 images were not built again.
+  incoming call, and so do the N73, E71 and N82 images built with it afterwards.
+- **`.jad` with its `.jar`, and `.sisx` (21 Dec 2026, N95 8GB):** a `.jad` description file beside its
+  `.jar` in *Installs* opened the installer ("Install Hello Emulator?") and went through to the end of the
+  "Installing" bar. A `.sisx` file opened the installer the same way a `.sis` does ("Install sqlite3?");
+  it was not carried further, the file being the same app as the `.sis` already checked.
   The installer used to stop after the security question. The cause is a mistake in the 5800's own
   firmware: its "install to which memory" list crashes while a drive has between 1000 and 1023 MB free,
   and the emulator's empty memory card was exactly 1 GB. The card is now 1900 MB (engine patch 0031); a

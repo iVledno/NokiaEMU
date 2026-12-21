@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 13:05",
-  now: "New requests taken in: several phones at once with their own numbers, PC webcam and microphone. Now: installer leftovers (.jad+.jar, .sisx) while three phone images rebuild.",
+  updated: "21 Dec 2026, 13:19",
+  now: "Installer leftovers closed (.jad+.jar, .sisx, Java from File manager, all images on the new kernel). Next: N73 battery, then message-centre number, operator name, more phone instances, webcam, microphone.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -182,9 +182,9 @@ window.BOARD = {
         { t: "Fix the 5800 installer", s: "done", n: "cause: a mistake in the 5800's own firmware - its 'install to which memory' list crashes while a drive has 1000-1023 MB free, and the empty card was exactly 1 GB. Card is now 1900 MB (old cards are enlarged with their files kept, engine patch 0031). Java app: 'Installation complete' and it runs. Symbian app: installs (phone date set back for its 2010 signature)" },
         { t: "Fix installing on the N73", s: "done", n: "21 Dec: a Java app and a Symbian app install from File manager - Installed files, and the Java app starts. Cause of the old hang: the phone's Java manager started a helper thread and only then began waiting for its 'ready' signal; in the emulator the helper ran first and the signal was lost. Fixed in the engine's kernel (patch 0033)" },
         { t: "5800: open app files from File manager", s: "done", n: "21 Dec: a Java app and a Symbian app start their installers from File mgr. - Installed files; the Java one ended with 'Installation complete'. Cause of 'File type not supported': the engine's kernel wrote an old 'empty' length back over the file data the memory card driver had just delivered, so File manager never saw the first bytes of any file. Fixed in the kernel (engine patch 0034)" },
-        { t: "Test: .jad + .jar pair and a .sisx file", s: "doing", n: "files made; being tried on the N95 8GB" },
-        { t: "Test: Java app opened from File manager on the E71 and N82", s: "todo", n: "so far only over Bluetooth there" },
-        { t: "N73, E71, N82 images rebuilt with the kernel fix 0034", s: "doing", n: "building now; each must boot and take a call" }
+        { t: "Test: .jad + .jar pair and a .sisx file", s: "done", n: "N95 8GB: the .jad beside its .jar opens the installer and installs; a .sisx opens the installer like a .sis" },
+        { t: "Test: Java app opened from File manager on the E71 and N82", s: "done", n: "both open the installer from File mgr. - Installs; on the N82 it installed to the end" },
+        { t: "N73, E71, N82 images rebuilt with the kernel fix 0034", s: "done", n: "all three boot to the home screen and ring on an incoming call" }
       ]
     },
     {
