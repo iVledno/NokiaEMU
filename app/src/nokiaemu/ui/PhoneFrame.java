@@ -799,6 +799,13 @@ public final class PhoneFrame extends JFrame {
             t.setDaemon(true);
             t.start();
         }
+        if (profile.has("radio")) {
+            try {
+                nokiaemu.util.RadioStations.ensure(filesDir.resolve("radio-stations.txt"));
+            } catch (IOException e) {
+                // without the list the phone's tuner uses its built-in stations
+            }
+        }
         lifecycle.execute(() -> run(my, drives, o));
     }
 
@@ -994,7 +1001,9 @@ public final class PhoneFrame extends JFrame {
                 + "one in \"camera-front\" is what its front camera sees (Camera > Options > Use secondary camera).")
                 + (!profile.has("bluetooth") ? "" : "\n"
                 + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.\n"
-                + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it."),
+                + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it.")
+                + (!profile.has("radio") ? "" : "\n"
+                + "\"radio-stations.txt\" lists the FM stations the phone's Radio finds (read when the phone starts; there is no sound)."),
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

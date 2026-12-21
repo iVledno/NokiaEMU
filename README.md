@@ -35,6 +35,7 @@ This table is the Nokia N95 8GB.
 | Maps and 3D | the Maps application opens (globe, map view, jump to the GPS position); the phone's 3D graphics (OpenGL ES) are drawn in software. Nokia's map servers are long gone, so answer "No" to going online: only the built-in globe is there |
 | Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. Files the phone sends to it (for example Gallery – Options – Send – Via Bluetooth) appear in `phone-files/bluetooth` straight away, while the phone runs. A file you put in `phone-files/bluetooth-send` is sent to the phone while its Bluetooth is on: the phone asks "Receive message via Bluetooth from My PC?" and puts it in the Messaging inbox |
 | WLAN | the phone's own WLAN software works: it searches (select the *WLAN* line on the home screen), finds two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), connects, and the browser and other apps go online through the PC's connection, with no SIM needed. The networks are listed in `phone-files/wlan-networks.json`, which you can edit (name, open or WPA2, key, signal strength); changes apply at the phone's next search. *Controls → WLAN → Show the WLAN networks around this PC* adds the networks Windows sees (real names and signal, 2.4 GHz only, as the N95's radio): they are copies that go online through the PC, and a protected one opens with the key set in Controls, not its real key – keys stored in Windows are never read. Windows lists networks only when its Location services are on |
+| FM radio | the phone's own Radio application (Visual Radio) works against a virtual tuner: choose the region *Other* at the first start, then the search buttons find the next station, and *Options – Save station* keeps it. The stations are yours to choose: `phone-files/radio-stations.txt`, one a line as "91.3 any name" (MHz), read when the phone starts; without it seven built-in stations from 88.5 to 106.7 MHz. **There is no sound** – the real radio's audio goes through the phone's signal-processor chip, which is not emulated (engine patch 0029) |
 | TV-out | *TV-out window* in the phone's right-click menu opens a "television": the phone's screen large on black, turning with the phone (the landscape slide position fills it). Double-click or F11 for full screen, R turns the picture by hand (the Camera draws sideways on an upright phone). The picture is taken on the PC side: the phone is not told a cable is in, so its *TV-out* settings (PAL/NTSC, aspect) change nothing |
 | Power key | F4: a short press opens the phone's own list (*Switch off!* and the profiles); *Switch off!* shuts the phone down |
 | Clock | can be set to the PC's date and time |
@@ -91,11 +92,11 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Maps | the Maps application starts, draws its map view and asks for Nokia's terms to be accepted (answer "No" to going online: the map servers are long gone). Nothing behind the terms screen was checked on this phone |
 | WLAN | as on the N95: *Settings → Connectivity → Wireless LAN* opens the WLAN wizard, which finds the two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), and connects to either; *Start web browsing* then loads pages through the PC's internet connection (engine patch 0025). Checked: both networks connect, and the phone's start page address came back from the internet and was shown. One test page (example.com) made the phone's browser close itself; other pages were not tried |
 | Bluetooth | *Settings → Connectivity → Bluetooth*: switches on (tap the switch once), *Options → New paired device* finds "My PC" and pairs with a passcode; a file dropped in `phone-files/5800-xm/bluetooth-send` arrives in Messaging – Inbox, and a photo sent from Gallery (*Send → Via Bluetooth*) arrives in `phone-files/5800-xm/bluetooth` (engine patch 0028; checked on the test engine, not through the app window) |
+| FM radio | *Music → Radio*: choose the region *Other*, answer *Yes* to the automatic scan, and it finds and saves the stations of the list; the next/previous buttons step through them (engine patch 0029). No sound |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: the engine has no FM radio for this
-phone, and video clips have no sound; some things take
+Not working on the 5800 yet: video clips have no sound, and the radio is silent; some things take
 seconds, the dialler most of all.
 
 ## Nokia N73
@@ -162,7 +163,7 @@ test engine on 21 Dec 2026.
 | WLAN | the phone finds the two test networks; the open one connects and the browser loaded a web page over it. The network with a key was listed but not joined in the check |
 | Bluetooth | switches on (the phone asks for its name the first time), finds *My PC* and pairs with it with a passcode; a file dropped for the phone arrives in Messaging – Inbox, and a picture sent from Gallery arrives on the PC side. The Bluetooth driver needed two changes for this phone (patch 0027) |
 | Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app was not tried |
-| FM radio | the engine has nothing behind it on this phone yet |
+| FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). No sound, as on the other phones (engine patch 0029) |
 
 ## Installing apps
 

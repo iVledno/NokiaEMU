@@ -190,6 +190,37 @@ PY
 }
 [ -n "$HAS_CAMERA" ] && [ -f "$DRIVES/nvmemory2.img" ] && gps_position
 
+# The FM stations the Radio application finds: E:\System\Data\n95fm\stations.txt, read by the tuner in the phone
+# image (one frequency in kHz a line). They come from radio-stations.txt of the files folder ("91.3 a name" lines,
+# MHz); without that file the tuner uses its built-in list.
+radio_stations() {
+  local img="$DRIVES/nvmemory2.img" work="$HOME_DIR/radio" list="$FILES/radio-stations.txt"
+  command -v mcopy > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  if [ -z "$FILES" ] || [ ! -f "$list" ]; then
+    mdel -i "$img" ::/System/Data/n95fm/stations.txt > /dev/null 2>&1
+    return 0
+  fi
+  mkdir -p "$work"
+  python3 - "$list" "$work/stations.txt" <<'PY' || return 0
+import re, sys
+out = set()
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    m = re.match(r"\s*(\d{2,3})(?:[.,](\d{1,2}))?(?![\d.,])", line)
+    if m:
+        frac = m.group(2) or "0"
+        khz = int(m.group(1)) * 1000 + int(frac) * (100 if len(frac) == 1 else 10)
+        if 76000 <= khz <= 108000:
+            out.add(khz)
+open(sys.argv[2], "w", newline="\n").write("".join("%d\n" % k for k in sorted(out)[:32]))
+print("NOKIAEMU: the radio finds %d stations" % len(out))
+PY
+  mmd -i "$img" -D s ::/System ::/System/Data ::/System/Data/n95fm > /dev/null 2>&1
+  mcopy -i "$img" -o "$work/stations.txt" ::/System/Data/n95fm/ 2> /dev/null \
+    || echo "NOKIAEMU: the radio stations could not be copied to the phone (is its memory full?)"
+}
+grep -qs 'N95Fm_NewL\|H-n95-fm' "$MODELDIR/camera-patches.txt" "$MODELDIR/model.toml" && [ -f "$DRIVES/nvmemory2.img" ] && radio_stations
+
 # WLAN: the phone's feature list on C: says whether it has WLAN. Drives made before the engine had a WLAN driver
 # say no; the engine's copy of the file says yes.
 wlan_feature() {

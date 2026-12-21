@@ -1,0 +1,51 @@
+package nokiaemu.util;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The FM stations the phone's radio finds: phone-files/radio-stations.txt, one station a line as
+ * "frequency in MHz, then anything" (a name, for you: the phone shows only the frequency until you save
+ * the station on it). The engine copies the frequencies to the phone when it starts.
+ */
+public final class RadioStations {
+    private RadioStations() {}
+
+    /** The stations of a phone with no list, in kHz: the ones the engine's tuner has built in. */
+    public static final List<Integer> DEFAULT = List.of(88500, 91300, 94800, 98300, 101100, 103800, 106700);
+
+    private static final Pattern LINE = Pattern.compile("^\\s*(\\d{2,3})(?:[.,](\\d{1,2}))?(?![\\d.,]).*");
+
+    /** The frequencies in kHz, rising, each once; lines that are not a station on the FM band are left out. */
+    public static List<Integer> parse(List<String> lines) {
+        TreeSet<Integer> out = new TreeSet<>();
+        for (String line : lines) {
+            Matcher m = LINE.matcher(line);
+            if (!m.matches()) continue;
+            String frac = m.group(2) == null ? "0" : m.group(2);
+            int khz = Integer.parseInt(m.group(1)) * 1000 + Integer.parseInt(frac) * (frac.length() == 1 ? 100 : 10);
+            if (khz >= 76000 && khz <= 108000) out.add(khz);
+        }
+        return new ArrayList<>(out);
+    }
+
+    /** Writes the list with the built-in stations if there is none yet. */
+    public static void ensure(Path file) throws IOException {
+        if (Files.exists(file)) return;
+        StringBuilder s = new StringBuilder("# The FM stations the phone's radio finds: one a line, the frequency in MHz, then a name if you like.\n"
+                + "# The phone reads this list when it starts (Restart phone). There is no sound: only tuning and saving stations.\n");
+        String[] names = {"Morning", "News", "Classic", "Rock", "Pop", "Jazz", "Talk"};
+        for (int i = 0; i < DEFAULT.size(); i++) {
+            s.append(String.format(Locale.ROOT, "%.1f %s%n", DEFAULT.get(i) / 1000.0, names[i % names.length]).replace("\r", ""));
+        }
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, s.toString());
+    }
+}

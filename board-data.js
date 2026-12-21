@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 03:15",
-  now: "Working unattended overnight. E71 extras and 5800 Bluetooth done and committed. Now: FM radio (N95, 5800, E71)",
+  updated: "21 Dec 2026, 03:51",
+  now: "Working unattended. FM radio done on the N95, 5800 and E71 (tuning and saving stations, no sound). Now: phones calling and texting each other",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -31,8 +31,8 @@ window.BOARD = {
         { t: "Power key: Switch off, and the app notices the phone is off", s: "done", n: "the phone shuts down and the engine ends" },
         { t: "SIM out / in from Controls in one step", s: "done", n: "the card sits under the battery on the real phone; the switch now takes the battery out, changes the card and starts the phone again. A removal with the phone staying on is not possible: the firmware ignored the notices tried. The new dialog is not yet clicked in the app window" },
         { t: "SIM removal without any restart", s: "blocked", n: "not possible on the real phone either (SIM under the battery); would need the firmware's own SIM-change notice decoded" },
-        { t: "FM radio: find how the Radio app talks to the tuner", s: "todo", n: "the N95 needs a headset as its aerial, so the headset plug has to be emulated too" },
-        { t: "FM radio: stations and sound", s: "todo", n: "plan: virtual stations that play audio files from a folder on the PC" },
+        { t: "FM radio: find how the Radio app talks to the tuner", s: "done", n: "done: a virtual tuner sits behind the phone's tuner library (engine patch 0029); no headset needed" },
+        { t: "FM radio: stations (no sound)", s: "done", n: "search finds stations, Save station keeps them; your own list in phone-files/radio-stations.txt. Sound is not possible: it needs the phone's signal-processor chip" },
         { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" }
       ]
     },
@@ -66,7 +66,7 @@ window.BOARD = {
         { t: "Bluetooth: pair with \"My PC\", files both ways", s: "done", n: "pairs with \"My PC\"; note58.txt PC to phone, a Gallery photo phone to PC" },
         { t: "WLAN: driver stand-in and feature flag", s: "done", n: "Wireless LAN is in Connectivity; the 5800 needed its own driver variant (buffer layout between the N95 and newer phones)." },
         { t: "WLAN: search, connect, browse", s: "done", n: "Both test networks connect (open and WPA2 with the key nokiaemu); a page from the internet was shown. One test page closed the phone browser. Engine patch 0025. N95 WLAN re-checked with the changed driver." },
-        { t: "FM radio: tuner and headset", s: "todo", n: "same plan as the N95: virtual stations from PC audio files" },
+        { t: "FM radio (no sound)", s: "done", n: "Music - Radio: the automatic scan found and saved all 7 stations, next/previous step through them" },
         { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" }
       ]
     },
@@ -101,7 +101,7 @@ window.BOARD = {
         { t: "GPS: position you choose", s: "done", n: "GPS data shows the latitude/longitude from Controls; Maps not opened" },
         { t: "Install a Java app over Bluetooth", s: "done", n: "installer ran from the Inbox, the app is in Installations and starts" },
         { t: "Engine patch 0027, setup script, README", s: "done" },
-        { t: "FM radio", s: "todo", n: "together with the other phones" },
+        { t: "FM radio (no sound)", s: "done", n: "Media - Radio: search found 88.50 and 91.30 MHz" },
         { t: "Not checked yet: WPA2 network, video clips, Maps, Symbian .sis, battery level", s: "todo" },
         { t: "README and app profile", s: "done", n: "README section, engine/setup-e71.sh, engine patch 0026, phones/e71-photo. Opened once in the app window by the self-check." }
       ]
@@ -119,7 +119,7 @@ window.BOARD = {
       ]
     },
     {
-      name: "Phones talk to each other (later)",
+      name: "Phones talk to each other",
       about: "Two phones running at the same time call and text one another.",
       tasks: [
         { t: "Give every phone its own number", s: "todo", n: "set in Controls – SIM card; shown to the other phone as the caller" },

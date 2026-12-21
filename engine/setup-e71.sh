@@ -32,6 +32,7 @@ if ! ls -d roms/RM-346/*200.21.118*/ > /dev/null 2>&1; then
 fi
 python3 tools/device.py check "$DEVICE" < /dev/null > /dev/null || die "the engine does not accept $DEVICE (was the firmware taken in as RM-346 200.21.118?)"
 grep -q 'nokia-e71-' src/adaptation/n95camera/build.sh 2> /dev/null || die "the engine has no E71 camera yet: run engine/setup.sh again (it applies engine patch 0027)"
+grep -q 'N95Fm_NewL' src/adaptation/n95camera/build.sh 2> /dev/null || die "the engine has no FM tuner yet: run engine/setup.sh again (it applies engine patch 0029)"
 say "building the phone image"
 # The image holds a library of ours that is linked against the firmware's own files: the camera and the GPS
 # receiver, with copies of the phone's two GPS plug-ins that lead to it (engine patch 0027). WLAN and Bluetooth
