@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 17:46",
+  updated: "21 Dec 2026, 17:53",
   now: "Play together (lobbies, voice and video calls, router opening) added; checked with two test phones.",
   projects: [
     {
@@ -38,7 +38,7 @@ window.BOARD = {
         { t: "Firmware unpacked and taken into the engine", s: "done", n: "your download (RM-367 05.501); only the flash files were unpacked, nothing was run" },
         { t: "Engine model made from the N79's", s: "done", n: "engine patch 0040: no WLAN, Bluetooth drivers, a larger image (the firmware is 68 MB), the 6121's display block size (the N79's crashed the window server) and its SIM settings" },
         { t: "Boots to the home screen with 3G and signal", s: "done", n: "first-start questions, then home, in under two minutes" },
-        { t: "Keys: soft keys, Menu, Clear, Call, End, scroll key, keypad", s: "done", n: "the blue Navigator key and the camera key have no code yet" },
+        { t: "Keys: soft keys, Menu, Clear, Call, End, scroll key, keypad", s: "done", n: "the blue Navigator key and the camera key have no code yet. The phone locks its keys when left alone: Unlock, then the right soft key (\"Unlock keys\" in the phone menu)" },
         { t: "Calls in and out", s: "done", n: "incoming rings with the number, answer, hang up; a dialled call connects" },
         { t: "Text message in", s: "done", n: "envelope on the home screen. Sending not tried" },
         { t: "Battery bars follow Controls", s: "done" },
@@ -46,7 +46,7 @@ window.BOARD = {
         { t: "Bluetooth on, file offered", s: "done" },
         { t: "FM radio tunes and seeks", s: "done", n: "needed the newer tuner interface (as the 5800). No sound" },
         { t: "Camera", s: "blocked", n: "opens and reserves our camera, then stays black: it never starts the viewfinder. Cause not found yet" },
-        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet. Also seen 21 Dec: after the key lock came on over a \"1 new message\" note the screen stopped reacting to keys (cause not found)" },
+        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet" },
         { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" }
       ]
     },

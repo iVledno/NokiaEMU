@@ -281,7 +281,7 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6210.s
 | | |
 |---|---|
 | Start | boots to the first-start questions (region, time, date) and then the home screen, in under two minutes |
-| Keys | soft keys, Menu, Clear, Call, End, the scroll key and the keypad, on the picture and on the PC keyboard (the N95's PC keys). Power is F4. The blue Navigator key and the camera key do nothing yet |
+| Keys | soft keys, Menu, Clear, Call, End, the scroll key and the keypad, on the picture and on the PC keyboard (the N95's PC keys). Power is F4. The blue Navigator key and the camera key do nothing yet. Left alone, the phone locks its keys: *Unlock keys* in the phone menu (or Left softkey, then Right softkey at once) unlocks them |
 | SIM card | with the SIM in, *3G* and the signal bars are shown |
 | Calls | an incoming call rings with the caller's number, Call answers, End hangs up; a dialled call connects. Its number among the open phones is 0722006210 |
 | Text messages | an incoming text arrives (envelope on the home screen). Sending one was not tried |
