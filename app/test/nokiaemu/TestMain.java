@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /** A tiny test runner: runs every static no-argument method whose name starts with "test". */
 public final class TestMain {
-    static final Class<?>[] SUITES = {JsonTest.class, QmpClientTest.class, RfbClientTest.class, PhoneProfileTest.class, SmsPduTest.class, CallTextTest.class, EngineProcessTest.class, GpsPositionTest.class, WebcamTest.class, CallAudioTest.class, WlanNetworksTest.class, TvOutTest.class, TypedTextTest.class, AppPackageTest.class, RadioStationsTest.class, PhoneExchangeTest.class, LobbyTest.class};
+    static final Class<?>[] SUITES = {JsonTest.class, QmpClientTest.class, RfbClientTest.class, PhoneProfileTest.class, SmsPduTest.class, CallTextTest.class, EngineProcessTest.class, GpsPositionTest.class, WebcamTest.class, CallAudioTest.class, WlanNetworksTest.class, TvOutTest.class, TypedTextTest.class, AppPackageTest.class, RadioStationsTest.class, PhoneExchangeTest.class, LobbyTest.class, RouterPortTest.class};
 
     public static void main(String[] args) {
         System.setProperty("java.awt.headless", "true");

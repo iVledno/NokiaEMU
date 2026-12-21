@@ -41,6 +41,10 @@ final class LobbyLink {
     private static final Map<String, CallWindow> calls = new ConcurrentHashMap<>();   // by the phone's link id
     private static String lastReport = "";
     private static long lastReportAt;
+    private static volatile nokiaemu.util.RouterPort router;      // the router that let our port through, while it does
+    private static volatile int routerPort;
+    private static String routerNote = "";
+    private static boolean hooked;
 
     static void init(Path root) {
         if (settings == null) settings = new Settings(root, "lobby");
@@ -55,6 +59,8 @@ final class LobbyLink {
     static List<Map<?, ?>> members() { return members; }
     static List<String> chat() { return chat; }
     static boolean hosting() { return server != null; }
+    /** What became of asking the router for the port; "" when it was not asked. */
+    static String routerNote() { return routerNote; }
     static boolean connected() { return client != null && client.open(); }
     static boolean connecting() { return session != null && client == null; }
 
@@ -75,7 +81,7 @@ final class LobbyLink {
     }
 
     /** Starts a lobby server on this PC and joins it. */
-    static void host(int port, String name, String password) {
+    static void host(int port, String name, String password, boolean askRouter) {
         disconnect();
         try {
             server = new LobbyServer(port, password);
@@ -83,6 +89,7 @@ final class LobbyLink {
             say("The server could not be started on port " + port + " (" + e.getMessage() + "). Is the port in use?");
             return;
         }
+        if (askRouter) openRouter(server, server.port());
         connect("127.0.0.1", server.port(), name, password);
     }
 
@@ -138,6 +145,63 @@ final class LobbyLink {
     private static void stopServer() {
         if (server != null) server.stop();
         server = null;
+        routerNote = "";
+        Thread t = new Thread(LobbyLink::closeRouter, "lobby-router-close");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Asks the router to let the port through (the user ticked it); the answer goes into the note. */
+    private static void openRouter(LobbyServer forServer, int port) {
+        routerNote = "Asking the router to open port " + port + "...";
+        if (!hooked) {
+            hooked = true;
+            Runtime.getRuntime().addShutdownHook(new Thread(LobbyLink::closeRouter, "lobby-router-close"));
+        }
+        Thread t = new Thread(() -> {
+            String note;
+            nokiaemu.util.RouterPort r = null;
+            try {
+                r = nokiaemu.util.RouterPort.find();
+                r.open(port, "Nokia Emulator lobby");
+                String pub = r.publicAddress();
+                note = "The router lets port " + port + " through. From the internet others connect to " + (pub.isEmpty() ? "your public address" : pub) + ", port " + port + ".";
+            } catch (IOException | RuntimeException e) {
+                r = null;
+                note = "The router was not opened: " + e.getMessage() + " Forward port " + port + " (TCP) to this PC by hand.";
+            }
+            nokiaemu.util.RouterPort opened = r;
+            String said = note;
+            SwingUtilities.invokeLater(() -> {
+                if (server != forServer) {            // hosting stopped meanwhile: take the mapping away again
+                    if (opened != null) {
+                        try {
+                            opened.close(port);
+                        } catch (IOException ignored) {
+                            // the router keeps it until it restarts
+                        }
+                    }
+                    return;
+                }
+                router = opened;
+                routerPort = port;
+                routerNote = said;
+                changed();
+            });
+        }, "lobby-router");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void closeRouter() {
+        nokiaemu.util.RouterPort r = router;
+        router = null;
+        if (r == null) return;
+        try {
+            r.close(routerPort);
+        } catch (IOException ignored) {
+            // the router keeps the mapping until it restarts or the lease ends
+        }
     }
 
     private static void cleared(String text) {

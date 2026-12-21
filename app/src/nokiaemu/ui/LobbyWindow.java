@@ -52,6 +52,7 @@ public final class LobbyWindow extends JFrame {
     private final JCheckBox microphone = Theme.check("Use my microphone in lobby calls");
     private final JTextField hostPort = Theme.field(settings.get("hostPort", String.valueOf(LobbyWire.DEFAULT_PORT)), 5);
     private final JPasswordField hostPassword = new JPasswordField(10);
+    private final JCheckBox askRouter = Theme.check("Ask my router to open the port (UPnP)");
     private final JButton hostButton = Theme.button("Start hosting", true);
     private final JLabel hostNote = Theme.muted(" ");
     private final JTextField address = Theme.field(settings.get("address", ""), 16);
@@ -105,6 +106,9 @@ public final class LobbyWindow extends JFrame {
         JPanel host = card("Host a server on this PC");
         Theme.style(hostPassword);
         host.add(row(Theme.label("Port"), hostPort, Theme.label("Password"), hostPassword));
+        askRouter.setSelected(settings.getBool("router", false));
+        askRouter.setToolTipText("<html>For friends on other networks: the emulator asks your router to pass this port<br>on to this PC while you host, and takes that back when you stop.<br>Works only if UPnP is switched on in the router. Without it, forward the port by hand.</html>");
+        host.add(row(askRouter));
         host.add(row(hostButton));
         host.add(row(hostNote));
         left.add(host);
@@ -161,7 +165,8 @@ public final class LobbyWindow extends JFrame {
             if (p == null) return;
             settings.set("name", name.getText().strip());
             settings.set("hostPort", p);
-            LobbyLink.host(p, name.getText().strip(), new String(hostPassword.getPassword()));
+            settings.set("router", askRouter.isSelected());
+            LobbyLink.host(p, name.getText().strip(), new String(hostPassword.getPassword()), askRouter.isSelected());
         });
         connectButton.addActionListener(e -> {
             if (LobbyLink.connected() || LobbyLink.connecting()) {
@@ -219,11 +224,12 @@ public final class LobbyWindow extends JFrame {
         hostButton.setText(hosting ? "Stop hosting" : "Start hosting");
         hostButton.setEnabled(hosting || (!connected && !busy));
         hostNote.setText(hosting ? "<html>Others connect to " + String.join(" or ", addresses()) + ", port " + LobbyLink.address().replaceAll(".*:", "")
-                + ".<br>From another network: your public address, with this port (TCP)<br>forwarded to this PC in your router, or a VPN you share.</html>"
+                + ".<br>" + (LobbyLink.routerNote().isEmpty() ? "From another network: your public address, with this port (TCP)<br>forwarded to this PC in your router, or a VPN you share."
+                        : wrap(LobbyLink.routerNote())) + "</html>"
                 : "<html>Opens a port on this PC. Windows may ask once whether<br>to let Java through its firewall.</html>");
         connectButton.setText(connected && !hosting ? "Disconnect" : busy ? "Cancel" : "Connect");
         connectButton.setEnabled(!hosting);
-        for (JComponent c : new JComponent[] {name, hostPort, hostPassword}) c.setEnabled(!connected && !busy);
+        for (JComponent c : new JComponent[] {name, hostPort, hostPassword, askRouter}) c.setEnabled(!connected && !busy);
         for (JComponent c : new JComponent[] {address, port, password}) c.setEnabled(!connected && !busy);
         joinButton.setEnabled(connected);
         leaveButton.setEnabled(!lobby.isEmpty());
@@ -259,6 +265,21 @@ public final class LobbyWindow extends JFrame {
         for (String line : LobbyLink.chat()) chatModel.addElement(line);
         if (!chatModel.isEmpty()) chatList.ensureIndexIsVisible(chatModel.size() - 1);
         status.setText(LobbyLink.status());
+    }
+
+    /** Line breaks for a label: about fifty characters a line. */
+    private static String wrap(String text) {
+        StringBuilder b = new StringBuilder();
+        int line = 0;
+        for (String word : text.split(" ")) {
+            if (line + word.length() > 50 && line > 0) {
+                b.append("<br>");
+                line = 0;
+            }
+            b.append(word).append(" ");
+            line += word.length() + 1;
+        }
+        return b.toString().strip();
     }
 
     private static String count(Object n, String one, String many) {

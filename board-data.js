@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 17:43",
+  updated: "21 Dec 2026, 17:46",
   now: "Play together (lobbies, voice and video calls) added and checked with two test phones. Next: reaching a host without router setup.",
   projects: [
     {
