@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 16:08",
+  updated: "21 Dec 2026, 16:09",
   now: "E61 added (calls only on Silent so far). Live camera made about twice as fast.",
   projects: [
     {
@@ -50,7 +50,8 @@ window.BOARD = {
         { t: "Install apps, files, clock, battery", s: "done", n: "a Java app sent over Bluetooth installs and shows in My own; battery level shows in the bars. A Symbian .sis and the next-start route not tried" },
         { t: "In the phone list, README and setup script", s: "done", n: "done: phone list, README section, engine/setup-6124.sh" },
         { t: "Phone picture without the AI enlarger", s: "done", n: "you said the picture looked AI-made: now your own picture, only enlarged smoothly. Same for the N95 8GB. No bigger face-first press picture was found online" },
-        { t: "Sound; sending texts; Symbian app install; the phone window tried by hand", s: "todo", n: "not checked yet" }
+        { t: "Sound; sending texts; Symbian app install; the phone window tried by hand", s: "todo", n: "not checked yet" },
+        { t: "Picture: the grey shadow around the phone removed", s: "done", n: "21 Dec: the cut-out had kept the photo's drop shadow on the right and bottom; it is cut away now, with the silver rim kept" }
       ]
     },
     {

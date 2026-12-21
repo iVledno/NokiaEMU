@@ -24,7 +24,7 @@ import javax.imageio.ImageIO;
 public class MakeSkin6124 {
     static final int K = 4;
     static final double SCREEN_X = 60, SCREEN_Y = 100, SCREEN_W = 242, SCREEN_H = 322;
-    static final int GROUND = 236;   // every channel at least this: the white ground
+    static final int GROUND = 176;   // every channel at least this: the white ground and the soft shadow the phone throws on it (183 and up); the phone's own edge is darker
 
     public static void main(String[] a) throws Exception {
         File dir = new File("phones/6124c-photo");
@@ -60,6 +60,7 @@ public class MakeSkin6124 {
             if (y > 0) q.add(i - w);
             if (y < h - 1) q.add(i + w);
         }
+        tidy(bg, w, h);
         BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
@@ -81,6 +82,49 @@ public class MakeSkin6124 {
                 }
                 out.setRGB(x, y, alpha << 24 | rgb);
             }
+        }
+        return out;
+    }
+
+    /**
+     * Takes away what the shadow leaves behind: specks and thin slivers that hang outside the phone. The phone is
+     * shrunk by R pixels (which removes anything thinner than 2R), its largest piece is kept and grown back by R,
+     * and only what lies inside that stays.
+     */
+    static void tidy(boolean[] bg, int w, int h) {
+        final int R = 5;
+        boolean[] core = spread(bg, w, h, R);                 // true: ground, grown into the phone by R
+        int[] label = new int[w * h];
+        int best = 0, bestSize = 0, next = 0;
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        for (int s = 0; s < w * h; s++) {
+            if (core[s] || label[s] != 0) continue;
+            int size = 0; label[s] = ++next; q.add(s);
+            while (!q.isEmpty()) {
+                int i = q.poll(), x = i % w; size++;
+                if (x > 0 && !core[i - 1] && label[i - 1] == 0) { label[i - 1] = next; q.add(i - 1); }
+                if (x < w - 1 && !core[i + 1] && label[i + 1] == 0) { label[i + 1] = next; q.add(i + 1); }
+                if (i >= w && !core[i - w] && label[i - w] == 0) { label[i - w] = next; q.add(i - w); }
+                if (i < w * (h - 1) && !core[i + w] && label[i + w] == 0) { label[i + w] = next; q.add(i + w); }
+            }
+            if (size > bestSize) { bestSize = size; best = next; }
+        }
+        boolean[] keep = new boolean[w * h];
+        for (int i = 0; i < w * h; i++) keep[i] = label[i] == best;
+        keep = spread(keep, w, h, R);
+        for (int i = 0; i < w * h; i++) if (!keep[i]) bg[i] = true;
+    }
+
+    /** Every pixel within r (a square) of a true pixel becomes true. */
+    static boolean[] spread(boolean[] in, int w, int h, int r) {
+        boolean[] rows = new boolean[w * h], out = new boolean[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            if (!in[y * w + x]) continue;
+            for (int nx = Math.max(0, x - r); nx <= Math.min(w - 1, x + r); nx++) rows[y * w + nx] = true;
+        }
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            if (!rows[y * w + x]) continue;
+            for (int ny = Math.max(0, y - r); ny <= Math.min(h - 1, y + r); ny++) out[ny * w + x] = true;
         }
         return out;
     }
