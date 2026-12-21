@@ -142,6 +142,8 @@ Its firmware is added to an installed engine with `bash engine/setup-e71.sh /mnt
 `rm346_200.21.118_prd.c00`, `rm346_200.21.118_prd.v14` and the two `.??U` files. The engine's E71 model
 came as a bare outline; what made it start and take keys is engine patch 0026 (a settings file with the
 wrong line ends stopped the phone during start, the key map, and the SIM and text message settings).
+Camera, GPS, WLAN and Bluetooth come with engine patch 0027; the checks for them were made on the
+test engine on 21 Dec 2026.
 
 | | |
 |---|---|
@@ -154,7 +156,12 @@ wrong line ends stopped the phone during start, the key map, and the SIM and tex
 | Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message with the engine's key commands, not through the app window |
 | Battery | the charger shows (the bars run while *Charger connected* is on); **the level does not**: the phone drew an empty battery at 100 % |
 | Clock, sound, files, phone state | not checked on this phone |
-| Camera, GPS, WLAN, Bluetooth, FM radio | the engine has nothing behind them on this phone yet |
+| Camera | the Camera app shows the viewfinder with the test picture and takes a photo, which is saved on the memory card (*Images*). Video clips and the front camera were not tried on this phone (engine patch 0027) |
+| GPS | *GPS data – Position* shows the latitude and longitude set in Controls, with accuracy and altitude. Maps was not opened on this phone |
+| WLAN | the phone finds the two test networks; the open one connects and the browser loaded a web page over it. The network with a key was listed but not joined in the check |
+| Bluetooth | switches on (the phone asks for its name the first time), finds *My PC* and pairs with it with a passcode; a file dropped for the phone arrives in Messaging – Inbox, and a picture sent from Gallery arrives on the PC side. The Bluetooth driver needed two changes for this phone (patch 0027) |
+| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app was not tried |
+| FM radio | the engine has nothing behind it on this phone yet |
 
 ## Installing apps
 
@@ -167,7 +174,7 @@ The window only carries files; the installing is done by the phone's own install
 | | |
 |---|---|
 | At the next start (every phone) | the file waits in `to-phone/Installs` of the phone's files folder and is copied to the folder *Installs* of the phone's memory (E:) when the phone starts. The N95 8GB shows it as *Installs* (File mgr., mass memory tab), the 5800 and the N73 as *Installed files* on the memory card. Opening the file there starts the installer |
-| Now, over Bluetooth (N95 8GB) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
+| Now, over Bluetooth (N95 8GB, E71) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
 | Waiting and sent | the window lists what waits and what went, and a waiting file can be removed, offered again or moved to the other way |
 
 What was checked with the firmware (20 Dec 2026), with two test apps: a one-screen Java app made for the
@@ -180,6 +187,10 @@ test, and `sqlite3_selfsigned.sis` from Nokia's SDK, a self-signed Symbian packa
   the phone with "Expired certificate" (its signature is from 2010). With the phone's date set back to
   2010 (Clock – Options – Settings) it installed, and App. manager lists it as installed. The Java app
   was not installed a second time from the Inbox.
+- **E71, Java app over Bluetooth (21 Dec 2026):** it arrived in the Inbox; opening it started the
+  installer ("Install Hello Emulator?", the untrusted warning, the details, where to install), it
+  installed, and it is in *Installations* and starts. The Symbian app and the next-start way were not
+  tried on the E71.
 - **5800 XpressMusic: installing does not work yet.** Both files were on the memory card after the
   start, but the phone answered "Unable to open. File type not supported." for each, and its Application
   manager listed no installation files. This is a limit of the engine's 5800, not of the files.

@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 01:19",
-  now: "Working unattended overnight. Now: E71 calls and messages checks, then E71 camera/GPS/WLAN/Bluetooth, 5800 Bluetooth, FM radio",
+  updated: "21 Dec 2026, 02:49",
+  now: "Working unattended overnight. E71 camera/GPS/WLAN/Bluetooth done. Now: re-check N95 Bluetooth/WLAN after the driver changes, then 5800 Bluetooth, then FM radio",
   projects: [
     {
       name: "Nokia N95 8GB",
@@ -75,13 +75,13 @@ window.BOARD = {
       about: "Third phone, built by a separate session, with the photo you sent as its skin.",
       tasks: [
         { t: "Firmware on the PC", s: "done", n: "you provided RM-133 v4.08 and RM-132 v3.07 (.rar; the .exe is not run)" },
-        { t: "Photo skin: upscale the photo and cut the phone out", s: "doing", n: "white/red N73, 240x320 live screen in place of the pictured one" },
-        { t: "Every key clickable and on the PC keyboard", s: "doing", n: "soft keys, call/end, navigation, menu, pencil, C, multimedia, 0-9 * #" },
+        { t: "Photo skin: upscale the photo and cut the phone out", s: "done", n: "white/red N73 cut from the photo, 240x320 live screen" },
+        { t: "Every key clickable and on the PC keyboard", s: "done", n: "all keys act on the phone (README, N73 table)" },
         { t: "Unpack the firmware and import it into the engine", s: "done", n: "the engine already has an N73 model (nokia-n73-rm133)" },
-        { t: "Build the phone image and boot to the home screen", s: "doing", n: "the N73 session reports it boots to the home screen (engine patch 0019); not yet checked by me" },
-        { t: "Calls, text messages, SIM, battery, sound", s: "todo" },
-        { t: "Camera and Bluetooth", s: "todo", n: "the N73 has no WLAN and no GPS receiver, so those are not on its list" },
-        { t: "README section with only what was verified", s: "todo" }
+        { t: "Build the phone image and boot to the home screen", s: "done", n: "home screen about 1.5 min after starting (engine patch 0019)" },
+        { t: "Calls, text messages, SIM, battery, sound", s: "done", n: "calls, SIM, clock, files and sound output work; battery always shows full; a text message from the app waits for a rebuilt QEMU (patch 0021)" },
+        { t: "Camera and Bluetooth", s: "blocked", n: "Camera says \"Hardware failure\"; the engine has no camera or Bluetooth for this older phone yet" },
+        { t: "README section with only what was verified", s: "done" }
       ]
     },
     {
@@ -95,7 +95,14 @@ window.BOARD = {
         { t: "Keys: the whole QWERTY keyboard, soft keys, navigation, one-touch keys", s: "done", n: "All letter keys, Fn, Shift, Chr, space, Enter, backspace, selection keys, Call, End, navigation, Home, Calendar, Contacts, E-mail work. The key marked ? ! is not clickable: no key code was found for it on this firmware." },
         { t: "Typing with the PC keyboard", s: "done", n: "Letters, capitals (Shift then letter), digits and . , apostrophe @ ; - # ! + * ? % ( ) = : go into the open text box. Checked with engine key commands in a text message; / has no key on this firmware." },
         { t: "SIM, calls, text messages", s: "done", n: "SIM in: normal profile, 3G shown (network shown as 001 01). Incoming call rings and is answered; dialling out connects; End ends it. Incoming text message arrives and opens with sender and text. Charger shows; the battery level does not." },
-        { t: "Camera, GPS, WLAN, Bluetooth", s: "todo", n: "the E71 has all four; each needs checking against this firmware" },
+        { t: "WLAN: search, connect, browse", s: "done", n: "new driver dialect for this firmware; finds both test networks, the open one loaded a web page. The WPA2 one was not joined in the check" },
+        { t: "Bluetooth: on, search, pair, files both ways", s: "done", n: "two driver fixes (reads without a length, one packet per read); note.txt PC to phone, a Gallery picture phone to PC" },
+        { t: "Camera: viewfinder and photo", s: "done", n: "photo saved on the memory card; video clips and front camera not tried" },
+        { t: "GPS: position you choose", s: "done", n: "GPS data shows the latitude/longitude from Controls; Maps not opened" },
+        { t: "Install a Java app over Bluetooth", s: "done", n: "installer ran from the Inbox, the app is in Installations and starts" },
+        { t: "Engine patch 0027, setup script, README", s: "done" },
+        { t: "FM radio", s: "todo", n: "together with the other phones" },
+        { t: "Not checked yet: WPA2 network, video clips, Maps, Symbian .sis, battery level", s: "todo" },
         { t: "README and app profile", s: "done", n: "README section, engine/setup-e71.sh, engine patch 0026, phones/e71-photo. Opened once in the app window by the self-check." }
       ]
     },
