@@ -131,6 +131,35 @@ this older phone needs to start at all (engine patch 0019).
 | Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
 | GPS, WLAN | the N73 has neither |
 
+## Nokia N82
+
+The N82 (RM-313, software 31.0.016, Symbian 9.2, S60 3rd Edition FP1) is in the phone list with a skin cut
+from a product picture. Every key on the picture can be clicked: the selection keys, Call and End at the
+sides, the navigation key, Menu, Multimedia, C and the number keys; the camera, Gallery, volume and power
+keys are on the PC keyboard (C, G, + and -, F4). Its software is the N95 8GB's generation on an upright
+screen, so the engine's N95 parts serve it (engine patch 0032: the model, and the camera's picture when
+the phone turns its screen). All checks below were made on 21 Dec 2026 on a test copy of the engine, driven
+with the same engine commands the app sends; **the app window itself was not opened with this phone yet**.
+
+Its firmware is added to an installed engine with `bash engine/setup-n82.sh /mnt/c/path/to/unpacked/firmware`
+(a few minutes). The folder must hold `RM-313_31.0.016_PR.C0R` and `RM-313_31.0.016_PR.v05`.
+
+| | |
+|---|---|
+| Phone software | the first-start questions (region, date, time; Select each), then the home screen, about a minute and a half after starting. The menu, Messaging, Music, Tools and Applications open |
+| Keys locking | this phone locks its keys by itself after a while (its own setting: Tools – Settings – General – Security – Phone and SIM card – *Keypad autolock period*). Unlock with the left selection key and then `*` |
+| SIM card | with the SIM in, the phone starts in its normal profile with *3G* shown. The network name is not shown on the home screen |
+| Calls | an incoming call rings with the caller's number, Call answers it and End ends it. Dialling out was not tried on this phone |
+| Incoming text message | arrives in Messaging – Inbox with its sender and text. Sending one was not tried |
+| Camera | the camera key opens it (hold C). The viewfinder shows the picture from `phone-files/n82/camera` and a photo is taken (2592×1944). The Camera turns the screen on its side, as on the real phone: right-click – *Turned on its side* turns the phone picture with it. Video clips and the front camera were not tried |
+| GPS | GPS data – Position shows the position set in Controls |
+| WLAN | WLAN wizard lists the networks of the PC side (the open one and the WPA2 one). Connecting was not tried |
+| Bluetooth | switches on; a file sent from the PC is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox. Pairing and sending from the phone were not tried |
+| FM radio | Visual Radio opens with the tuner (it asks for the region first). Scanning and saved stations were not tried on this phone; no sound, as on the others |
+| Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. Symbian apps and the next-start way were not tried |
+| Typing | uses the N95's key map (same key codes); not checked on this phone |
+| Battery, sound, internet, files from the PC, phones talking | not checked on this phone |
+
 ## Nokia E71
 
 The E71 is in the phone list with a skin cut from a product picture, with the lettering of its keys drawn
@@ -171,7 +200,7 @@ test engine on 21 Dec 2026.
 Several phones can be on at the same time: right-click a phone – **Open another phone...** – and switch
 on a second one from the list. Every phone has its own telephone number (Controls – SIM card – *This
 phone's number*; to begin with 0722 and the model: N95 8GB 0722000095, 5800 0722005800, E71 0722000071,
-N73 0722000073). The app is the exchange between them:
+N73 0722000073, N82 0722000082). The app is the exchange between them:
 
 - **Calls.** Dial another open phone's number: that phone rings and shows the caller's number. When it
   answers, the caller's call connects; when either side hangs up or rejects, the call ends on both. A
@@ -199,7 +228,7 @@ The window only carries files; the installing is done by the phone's own install
 | | |
 |---|---|
 | At the next start (every phone) | the file waits in `to-phone/Installs` of the phone's files folder and is copied to the folder *Installs* of the phone's memory (E:) when the phone starts. The N95 8GB shows it as *Installs* (File mgr., mass memory tab), the 5800 and the N73 as *Installed files* on the memory card. Opening the file there starts the installer |
-| Now, over Bluetooth (N95 8GB, E71, 5800) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
+| Now, over Bluetooth (N95 8GB, N82, E71, 5800) | while the phone runs, the file goes to `bluetooth-send`; with Bluetooth on, the phone asks "Receive message via Bluetooth from My PC?" and puts it in Messaging – Inbox, where opening it starts the installer |
 | Waiting and sent | the window lists what waits and what went, and a waiting file can be removed, offered again or moved to the other way |
 
 What was checked with the firmware (20 Dec 2026), with two test apps: a one-screen Java app made for the
@@ -256,7 +285,7 @@ The access point is kept with the phone's state.
 
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
@@ -350,6 +379,11 @@ repository, so a phone appears in the phone list once its pictures have been bui
   repository.** Put your own photo (the phone upright on white, 1414×2000, the screen's picture at
   432,289 and 606×811) at `phones/n73-photo/source/photo.webp` and run `phones\n73-photo\make-skin.bat`.
   Its `phone.json` is written by `phones/n73-photo/make-profile.js`.
+
+- `phones/n82-photo` — the Nokia N82 cut from a product picture. **The picture is not part of this
+  repository.** Put your own (the phone upright on white, 940×1223, the screen's picture at 280,150 and
+  398×528) at `phones/n82-photo/source/n82.webp` and run `phones\n82-photo\make-skin.bat`.
+  Its `phone.json` is written by `phones/n82-photo/make-profile.js`.
 
 - `phones/e71-photo` — the Nokia E71 cut from a product picture. **The picture is not part of this
   repository.** Put your own (550×529, white ground, the front view on the left with its 320×240 screen

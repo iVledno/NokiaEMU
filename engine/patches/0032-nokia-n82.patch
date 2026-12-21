@@ -1,0 +1,1129 @@
+diff --git a/models/nokia-n82-rm313/ESTARTCOMP.TXT b/models/nokia-n82-rm313/ESTARTCOMP.TXT
+new file mode 100644
+index 0000000..d4c424d
+--- /dev/null
++++ b/models/nokia-n82-rm313/ESTARTCOMP.TXT
+@@ -0,0 +1,14 @@
++# ESTARTCOMP.TXT for the qembian hybrid ROM (replaces the N95's Z:\sys\data\ESTARTCOMP.TXT)
++# NOTE: EStart only splits lines on CR LF; with LF-only endings it loops forever in TLex.
++#
++# The N95 file maps C: to local drive 6 (NAND), Y: to 7, Z: to the ROFS composite on 8 and E: to
++# the memory card on 1. The Syborg board exposes local drive 0 (internal RAM) and 1 (NVMemory),
++# so C:/D: are remapped here. Z: keeps the N95's own line: ROFS1+ROFx are served on local
++# drive 8 by MEDROFS.PDD (src/standins/medrofs). E: (the N95's memory card / mass memory) is the
++# second Syborg NVMemory on local drive 2 (MEDNVMEM2.PDD, src/standins/mednvmem2); formatted
++# by the phone if blank. Y: is not present.
++
++D: 0  ELOCAL FAT  0       FS_FORMAT_ALWAYS,FS_SYNC_DRIVE         # IRAM
++C: 1  ELOCAL FAT  0       FS_FORMAT_CORRUPT,FS_SCANDRIVE         # Syborg NVMemory
++Z: 8  0      0    0       FS_COMPOSITE                           # COMPOSITE (ROFS+ROMFS)
++E: 2  ELOCAL FAT  0       FS_FORMAT_CORRUPT                      # MEMORY CARD (Syborg NVMemory 2)
+diff --git a/models/nokia-n82-rm313/firmware/31.0.016/firmware.toml b/models/nokia-n82-rm313/firmware/31.0.016/firmware.toml
+new file mode 100644
+index 0000000..d32ecae
+--- /dev/null
++++ b/models/nokia-n82-rm313/firmware/31.0.016/firmware.toml
+@@ -0,0 +1,24 @@
++# Firmware 31.0.016 of nokia-n82-rm313, written by tools/device.py firmware-add from the ROM store entry RM-313/31.0.016.
++# Merged over models/nokia-n82-rm313/model.toml. Not booted yet unless [status] says so.
++
++[firmware]
++version = "31.0.016"
++
++[[firmware.files]]
++role = "core"
++glob = "RM-313_31.0.016_PR.C0R"
++
++[[firmware.files]]
++role = "rofs2"
++glob = "RM-313_31.0.016_PR.v05"
++
++[firmware.identity]
++sw = { version = "31.0.016", date = "09-12-08", type_code = "RM-313" }
++
++[status]
++level = "L0-untested"
++updated = "2026-12-21"
++open = ["not booted on this firmware yet"]
++
++[firmware.rom]
++user_window_start = 0x80388940             # tools/fw/probe.py header: lowest user-side file (ecomp.fsy)
+diff --git a/models/nokia-n82-rm313/isi-replies.txt b/models/nokia-n82-rm313/isi-replies.txt
+new file mode 100644
+index 0000000..dbf79c6
+--- /dev/null
++++ b/models/nokia-n82-rm313/isi-replies.txt
+@@ -0,0 +1,13 @@
++# Fake-modem canned replies of the N95 8GB (RM-320) on top of platform/isi/replies-bb5.txt
++# (the N95 has no own ones today); names: platform/isi/names.txt.
++# tools/isi.py gen-header turns both into build/roms/<id>/<fw>/gen/isireplies.h.
++# NET_MODEM_REG_STATUS (0A 00): answered in platform/isi/replies-bb5.txt (2026-11-17; was unanswered and
++# blocked the Connection Monitor server, so Messaging never opened).
++
++# NET_MODEM_REG_STATUS_GET on PN_NETWORK: moved here from platform/isi/replies-bb5.txt on 2026-11-18: it is not true
++# of every BB5 phone (the 9.1 TSYs of the N73 and E61 panic USER 21 in ISIMSG on it; they get no reply)
++reply 0A 00 01 00 02 00 08 06 02 00 00 00 00 09 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  # NET_MODEM_REG_STATUS_GET (S60 3rd/5th, no SIM): OK, NET_REG_INFO_COMMON {NOSERV_NOSIM 6, automatic} + a zero 24-byte NET_GSM_REG_INFO 0x09 (a common-only reply panicked NOKIATSY 'IsiMessage OFFS -9'; the TSY reads 0x09 up to +0x16). Unanswered, the Connection Monitor server waited forever and every app connecting to it hung: Messaging, Music player, Games (2026-11-17). With [sim] present syborg_modem_core.c answers it first. Realigned 2026-11-18 to the N95 modem: NET_REG_INFO_COMMON is 8 bytes `00 08 06 02 00 00 00 00` (was `00 04 06 02`) [V layout, I status 06 for no SIM] docs/research/n95-isi-encoders.md 4.1, 11.5 item 8; before the stack's first report the real modem says `00 01 00 08 03 00 00 00 00 00` (NOSERV, common only), not used: a common-only answer panicked the TSY
++
++# SIM 09 DE with no card: the N95's own modem firmware answers DF {01 FB} (as its other no-card SIM reads), not the
++# N8's long form in the shared table (recorded 2026-11-22, tools/cmt/isirecord.py; docs/research/n95-cmt-recorded-isi.md)
++reply 09 DE DF 01 FB
+diff --git a/models/nokia-n82-rm313/keymap.toml b/models/nokia-n82-rm313/keymap.toml
+new file mode 100644
+index 0000000..4c36e50
+--- /dev/null
++++ b/models/nokia-n82-rm313/keymap.toml
+@@ -0,0 +1,631 @@
++# N95 8GB physical keys -> Symbian scan codes (EStdKey*) -> host keys.
++# One source for: the guest EKEYB table (today patches/qemu-baseport 0005/0012/0014/0015/0016 edit
++# syborg_keyboard.h by hand), sydb key aliases (tools/sydb/daemon.py KEY_ALIASES), the phone window
++# (tools/sydb/phone.py HOST_KEYS and buttons), docs/devices/nokia-n95-8gb-rm320/n95-controls.md, and later the QEMU keymap file
++# (docs/devices.md §3.4). EStdKey numbers come from platform/symbian/stdkeys.toml (e32keys.h).
++#
++# Fields: key = our name; scancode = EStdKey name; host = QEMU qcodes that produce it;
++# set1 = the PC set-1 code the guest table is indexed by today (0xE0-prefixed = bit 7 set);
++# group/row/col = phone-window placement; evidence: [V] verified on the ROM, [I] inferred.
++schema = 1
++device = "nokia-n82-rm313"
++
++[aliases]          # extra names for keys (sydb key select = ok)
++select = "ok"
++back = "rsk"
++
++[[keys]]
++key = "lsk"
++label = "LSK"
++scancode = "EStdKeyDevice0"
++host = ["f5"]
++set1 = 0x3f
++group = "front"
++row = 0
++col = 0
++
++[[keys]]
++key = "ok"
++label = "OK"
++scancode = "EStdKeyDevice3"
++host = ["f6", "ret"]
++set1 = 0x40
++group = "nav"
++row = 1
++col = 1
++
++[[keys]]
++key = "rsk"
++label = "RSK"
++scancode = "EStdKeyDevice1"
++host = ["f7"]
++set1 = 0x41
++group = "front"
++row = 0
++col = 2
++
++[[keys]]
++key = "menu"
++label = "Menu"
++scancode = "EStdKeyApplication0"
++host = ["f8"]
++set1 = 0x42
++group = "front"
++row = 1
++col = 0
++
++[[keys]]
++key = "up"
++label = "^"
++scancode = "EStdKeyUpArrow"
++host = ["up"]
++set1 = 0xc8
++group = "nav"
++row = 0
++col = 1
++[[keys]]
++key = "down"
++label = "v"
++scancode = "EStdKeyDownArrow"
++host = ["down"]
++set1 = 0xd0
++group = "nav"
++row = 2
++col = 1
++[[keys]]
++key = "left"
++label = "<"
++scancode = "EStdKeyLeftArrow"
++host = ["left"]
++set1 = 0xcb
++group = "nav"
++row = 1
++col = 0
++[[keys]]
++key = "right"
++label = ">"
++scancode = "EStdKeyRightArrow"
++host = ["right"]
++set1 = 0xcd
++group = "nav"
++row = 1
++col = 2
++
++[[keys]]
++key = "call"
++style = "call"
++label = "Call"
++scancode = "EStdKeyYes"
++host = ["f2"]
++set1 = 0x3c
++group = "front"
++row = 2
++col = 0   # patch 0014
++[[keys]]
++key = "end"
++style = "end"
++label = "End"
++scancode = "EStdKeyNo"
++host = ["f3"]
++set1 = 0x3d
++group = "front"
++row = 2
++col = 2   # patch 0014
++[[keys]]
++key = "clear"
++label = "C"
++scancode = "EStdKeyBackspace"
++host = ["backspace"]
++set1 = 0x0e
++group = "front"
++row = 2
++col = 1
++[[keys]]
++key = "edit"
++label = "Edit (pencil)"
++scancode = "EStdKeyDevice4"
++host = []
++group = "front"
++evidence = "I"   # not mapped yet
++
++# keypad slide (digits, * and #)
++[[keys]]
++key = "1"
++col = 0
++row = 0
++label = "1"
++scancode = "'1'"
++host = ["1"]
++set1 = 0x02
++group = "keypad"
++
++[[keys]]
++key = "2"
++col = 1
++row = 0
++label = "2"
++scancode = "'2'"
++host = ["2"]
++set1 = 0x03
++group = "keypad"
++
++[[keys]]
++key = "3"
++col = 2
++row = 0
++label = "3"
++scancode = "'3'"
++host = ["3"]
++set1 = 0x04
++group = "keypad"
++
++[[keys]]
++key = "4"
++col = 0
++row = 1
++label = "4"
++scancode = "'4'"
++host = ["4"]
++set1 = 0x05
++group = "keypad"
++
++[[keys]]
++key = "5"
++col = 1
++row = 1
++label = "5"
++scancode = "'5'"
++host = ["5"]
++set1 = 0x06
++group = "keypad"
++
++[[keys]]
++key = "6"
++col = 2
++row = 1
++label = "6"
++scancode = "'6'"
++host = ["6"]
++set1 = 0x07
++group = "keypad"
++
++[[keys]]
++key = "7"
++col = 0
++row = 2
++label = "7"
++scancode = "'7'"
++host = ["7"]
++set1 = 0x08
++group = "keypad"
++
++[[keys]]
++key = "8"
++col = 1
++row = 2
++label = "8"
++scancode = "'8'"
++host = ["8"]
++set1 = 0x09
++group = "keypad"
++
++[[keys]]
++key = "9"
++col = 2
++row = 2
++label = "9"
++scancode = "'9'"
++host = ["9"]
++set1 = 0x0a
++group = "keypad"
++
++[[keys]]
++key = "0"
++col = 1
++row = 3
++label = "0"
++scancode = "'0'"
++host = ["0"]
++set1 = 0x0b
++group = "keypad"
++
++[[keys]]
++key = "star"
++col = 0
++row = 3
++label = "*"
++scancode = "'*'"
++host = ["f9"]
++set1 = 0x43
++group = "keypad"   # patch 0012: F9 = phone * (the guest table holds the character '*')
++[[keys]]
++key = "star-kp"
++scancode = "'*'"
++host = ["kp_multiply"]
++set1 = 0x37
++group = "hidden"   # patch 0012: numpad * = phone *
++[[keys]]
++key = "hash"
++col = 2
++row = 3
++label = "#"
++scancode = "EStdKeyHash"
++host = ["f10", "backslash"]
++set1 = 0x44
++group = "keypad"   # patch 0012
++# digits 0-9 use the PC digit keys unchanged (EStdKey '0'..'9')
++
++# side keys
++[[keys]]
++key = "power"
++label = "Power"
++scancode = "EStdKeyDevice2"
++host = ["f4"]
++set1 = 0x3e
++group = "side"
++long_press = "switch off"   # patch 0014
++[[keys]]
++key = "volup"
++label = "Vol +"
++scancode = "EStdKeyIncVolume"
++host = ["f11"]
++set1 = 0x57
++group = "side"   # patch 0014
++[[keys]]
++key = "voldown"
++label = "Vol -"
++scancode = "EStdKeyDecVolume"
++host = ["f12"]
++set1 = 0x58
++group = "side"   # patch 0014
++[[keys]]
++key = "camera-half"
++label = "Cam ½"
++scancode = "EStdKeyApplication19"
++host = ["f15"]
++set1 = 0x5f
++group = "side"
++evidence = "I"   # patch 0015, camera untested
++[[keys]]
++key = "camera"
++label = "Camera"
++scancode = "EStdKeyApplication1A"
++host = ["f16"]
++set1 = 0x55
++group = "side"
++evidence = "I"
++
++# media slide keys (N95 keypad.dll matrix table 0x8014f6d4, docs/roadmap.md "Keys")
++[[keys]]
++key = "multimedia"
++col = 2
++row = 1
++label = "Multimedia"
++scancode = "EStdKeyApplication6"
++host = ["f20"]
++set1 = 0x5a
++group = "front"
++evidence = "V"   # opens Carousel
++[[keys]]
++key = "gallery"
++label = "Gallery"
++scancode = "EStdKeyApplication1D"
++host = ["f21"]
++set1 = 0x74
++group = "side"
++evidence = "V"
++[[keys]]
++key = "play"
++col = 1
++row = 0
++label = ">||"
++scancode = "EStdKeyApplication2"
++host = ["audioplay"]
++set1 = 0xa2
++group = "media"
++evidence = "V"   # music player
++[[keys]]
++key = "stop"
++col = 2
++row = 0
++label = "[]"
++scancode = "EStdKeyApplication3"
++host = ["audiostop"]
++set1 = 0xa4
++group = "media"
++evidence = "I"
++[[keys]]
++key = "prev"
++col = 0
++row = 0
++label = "|<<"
++scancode = "EStdKeyApplication4"
++host = ["audioprev"]
++set1 = 0x90
++group = "media"
++evidence = "I"
++[[keys]]
++key = "next"
++col = 3
++row = 0
++label = ">>|"
++scancode = "EStdKeyApplication5"
++host = ["audionext"]
++set1 = 0x99
++group = "media"
++evidence = "I"
++[[keys]]
++key = "variant-b"
++scancode = "EStdKeyApplication1B"
++host = ["f23"]
++set1 = 0x6d
++group = "hidden"
++evidence = "I"
++[[keys]]
++key = "variant-c"
++scancode = "EStdKeyApplication1C"
++host = ["f24"]
++set1 = 0x6f
++group = "hidden"
++evidence = "I"
++
++[[keys]]
++key = "app7"
++label = "EStdKeyApplication7 (akncapserver: P&S 101f876e/4 = 1; role unknown)"
++scancode = "EStdKeyApplication7"
++host = ["f17"]
++set1 = 0x83   # QEMU F17 = set-1 E0 03 (patch 0015)
++group = "hidden"
++evidence = "V"
++
++[[keys]]
++key = "app8"
++label = "EStdKeyApplication8 (akncapserver: P&S 101f876e/4 = 0; role unknown)"
++scancode = "EStdKeyApplication8"
++host = ["f19"]
++set1 = 0x84   # QEMU F19 = set-1 E0 04 (F18 = E0 77 is past the table; patch 0015)
++group = "hidden"
++evidence = "V"
++
++# slides: today key events only (akncapserver switches the layout on EKeyDeviceA/B); a keypad.dll
++# stand-in would turn these into real slide-state events later (not built yet)
++[[switches]]
++name = "media-slide"
++positions = ["closed", "open"]
++open  = { scancode = "EStdKeyDeviceA", host = ["f13"], set1 = 0x5d, layout = "landscape" }
++close = { scancode = "EStdKeyDeviceB", host = ["f14"], set1 = 0x5e, layout = "portrait" }
++
++[[switches]]
++name = "keypad-slide"
++positions = ["closed", "open"]
++notes = "no event to the phone yet (phone window only shows the digit keys)"
++
++# PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
++
++[[keys]]
++key = "letter-a"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++
++[[keys]]
++key = "letter-b"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++
++[[keys]]
++key = "letter-c"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++
++[[keys]]
++key = "letter-d"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++
++[[keys]]
++key = "letter-e"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++
++[[keys]]
++key = "letter-f"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++
++[[keys]]
++key = "letter-g"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++
++[[keys]]
++key = "letter-h"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++
++[[keys]]
++key = "letter-i"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++
++[[keys]]
++key = "letter-j"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++
++[[keys]]
++key = "letter-k"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++
++[[keys]]
++key = "letter-l"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++
++[[keys]]
++key = "letter-m"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++
++[[keys]]
++key = "letter-n"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++
++[[keys]]
++key = "letter-o"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++
++[[keys]]
++key = "letter-p"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++
++[[keys]]
++key = "letter-q"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++
++[[keys]]
++key = "letter-r"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++
++[[keys]]
++key = "letter-s"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++
++[[keys]]
++key = "letter-t"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++
++[[keys]]
++key = "letter-u"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++
++[[keys]]
++key = "letter-v"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++
++[[keys]]
++key = "letter-w"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++
++[[keys]]
++key = "letter-x"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++
++[[keys]]
++key = "letter-y"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++
++[[keys]]
++key = "letter-z"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++
++[[keys]]
++key = "pc-space"
++label = "space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++
++[[keys]]
++key = "pc-shift"
++label = "shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++
++[[keys]]
++key = "pc-rshift"
++label = "rshift"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++
++[[keys]]
++key = "pc-caps"
++label = "caps"
++scancode = "EStdKeyCapsLock"
++host = ["caps_lock"]
++
++[[keys]]
++key = "pc-period"
++label = "period"
++scancode = "EStdKeyFullStop"
++host = ["dot"]
++
++[[keys]]
++key = "pc-comma"
++label = "comma"
++scancode = "EStdKeyComma"
++host = ["comma"]
++
++[[keys]]
++key = "pc-slash"
++label = "slash"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++
++[[keys]]
++key = "pc-semicolon"
++label = "semicolon"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++
++[[keys]]
++key = "pc-apostrophe"
++label = "apostrophe"
++scancode = "EStdKeySingleQuote"
++host = ["apostrophe"]
++
++[[keys]]
++key = "pc-minus"
++label = "minus"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++
++[[keys]]
++key = "pc-equals"
++label = "equals"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++
++[[keys]]
++key = "pc-enter"
++label = "enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]
+diff --git a/models/nokia-n82-rm313/model.toml b/models/nokia-n82-rm313/model.toml
+new file mode 100644
+index 0000000..950d09e
+--- /dev/null
++++ b/models/nokia-n82-rm313/model.toml
+@@ -0,0 +1,349 @@
++# Nokia N82 (RM-313): scaffolded from nokia-n95-8gb-rm320 on 2026-12-21 (docs/adding-a-device.md); values not yet
++# checked on this phone are the base model's.
++schema = 2
++family = "bb5-s60"                         # platform/families/bb5-s60.toml, merged under this file
++
++[device]
++id = "nokia-n82-rm313"
++vendor = "Nokia"
++model = "N82"
++type_code = "RM-313"
++aliases = ["n82"]
++market = "global"
++
++[platform]
++os_version = "9.2"                         # Symbian OS 9.2 (docs/roadmap.md)
++ui = "s60-3.1"                             # S60 3rd Edition Feature Pack 1
++personality = "sym92"                      # exec numbering + driver ABI: personalities/sym92 (today personalities/sym92, tools/personality/kabi.py)
++soc = "omap2420"                           # TI OMAP2420, ARM1136 r0p2 (docs/hacks.md H-cpu-arm1136)
++
++# ---------------------------------------------------------------------------------------------
++# Firmware: what to obtain and how it is taken apart. No bytes from it are committed.
++[firmware]
++default = "31.0.016"
++container = "fiasco-bb5"                   # tools/fiasco.py
++
++[firmware.rom]
++base = 0x80000000                          # TRomHeader romBase; same as our Syborg ROM [V]
++kernel_data = 0xC8000000                   # [V] docs/devices/nokia-n95-8gb-rm320/n95-firmware-inventory.md
++memory_model = "multiple"
++paged = true                               # flattened by tools/rom_unpage.py -> core-flat.img
++
++# ---------------------------------------------------------------------------------------------
++# Board: what the one QEMU binary is told at run time (tools/device.py qemu-args).
++[board]
++cpu = "arm1136-r2"                         # mc->default_cpu_type (src/qemu-syborg/hw/arm/syborg.c), patch qemu-baseport 0011
++ram_mb = 168                               # H-ram-168: 128 MB on the phone + unpaged core image (patch qemu-baseport 0010)
++ram_mb_real = 128                          # the phone's own RAM, for the record
++
++[board.display]
++width = 240                                # UI size (wsini.ini; -global syborg-fb.width/height, dtb framebuffer:width/height)
++height = 320
++native_orientation = "portrait"            # 240x320 at rotation 0: SCR_ROTATION1 0 in its Wsini.ini [V 31.0.016]
++line_pitch = 960                           # portrait panel: 240 px x 4 bytes
++panel_rows = 320
++line_pitch_turned = 1280                   # 320x240 modes (Camera, Gallery turn the screen): ScDv draws 1280-byte lines then (H-display-turned-pitch)
++touch = false                              # S60 3rd: -global syborg-pointer.input=off
++
++[board.audio]
++dsp = "ehwa"                               # DSP bridge stand-in feeds it (H-dspbridge)
++
++[board.gl]
++device = "syborg-gl"                       # 0xc000f000, host EGL/GLES 2 backend (H-gles-host)
++backend = "host"                           # -global syborg-gl.backend=host|off; sydb --gl soft
++
++
++[board.flash]
++size_mb = 128                              # board.flash: the flash window medrofs serves the ROFS images from
++[[board.drives]]
++letter = "D"
++local_drive = 0
++kind = "iram"
++flags = "FS_FORMAT_ALWAYS,FS_SYNC_DRIVE"
++
++[[board.drives]]
++letter = "C"
++local_drive = 1
++kind = "nvmem"                             # syborg-nvmem at 0xc0010000, -drive if=mtd
++image = "nvmemory.img"
++size = "64M"                               # scripts/run-modern.sh NVMEM_SIZE
++flags = "FS_FORMAT_CORRUPT,FS_SCANDRIVE"
++
++[[board.drives]]
++letter = "E"
++local_drive = 2
++kind = "nvmem2"                            # mednvmem2.pdd, second NVMemory at 0xc000d000 (H-mednvmem2)
++image = "nvmemory2.img"
++size = "1G"
++removable = true
++flags = "FS_FORMAT_CORRUPT"
++
++[[board.drives]]
++letter = "Z"
++local_drive = 8
++kind = "composite"                         # ROFS1 + ROFx served by medrofs.pdd
++flags = "FS_COMPOSITE"
++
++# ---------------------------------------------------------------------------------------------
++# Hardware the phone has (presence drives the skin, the stand-in list and the "done" levels).
++[hardware]
++wlan = true                                # RM-320 global; RM-321 (China) = false
++bluetooth = true
++camera = { main_mp = 5, front = true, key = "two-stage" }   # camera untested; CamServerCore needs a stand-in
++fm_radio = true
++gps = true
++accelerometer = true                       # Nokia accelerometerldd/pdd absent; no stand-in yet
++slides = ["keypad", "media"]               # two-way slider; media slide = landscape layout (EKeyDeviceA/B)
++leds = ["keypad-backlight", "display-backlight"]   # SALightsService targets (H-light)
++memory_card = false                        # 8 GB mass memory; E: is modelled as a card anyway
++mass_memory_gb = 8
++tv_out = true                              # d_display TV-out controls return 0 (not modelled)
++dsp = "ti-dsp-bridge"                      # TI DSP/BIOS bridge (ehwa/ehwaomap)
++gpu = "powervr-mbx"                        # replaced by sygl (H-gles-trampolines)
++
++[kernel]
++baseport = "syborg"                        # patches/qemu-baseport (common) + the macros below
++patchsets = ["platform", "sym92", "policy"]   # see docs/devices.md §4.2 for the split of patches/kernelhwsrv
++missing_drivers = ["keypad.dll", "accelerometerldd.ldd", "accelerometerpdd.pdd", "services.ldd", "omaplcd.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
++
++[kernel.lcd]                               # portrait panel (src/standins/lcd/lcd_portrait.mmp)
++target = "lcd_portrait"
++
++# Kernel-side stand-ins composed into the ROM below the user-side window (generated bld.inf,
++# scripts/build-standins.sh). Order matters: rombuild lays files out in obey order.
++[[standins]]
++name = "nokiaiscdriver"
++kind = "ldd"
++family = "nokia-bb5"
++role = "modem link (ISC channels 0..31), fake CMT peer iscpeer.inl"
++
++[[standins]]
++name = "xbus"
++kind = "ldd"
++family = "nokia-bb5"
++role = "load-only"
++
++[[standins]]
++name = "iscisimultiplexer"
++kind = "ldd"
++family = "nokia-bb5"
++role = "load-only"
++
++[[standins]]
++name = "nokiaiscdriverextension"
++kind = "ldd"
++family = "nokia-bb5"
++role = "modem link (ISC channels 32..63)"
++options = { ISC_CHANNEL_BASE = 32, ISC_LDD_NAME = "NokiaISCDriverExtension" }
++
++[[standins]]
++name = "custom"
++kind = "ldd"
++family = "nokia-bb5"
++role = "startup mode (controls 32/2/1 -> 0 = normal); flash chip list (control 1024) for EInfoServer"
++# control 1024 entries, 8 bytes each in hex: Samsung (0xEC) device 0x40 [V: RM-320 capture 6F/21; layout I]
++config = { flash = "ec00400000000000" }
++
++[[standins]]
++name = "sosadlserver"
++kind = "ldd"
++family = "nokia-bb5"
++role = "accepts everything (purpose unknown)"
++
++[[standins]]
++name = "d_display"
++kind = "ldd"
++family = "nokia-omap2"
++role = "DisplayDriver: caps, rotation, partial mode, DSB, vsync wait 0x7f01, sygl command stream 0x7f10/11"
++config = { panel = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked)
++
++[[standins]]
++name = "secldd"
++kind = "ldd"
++family = "nokia-bb5"
++role = "SecEnv: identity transform + stub device certificate (H-secenv-cert)"
++
++[[standins]]
++name = "ehwa"
++kind = "ldd"
++family = "nokia-omap2"
++role = "TI DSP bridge LDD (H-dspbridge): playback nodes to syborg-audio"
++
++[[standins]]
++name = "ehwaomap"
++kind = "pdd"
++family = "nokia-omap2"
++role = "TI DSP bridge PDD"
++
++[[standins]]
++name = "dvfs_interface"
++kind = "ldd"
++family = "nokia-omap2"
++role = "performance levels: every request completes KErrNone (H-dvfs)"
++
++[[standins]]
++name = "mobilecrashdriver"
++kind = "ldd"
++family = "common"
++role = "MobileCrash driver: no crash data; controls KErrNone, requests stay pending (mc_useragent died KERN-EXEC 0 without it)"
++
++[[standins]]
++name = "lightldd"
++kind = "ldd"
++family = "nokia-bb5"
++role = "backlight LDD: accepts everything (H-lightdrv)"
++
++[[standins]]
++name = "lightpdd"
++kind = "pdd"
++family = "nokia-bb5"
++role = "backlight PDD: load-only"
++
++[[standins]]
++name = "wlanldd"
++kind = "ldd"
++family = "common"
++hack = "H-wlan-hostbridge"
++config = { protocol = "s60v31" }
++role = "WLAN logical device \"wlan\" (wlanldd.ldd) over the host bridge's `wlan` service, in the S60 3.1 dialect of WlmServerSrv.dll and WlanPkt.drv"
++
++[[standins]]
++name = "wlanpdd"
++kind = "pdd"
++family = "common"
++hack = "H-wlan-hostbridge"
++role = "wlanpdd.pdd: empty physical device \"wlan.phys\" the engine loads before the LDD"
++
++[[standins]]
++name = "accelerometer"
++rom_name = "accelerometerldd"
++kind = "ldd"
++family = "common"
++config = { protocol = "pns" }              # RRSensorServer.exe speaks the 5800's protocol: requests 7 and 0, control 6, samples on P&S
++role = "accelerometerldd.ldd for RRSensorServer.exe (the Camera application's photo rotation, applications that read the tilt): the host's syborg-sensor vector"
++
++[[standins]]
++name = "accelerometerpdd"
++file = "accelerometer"
++rom_name = "accelerometerpdd"
++kind = "pdd"
++family = "common"
++role = "accelerometerpdd.pdd: empty physical device the channel names"
++
++[[standins]]
++name = "hostbridge"
++kind = "ldd"
++family = "common"
++role = "host bridge (ours, not a phone driver): our Bluetooth chip driver's channel to hostbridged (docs/hosted-eka2/host-bridge.md)"
++
++[[standins]]
++name = "bc02"
++kind = "ldd"
++family = "nokia-bb5"
++role = "BC02.LDD, the serial channel to the Bluetooth chip, for Nokia's Hci.dll: H4 packets to and from the host bridge's bt service (H-n95-bt)"
++
++[[standins]]
++name = "bc02pdd"
++file = "bc02"
++rom_name = "bc02_uart1"
++kind = "pdd"
++family = "nokia-bb5"
++role = "bc02_uart1.pdd (BC02.Helen_2): empty physical device Hci.dll loads and names"
++
++[[standins]]
++name = "medrofs"
++kind = "extension"
++family = "common"
++role = "ROFS1 + ROFx from the flash window on local drive 8"
++
++[[standins]]
++name = "mednvmem2"
++kind = "extension"
++family = "common"
++role = "second NVMemory (E:) on local drive 2 (patch qemu-baseport 0006)"
++
++
++# ---------------------------------------------------------------------------------------------
++# Fake modem (ISI over ISC). Simple replies are a table; stateful ones are code in the stand-in.
++[modem]
++# With a SIM ([sim] present), docs/research/n95-sim-present.md: NokiaDSY (channel 24) asks the SIM lock (09 C0 service
++# 01) after SEC start-up and accepts only 01/09/08/24 there (0x808c006c) [V]; 01 = no lock -> DOS state "SIM ready",
++# start-up continues. The TSY (channel 7) needs SIM_IND {0D 0B 08 00 00} (SIM ready for ETel) [V]. Without a SIM
++# the DSY never reaches the lock query.
++sim_service_status = { "0x01" = 0x01 }
++sim_home_plmn = true                       # SIM 2D {04} home PLMN read (nokiatsy 0x808ca216): GetHomeNetwork for provisioning
++sms_protocol = "pp-routing"                # S60 3rd PN_SMS: routing 06/07, incoming 08 (docs/research/n95-sms-receive.md)
++indications = [{ res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, after = "09 C0", sim = true }]
++
++# ---------------------------------------------------------------------------------------------
++# ROM composition (tools/romcompose.py; driven today by scripts/hybrid-boot.sh).
++[rom]
++code_patches = ["camera-patches.txt"]      # H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
++files = [{ rom = "Sys/Data/ESTARTCOMP.TXT", local = "ESTARTCOMP.TXT" }]   # CR LF!
++
++# Named variants of the composed ROM (scripts/compose-exp.sh): same device, different patch set.
++[rom.variants.audio-exp]
++image = "hybrid-exp.img"                   # build/roms/<id>/<fw>/hybrid-exp.img
++omit_patches = ["H-keysound-nommf"]   # MMF works through the DSP stand-in; startup jingle plays
++
++
++
++# H-n95-video-swenc, as on the N95 8GB: the video recorder must not pick the OMAP video accelerator's encoder.
++[[rom.rofs_patches]]
++image = 2
++path = "private/10009d8f/ecom-0-0.spi"
++old = "c0 b4 1f 10 01 00 0b ea 1f 10"
++new = "c0 b4 1f 1f 01 00 0b ea 1f 10"
++encoding = "hex"
++hack = "H-n95-video-swenc"
++
++# H-n95-camera, H-n95-gps, H-n95-fm: our camera, GPS receiver and FM tuner (src/adaptation/n95camera) behind the
++# firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll. The N82's four files are the N95 8GB's
++# byte for byte in size and layout, so the N95's bindings apply. The blob sits in the gap between our kernel-side
++# files (end near 0x8032d000) and the firmware's user side (0x80388940).
++[[rom.blobs]]
++at = 0x80370000
++built = "n95camera/n95camera.bin"
++hack = "H-n95-camera"
++
++# ---------------------------------------------------------------------------------------------
++# GL: the phone's libgles_cm.dll entry points are redirected to our GLES 1.1/EGL (sygl).
++[gl]
++impl = "none"
++[gl.identity]                              # H-gles-identity: apps pick their render path by these strings
++vendor = "Nokia"
++renderer = "1.2.19.1 HW PowerVR MBX with VGP"
++version = "OpenGL ES-CM 1.1"
++egl_vendor = "Imagination Technologies"
++egl_version = "1.1 build 3.3.33.750.2"
++
++# ---------------------------------------------------------------------------------------------
++# What the tools watch for (sydb daemon, tools/boot_milestones.py, syb_report).
++[milestones]
++idle = "sets 101f8766/41 = 203"            # tools/sydb/daemon.py IDLE_RE: SysAp self-test OK = Active Standby up
++
++
++# ---------------------------------------------------------------------------------------------
++# Phone window (tools/sydb/phone.py). Geometry only; key names refer to keymap.toml.
++[skin]
++layout = "skin.toml"                       # optional; the window falls back to a generic S60 layout from keymap.toml
++orientation_key = "media-slide"            # Landscape button = the media slide (F13/F14)
++
++# Where this device stands (docs/adding-a-device.md "done" levels).
++[props]
++startup = { category = 0x101F8766, state = 0x41, ui_phase = 0x4 }
++
++[status]
++level = "L0"
++updated = "2026-12-21"
++
++# Files a new C: drive gets on top of the firmware's user data image (tools/device.py add_drive_files).
++# WLAN on: FeatMgrServer applies C:\\Private\\10205054\\runtimefeatures.txt ("id value" lines, UTF-16; value 0
++# removes the id from the supported list, FUN_838e22bc [V]). 109 = 0x6d = KFeatureIdProtocolWlan. It was 0 while
++# the emulated N95 had no WLAN driver (WlanServer exited -5, IPWServer panicked); with the wlanldd stand-in
++# (H-wlan-hostbridge, S60 3.1 dialect) the phone's own WLAN stack runs, so the file says 1: an explicit value
++# also replaces the 0 on drives made before.
++[[board.drive_files]]
++letter = "C"
++path = "Private/10205054/runtimefeatures.txt"
++file = "runtimefeatures.txt"
+diff --git a/models/nokia-n82-rm313/runtimefeatures.txt b/models/nokia-n82-rm313/runtimefeatures.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ee9af7b9da7d07152f77b37bd760cd1a50f4f64
+GIT binary patch
+literal 14
+VcmXqHFkrA`P+%}*;AP-q000T30RsR4
+
+literal 0
+HcmV?d00001
+
+diff --git a/models/registry.toml b/models/registry.toml
+index 249a374..c6f4f22 100644
+--- a/models/registry.toml
++++ b/models/registry.toml
+@@ -443,3 +443,11 @@ platform = "s60-3.1"
+ soc = "omap2420"
+ model = "nokia-e90-ra6"
+ status = "bring-up"
++
++[[types]]
++code = "RM-313"
++name = "N82"
++platform = "s60-3.1"
++soc = "omap2420"
++model = "nokia-n82-rm313"
++status = "profile-draft"
+diff --git a/src/adaptation/n95camera/build.sh b/src/adaptation/n95camera/build.sh
+index 25f64fa..c6ec7e7 100755
+--- a/src/adaptation/n95camera/build.sh
++++ b/src/adaptation/n95camera/build.sh
+@@ -33,6 +33,10 @@ case "$DEV" in
+   nokia-e71-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_OBS2 -DGPS_TABLE)
+     KEEP=(-u N95Cam_New2L -u N95Cam_NewDuplicate2L -u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL 8=N95Cam_NewDuplicate2L 9=N95Cam_New2L) ;;
++  # the N82 is the N95 8GB's software on an upright panel: the same bindings, and the screen device is told when the
++  # Camera turns the screen (CAM_TURNED_GC)
++  nokia-n82-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
++    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+   # the N95 also gets the FM tuner (n95fm.cpp) behind FmRadioTunerControl.dll's one export
+   *) UNITS=(n95camera n95gps n95fm); FLAGS=(); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+diff --git a/src/adaptation/n95camera/n95camera.cpp b/src/adaptation/n95camera/n95camera.cpp
+index e84aae6..0c48bb0 100755
+--- a/src/adaptation/n95camera/n95camera.cpp
++++ b/src/adaptation/n95camera/n95camera.cpp
+@@ -761,6 +761,22 @@ void CN95Cam::StartDirect(const TRect& aRect, MDsvfObserver* aObserver, const TS
+ 		TSize s = iScreen->SizeInPixels();
+ 		LOG(_L("N95CAM: screen %dx%d mode %d"), s.iWidth, s.iHeight, iScreen->DisplayMode());
+ 		}
++#ifdef CAM_TURNED_GC
++	// The N82: an upright panel that the display driver itself turns for the Camera's 320x240 mode. Our own screen
++	// device still says 240x320 then and cuts everything right of 240 off; told the orientation the window server
++	// uses for that mode, it takes the mode's size.
++	if (!aUiScreen)
++		{
++		TSize fb = iScreen->SizeInPixels();
++		TBool wide = aRect.iBr.iX > aRect.iBr.iY;
++		if (wide != (fb.iWidth > fb.iHeight))
++			{
++			TBool ok = iGc->SetOrientation(wide ? CFbsBitGc::EGraphicsOrientationRotated90 : CFbsBitGc::EGraphicsOrientationNormal);
++			TSize now = iScreen->SizeInPixels();
++			LOG(_L("N95CAM: screen device turned (%d): %dx%d -> %dx%d"), ok, fb.iWidth, fb.iHeight, now.iWidth, now.iHeight);
++			}
++		}
++#endif
+ 	TRect phys = aRect;
+ 	TBool turned = EFalse;
+ 	if (aUiScreen)
