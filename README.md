@@ -374,7 +374,7 @@ telephone network. Open it with **Play together...** in the phone list, or from 
 | | |
 |---|---|
 | Host | *Start hosting* opens a port on this PC (6120 unless you change it) and joins your own server. A password keeps strangers out. The window shows the addresses others on your network use |
-| From far away | the others need to reach that port: forward it (TCP) to your PC in your router and give them your public address, or put the PCs in one VPN. The emulator does not open the router by itself |
+| From far away | the others need to reach that port. Tick *Ask my router to open the port (UPnP)* before hosting: the emulator asks the router to pass the port on to this PC, shows your public address, and takes the opening back when you stop. If the router does not answer (UPnP off), forward the port (TCP) to your PC by hand, or put the PCs in one VPN |
 | Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
 | Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
 | Voice | while a call is answered a call window opens on both PCs: your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute buttons for both directions. There is no echo removal – use headphones |
@@ -392,8 +392,9 @@ same version of the emulator.
 
 Checked on 21 December 2026 with two test phones (N95 8GB and 6124 classic), each joined to a lobby through
 its own connection: call, ring with the caller's number, answer, sound and pictures both ways (made-up tone and
-pictures), hang-up, and a text (Hi) arriving. Not checked: two real PCs over the internet, a real microphone
-and webcam, and the windows operated by hand.
+pictures), hang-up, and a text ("Hi") arriving. The router request was checked against a made-up router on
+the PC only. Not checked: two real PCs over the internet, a real router, a real microphone and webcam, and the
+windows operated by hand.
 
 ## Installing apps
 

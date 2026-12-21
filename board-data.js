@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
   updated: "21 Dec 2026, 17:46",
-  now: "Play together (lobbies, voice and video calls) added and checked with two test phones. Next: reaching a host without router setup.",
+  now: "Play together (lobbies, voice and video calls, router opening) added; checked with two test phones.",
   projects: [
     {
       name: "Play together: lobbies, voice and video calls",
@@ -13,7 +13,7 @@ window.BOARD = {
         { t: "Texts between phones of a lobby", s: "done", n: "checked: \"Hi\" arrived in the 6124's inbox from the other player's number" },
         { t: "Real-time voice in an answered call", s: "done", n: "PC microphone to the other side and back, 16 kHz, mute buttons. Checked with a made-up tone through the lobby (415 pieces each way in 8 s) and the sound output with silence; not with a real microphone" },
         { t: "Video in an answered call", s: "done", n: "each side can start its webcam in the call window (320x240, 10 a second). Checked with ffmpeg's test picture and made-up pictures through the lobby; not with a real webcam" },
-        { t: "Reach a host from far away", s: "doing", n: "works when the host's port is forwarded in their router or both are in one VPN. Opening the router automatically (UPnP) is being added" },
+        { t: "Reach a host from far away", s: "done", n: "\"Ask my router to open the port (UPnP)\" when hosting: opens the port, shows the public address, closes it again on stop. Checked against a made-up router on this PC only, not a real one. Without UPnP: forward the port by hand or use a VPN" },
         { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
         { t: "Encryption", s: "todo", n: "the connection is not encrypted yet: host with a password for people you know" }
       ]
