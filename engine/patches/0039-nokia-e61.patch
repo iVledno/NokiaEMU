@@ -1,0 +1,60 @@
+diff -ru a/models/nokia-e61-rm89/keymap.toml b/models/nokia-e61-rm89/keymap.toml
+--- a/models/nokia-e61-rm89/keymap.toml
++++ b/models/nokia-e61-rm89/keymap.toml
+@@ -440,3 +440,32 @@
+ # EKeyDeviceC = 320x240 at 270 [V]; sent as keys until a switch stand-in exists.
+ evidence = "I"
+ 
++
++# 2026-12-21, checked in Notes on this firmware (3.0633.09.04 v05): the ", ;" key is EStdKeySemiColon (plain ",",
++# with shift ";"), the ". :" key EStdKeySingleQuote, the blue arrow (digits and blue marks) EStdKeyRightFunc, Chr
++# (the symbol table) EStdKeyLeftFunc. EStdKeyComma gives c-cedilla, EStdKeyFullStop a dead acute accent and
++# EStdKeyForwardSlash n-tilde here, so those are not keys of this keyboard. The codes of the "@", "(" and ")"
++# keys are not found yet.
++[[keys]]
++key = "qsemi"
++label = ", ;"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++set1 = 0x27
++group = "qwerty"
++
++[[keys]]
++key = "qequals"
++label = "= +"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++set1 = 0x0d
++group = "qwerty"
++
++[[keys]]
++key = "qbackslash"
++label = "\\ |"
++scancode = "EStdKeyBackSlash"
++host = ["backslash"]
++set1 = 0x2b
++group = "qwerty"
+diff -ru a/models/nokia-e61-rm89/model.toml b/models/nokia-e61-rm89/model.toml
+--- a/models/nokia-e61-rm89/model.toml
++++ b/models/nokia-e61-rm89/model.toml
+@@ -210,6 +210,20 @@
+ 
+ # ---------------------------------------------------------------------------------------------
+ [modem]
++# The N73's modem settings (same generation of telephony software), added for nokiaemu 2026-12-21:
++# With a SIM ([sim] present), as on the N95 (docs/research/n95-sim-present.md): NokiaDSY (channel 24) asks the SIM
++# lock (09 C0 service 01) and took the default answer 06 as a bad card ("SIM card not valid" at start, nokiaemu
++# 2026-12-19); 01 = no lock. It also reads the home PLMN (09 2D {04}).
++sim_service_status = { "0x01" = 0x01 }
++sim_home_plmn = true
++# The TSY (channel 7) asks for SMS reception with PN_SMS 06 {01 01 0d 08 06 06}, the N95's "PP routing" request
++# (docs/research/n95-sms-receive.md) [V serial log]: an incoming message goes to it as 08.
++sms_protocol = "pp-routing"
++# SIM 13 {service 28, 74, 24} -> 14 {service, 50 = not available}, as on the 5800, instead of the default error
++# answer [V serial log]. Set while looking for why messages did not arrive; whether reception needs it was not
++# checked (the cause was the container's sub-block count, syborg_modem_core.c).
++sim_service_table = 0x50
++
+ 
+ [rom]
+ code_patches = []

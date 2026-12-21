@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 14:59",
-  now: "Now: E61 first image is building; meanwhile finishing the open checks on the nearly done phones (6124 classic, N82, 5800, N95).",
+  updated: "21 Dec 2026, 16:08",
+  now: "E61 added (calls only on Silent so far). Live camera made about twice as fast.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -11,22 +11,28 @@ window.BOARD = {
         { t: "A number for each instance", s: "done", n: "done: every copy has its own number (second N95 0722100095 ...), changeable in Controls - SIM card" },
         { t: "Calls and texts between any open instances", s: "done", n: "call checked between two N73 copies (first dials, second rings with the caller's number); texts use the same exchange as before" },
         { t: "Live picture from the PC's webcam in the phone's Camera", s: "done", n: "done 21 Dec (engine patch 0036): Controls - Camera - 'The phone's camera sees this PC's webcam, live'. Viewfinder moves (about 8 pictures a second), a photo is what the webcam saw. Needs ffmpeg; restart the phone once the first time. Checked on N95 and 5800 test phones with a moving test pattern, not the real webcam" },
+        { t: "Live picture faster (it felt sluggish)", s: "done", n: "21 Dec: 15 pictures a second instead of about 7, nothing buffered (engine patch 0038, app and feeder). Measured on the 6124 test phone with a moving test pattern: about 14 different screens a second. In all five camera phones' images. Restart the app and the phone to get it" },
         { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" }
       ]
     },
     {
       name: "Nokia E61",
-      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard) is in the Nokia folder; the engine has a draft model for it.",
+      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls work only on the Silent profile so far.",
       tasks: [
         { t: "Firmware unpacked and taken into the engine", s: "done" },
         { t: "Engine model checked against this firmware", s: "done", n: "the engine's draft model is for exactly this firmware version" },
-        { t: "First phone image built", s: "doing" },
-        { t: "Boots to the home screen", s: "todo" },
-        { t: "Keys mapped (keyboard, soft keys, call, end, menu, joystick)", s: "todo" },
-        { t: "Phone window from the picture you sent", s: "todo", n: "the picture is a stock-photo preview with PREVIEW marks across it; the marks stay (I do not remove watermarks)" },
-        { t: "SIM in, network shown; calls and texts", s: "todo" },
-        { t: "Bluetooth, WLAN, typing, install apps, battery", s: "todo", n: "the real E61 has no camera, no GPS and no FM radio" },
-        { t: "In the phone list, README and setup script", s: "todo" }
+        { t: "First phone image built", s: "done" },
+        { t: "Boots to the home screen", s: "done", n: "the SIM was refused at first; fixed with the N73's SIM settings (engine patch 0039). First-start questions, then home, in about two minutes" },
+        { t: "Keys mapped (keyboard, soft keys, call, end, menu, joystick)", s: "done", n: "letters, digits (blue arrow), \", ;\" and \". :\", Shift, Chr (symbol table), soft keys, Menu, Call, End, joystick checked. The codes of the \"( &\", \") /\" and \"@ '\" keys are not found: they write [ and ] and open the symbol table. The e-mail key does nothing" },
+        { t: "Phone window from the picture you sent", s: "done", n: "cut out along the measured outline, plain enlargement (no AI needed, the picture is large); the PREVIEW marks stay (I do not remove watermarks). Key areas checked against the picture; the window itself not operated" },
+        { t: "SIM in, signal bars shown", s: "done" },
+        { t: "Text message in", s: "done", n: "\"1 new message\", opens with the sender's number. Sending not tried" },
+        { t: "Calls on the Silent profile", s: "done", n: "incoming: number shown, Call answers, End hangs up; dialled call connects" },
+        { t: "Calls with a ringing profile", s: "blocked", n: "the phone stops reacting when a call comes in while the ringing tone plays; every program sits idle, the cause is not found. Until then: Power key - Silent" },
+        { t: "Battery bars follow Controls", s: "done" },
+        { t: "Typing from the PC keyboard", s: "done" },
+        { t: "Bluetooth, WLAN, install apps", s: "todo", n: "not tried yet; the real E61 has no camera, no GPS and no FM radio" },
+        { t: "In the phone list, README and setup script", s: "done", n: "engine/setup-e61.sh, engine patch 0039, README section" }
       ]
     },
     {

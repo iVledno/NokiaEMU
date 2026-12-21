@@ -10,7 +10,8 @@ phone with keys you can click. Five phones are in the list:
 | **Nokia N82** (RM-313) | 31.0.016, S60 3rd Edition FP1 | [its own section](#nokia-n82) |
 | **Nokia 6124 classic** (software of the 6121 classic, RM-308) | 05.11, S60 3rd Edition FP1 | [its own section](#nokia-6124-classic) |
 | **Nokia E71** (RM-346) | 200.21.118, S60 3rd Edition FP1 | [its own section](#nokia-e71) |
-| **Nokia N73** (RM-133) | 4.0839.42.2.1, S60 3rd Edition | [its own section](#nokia-n73); the least complete |
+| **Nokia N73** (RM-133) | 4.0839.42.2.1, S60 3rd Edition | [its own section](#nokia-n73) |
+| **Nokia E61** (RM-89) | 3.0633.09.04, S60 3rd Edition | [its own section](#nokia-e61); the newest and least complete |
 
 More phones can be added as folders under `phones/`.
 
@@ -264,12 +265,39 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6124.s
 
 Checked on a test engine on 21 December 2026 (engine patch 0037). The phone window itself was not operated.
 
+## Nokia E61
+
+The E61 (2006) is a wide phone with a full keyboard and no camera. The emulator runs its own software
+(RM-89, version 3.0633.09.04, Symbian 9.1, S60 3rd Edition, 320×240). The phone in the list is cut from a
+photograph of a silver E61. **The picture is not part of this repository**; a stock picture's marks, if
+it has any, stay in it.
+
+Add it to an installed engine with your own firmware files (unpacked, never an installer that is run):
+
+```powershell
+wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-e61.sh" "/mnt/c/path/to/RM-89 3.06"
+```
+
+| | |
+|---|---|
+| Start | boots to the first-start questions (city, time, date) and then the home screen, in about two minutes |
+| Keys | soft keys, Menu, Call, End, the joystick and the whole keyboard, on the picture and on the PC keyboard |
+| Typing | letters; digits with the blue arrow key (on the home screen the digit keys dial without it); `, ;` and `. :`; both Shift keys; Backspace, Enter, Space; *Chr* opens the symbol table. The codes of the `( &`, `) /` and `@ '` keys are not known: the first two write `[` and `]`, the third opens the symbol table (where `@`, `(`, `)` and `/` are). The e-mail key does nothing |
+| SIM card | the SIM is accepted and the signal bars are shown |
+| Calls | **only with the phone on *Silent*** (Power key – *Silent*): an incoming call shows the caller's number, Call answers, End hangs up; a dialled call connects. With a ringing profile the phone stops reacting when a call comes in and has to be switched off and on: playing the ringing tone is what stops it, and the cause is not found yet. Its number among the open phones is 0722000061 |
+| Text messages | an incoming text arrives ("1 new message") and opens with the sender's number. Sending one was not tried |
+| Battery | the level set in Controls shows in the battery bars |
+| Not tried | Bluetooth, WLAN, installing apps, sound |
+| Not there | no camera, GPS or FM radio (the real phone has none) |
+
+Checked on a test engine on 21 December 2026 (engine patch 0039). The phone window itself was not operated.
+
 ## Phones talking to each other
 
 Several phones can be on at the same time: right-click a phone – **Open another phone...** – and switch
 on a second one from the list. Every phone has its own telephone number (Controls – SIM card – *This
 phone's number*; to begin with 0722 and the model: N95 8GB 0722000095, 5800 0722005800, E71 0722000071,
-N73 0722000073, N82 0722000082). The app is the exchange between them:
+N73 0722000073, N82 0722000082, E61 0722000061). The app is the exchange between them:
 
 - **Calls.** Dial another open phone's number: that phone rings and shows the caller's number. When it
   answers, the caller's call connects; when either side hangs up or rejects, the call ends on both. A
@@ -405,7 +433,7 @@ The access point is kept with the phone's state.
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
 - For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11; for the E61: the `RM-89` files of version 3.0633.09.04).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)
