@@ -9,6 +9,7 @@ phone with keys you can click. Five phones are in the list:
 | **Nokia 5800 XpressMusic** (RM-356) | 31.0.101, S60 5th Edition (touch) | [its own section](#nokia-5800-xpressmusic) |
 | **Nokia N82** (RM-313) | 31.0.016, S60 3rd Edition FP1 | [its own section](#nokia-n82) |
 | **Nokia 6124 classic** (software of the 6121 classic, RM-308) | 05.11, S60 3rd Edition FP1 | [its own section](#nokia-6124-classic) |
+| **Nokia 6210 Navigator** (RM-367) | 05.501, S60 3rd Edition FP2 | [its own section](#nokia-6210-navigator) |
 | **Nokia E71** (RM-346) | 200.21.118, S60 3rd Edition FP1 | [its own section](#nokia-e71) |
 | **Nokia N73** (RM-133) | 4.0839.42.2.1, S60 3rd Edition | [its own section](#nokia-n73) |
 | **Nokia E61** (RM-89) | 3.0633.09.04, S60 3rd Edition | [its own section](#nokia-e61); the newest and least complete |
@@ -265,6 +266,35 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6124.s
 
 Checked on a test engine on 21 December 2026 (engine patch 0037). The phone window itself was not operated.
 
+## Nokia 6210 Navigator
+
+The 6210 Navigator (2008) is a slide phone built around GPS. The emulator runs its own software (RM-367,
+version 05.501, Symbian 9.3, S60 3rd Edition FP2, 240×320). The phone in the list is cut from a product
+picture of the phone slid open. **The picture is not part of this repository.**
+
+Add it to an installed engine with your own firmware files (unpacked, never an installer that is run):
+
+```powershell
+wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6210.sh" "/mnt/c/path/to/RM-367 05.501"
+```
+
+| | |
+|---|---|
+| Start | boots to the first-start questions (region, time, date) and then the home screen, in under two minutes |
+| Keys | soft keys, Menu, Clear, Call, End, the scroll key and the keypad, on the picture and on the PC keyboard (the N95's PC keys). Power is F4. The blue Navigator key and the camera key do nothing yet |
+| SIM card | with the SIM in, *3G* and the signal bars are shown |
+| Calls | an incoming call rings with the caller's number, Call answers, End hangs up; a dialled call connects. Its number among the open phones is 0722006210 |
+| Text messages | an incoming text arrives (envelope on the home screen). Sending one was not tried |
+| GPS | *Applications – GPS data – Position* shows the position set in Controls (latitude, longitude, altitude, accuracy). Maps itself and the compass were not tried |
+| Bluetooth | switches on; a file put in `bluetooth-send` is offered ("Receive message via Bluetooth from My PC?") |
+| FM radio | *Applications – Radio* opens, the tuner seeks and finds the stations of the stations file. No sound |
+| Battery | the level set in Controls shows in the battery bars |
+| Camera | **does not work yet**: the Camera opens and reserves our camera, then stays on a black screen (it never starts the viewfinder) |
+| Not tried | installing apps, sound |
+| Not there | no WLAN (the real phone has none) |
+
+Checked on a test engine on 21 December 2026 (engine patch 0040). The phone window itself was not operated.
+
 ## Nokia E61
 
 The E61 (2006) is a wide phone with a full keyboard and no camera. The emulator runs its own software
@@ -297,7 +327,7 @@ Checked on a test engine on 21 December 2026 (engine patch 0039). The phone wind
 Several phones can be on at the same time: right-click a phone – **Open another phone...** – and switch
 on a second one from the list. Every phone has its own telephone number (Controls – SIM card – *This
 phone's number*; to begin with 0722 and the model: N95 8GB 0722000095, 5800 0722005800, E71 0722000071,
-N73 0722000073, N82 0722000082, E61 0722000061). The app is the exchange between them:
+N73 0722000073, N82 0722000082, E61 0722000061, 6210 Navigator 0722006210). The app is the exchange between them:
 
 - **Calls.** Dial another open phone's number: that phone rings and shows the caller's number. When it
   answers, the caller's call connects; when either side hangs up or rejects, the call ends on both. A
@@ -433,7 +463,7 @@ The access point is kept with the phone's state.
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free.
 - Java 21 or newer (JDK) on the PATH.
 - For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11; for the E61: the `RM-89` files of version 3.0633.09.04).
+- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11; for the E61: the `RM-89` files of version 3.0633.09.04; for the 6210 Navigator: the `RM-367` files of version 05.501).
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
 ## Install the engine (once)

@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 16:13",
-  now: "6210 Navigator: picture ready, waiting for its firmware. Going on with the E61's open features.",
+  updated: "21 Dec 2026, 17:13",
+  now: "6210 Navigator added (camera still black). E61 Bluetooth is next.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -17,17 +17,22 @@ window.BOARD = {
     },
     {
       name: "Nokia 6210 Navigator",
-      about: "Asked 21 Dec with a picture. Type RM-367 (S60 3rd Edition FP2, 240x320, slide, GPS with compass). Its firmware is not in the Nokia folder yet, and the engine has no model for it: the N79's (same generation) is the starting point.",
+      about: "Asked 21 Dec with a picture. Type RM-367, firmware 05.501 (S60 3rd Edition FP2, 240x320, slide, GPS). In the phone list since 21 Dec; everything but the camera works so far.",
       tasks: [
-        { t: "Phone picture cut from the photo you sent", s: "done", n: "plain enlargement, ground and shadow cut away, screen blanked (phones/6210n-photo); the screen sits at 38,114 of a 320x864 window" },
-        { t: "Firmware for RM-367 in the Nokia folder", s: "blocked", n: "needed from you: the 6210 Navigator's flash files (.rar like the others) in Downloads\\Nokia N95. I do not download firmware myself" },
-        { t: "Engine model made from the N79's", s: "todo", n: "waits for the firmware" },
-        { t: "Phone image built, boots to the home screen", s: "todo" },
-        { t: "Keys, SIM, calls, texts, battery", s: "todo" },
-        { t: "Camera (3.2 MP) with the live webcam", s: "todo" },
-        { t: "GPS and Maps (the phone's main feature), compass", s: "todo" },
-        { t: "Bluetooth, FM radio, install apps", s: "todo", n: "the real phone has no WLAN" },
-        { t: "In the phone list, README and setup script", s: "todo", n: "the phone is not shown in the list until it can start" }
+        { t: "Phone picture cut from the photo you sent", s: "done", n: "plain enlargement, ground and shadow cut away, screen blanked" },
+        { t: "Firmware unpacked and taken into the engine", s: "done", n: "your download (RM-367 05.501); only the flash files were unpacked, nothing was run" },
+        { t: "Engine model made from the N79's", s: "done", n: "engine patch 0040: no WLAN, Bluetooth drivers, a larger image (the firmware is 68 MB), the 6121's display block size (the N79's crashed the window server) and its SIM settings" },
+        { t: "Boots to the home screen with 3G and signal", s: "done", n: "first-start questions, then home, in under two minutes" },
+        { t: "Keys: soft keys, Menu, Clear, Call, End, scroll key, keypad", s: "done", n: "the blue Navigator key and the camera key have no code yet" },
+        { t: "Calls in and out", s: "done", n: "incoming rings with the number, answer, hang up; a dialled call connects" },
+        { t: "Text message in", s: "done", n: "envelope on the home screen. Sending not tried" },
+        { t: "Battery bars follow Controls", s: "done" },
+        { t: "GPS position", s: "done", n: "GPS data - Position shows the position given to the engine. Maps and the compass not tried" },
+        { t: "Bluetooth on, file offered", s: "done" },
+        { t: "FM radio tunes and seeks", s: "done", n: "needed the newer tuner interface (as the 5800). No sound" },
+        { t: "Camera", s: "blocked", n: "opens and reserves our camera, then stays black: it never starts the viewfinder. Cause not found yet" },
+        { t: "Install apps, Maps, compass, sound", s: "todo", n: "not tried yet" },
+        { t: "Phone window, setup script, README", s: "done", n: "phones/6210n-photo, engine/setup-6210.sh; key areas checked against the picture, the window itself not operated" }
       ]
     },
     {
@@ -46,7 +51,7 @@ window.BOARD = {
         { t: "Calls with a ringing profile", s: "blocked", n: "the phone stops reacting when a call comes in while the ringing tone plays; every program sits idle, the cause is not found. Until then: Power key - Silent" },
         { t: "Battery bars follow Controls", s: "done" },
         { t: "Typing from the PC keyboard", s: "done" },
-        { t: "Bluetooth, WLAN, install apps", s: "todo", n: "not tried yet; the real E61 has no camera, no GPS and no FM radio" },
+        { t: "Bluetooth, WLAN, install apps", s: "doing", n: "Bluetooth drivers added to its image (the firmware has the same Bluetooth chip driver as the E71); testing next. WLAN and installing after that" },
         { t: "In the phone list, README and setup script", s: "done", n: "engine/setup-e61.sh, engine patch 0039, README section" }
       ]
     },

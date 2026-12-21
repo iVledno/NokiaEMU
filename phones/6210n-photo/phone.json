@@ -1,0 +1,41 @@
+{
+ "id": "6210n",
+ "name": "Nokia 6210 Navigator",
+ "skin": "Photo",
+ "about": "2008 · Symbian S60 3rd Edition FP2 · GPS navigator",
+ "engine": { "device": "nokia-6210n-rm367", "wslDistro": "Ubuntu", "vncDisplay": 8, "qmpPort": 4448 },
+ "art": { "width": 320, "height": 864 },
+ "screen": { "x": 38, "y": 114, "w": 240, "h": 320 },
+ "features": ["sms","gps","bluetooth","radio","typing"],
+ "states": [
+  { "name": "upright", "label": "Held upright", "image": "art/phone.png" }
+ ],
+ "keys": [
+  { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 22.38, "y": 482.75, "w": 75.89, "h": 42.41, "pc": ["F5", "OPEN_BRACKET"] },
+  { "name": "rsk", "label": "Right softkey", "qcode": "f7", "x": 216.57, "y": 482.75, "w": 78.12, "h": 42.41, "pc": ["F7", "CLOSE_BRACKET"] },
+  { "name": "menu", "label": "Menu", "qcode": "f8", "x": 38, "y": 528.29, "w": 54.91, "h": 33.93, "pc": ["F8", "HOME"] },
+  { "name": "clear", "label": "Clear", "qcode": "backspace", "x": 224.16, "y": 528.29, "w": 54.91, "h": 33.93, "pc": ["BACK_SPACE", "DELETE"] },
+  { "name": "call", "label": "Call", "qcode": "f2", "x": 22.38, "y": 566.68, "w": 75.89, "h": 50, "pc": ["F2"] },
+  { "name": "end", "label": "End", "qcode": "f3", "x": 216.57, "y": 566.68, "w": 78.12, "h": 50, "pc": ["F3", "END"] },
+  { "name": "up", "label": "Up", "qcode": "up", "x": 122.82, "y": 490.79, "w": 69.2, "h": 24.11, "pc": ["UP"] },
+  { "name": "down", "label": "Down", "qcode": "down", "x": 122.82, "y": 577.39, "w": 69.2, "h": 24.11, "pc": ["DOWN"] },
+  { "name": "left", "label": "Left", "qcode": "left", "x": 103.62, "y": 514.89, "w": 24.11, "h": 62.5, "pc": ["LEFT"] },
+  { "name": "right", "label": "Right", "qcode": "right", "x": 187.55, "y": 514.89, "w": 24.11, "h": 62.5, "pc": ["RIGHT"] },
+  { "name": "ok", "label": "Select", "qcode": "f6", "x": 127.73, "y": 514.89, "w": 59.82, "h": 62.5, "pc": ["ENTER", "F6"] },
+  { "name": "1", "label": "1", "qcode": "1", "x": 15.68, "y": 661.32, "w": 90.18, "h": 45.54, "pc": ["1", "NUMPAD1"] },
+  { "name": "2", "label": "2", "qcode": "2", "x": 105.86, "y": 661.32, "w": 107.14, "h": 45.54, "pc": ["2", "NUMPAD2"] },
+  { "name": "3", "label": "3", "qcode": "3", "x": 213, "y": 661.32, "w": 90.62, "h": 45.54, "pc": ["3", "NUMPAD3"] },
+  { "name": "4", "label": "4", "qcode": "4", "x": 15.68, "y": 706.86, "w": 90.18, "h": 42.41, "pc": ["4", "NUMPAD4"] },
+  { "name": "5", "label": "5", "qcode": "5", "x": 105.86, "y": 706.86, "w": 107.14, "h": 42.41, "pc": ["5", "NUMPAD5"] },
+  { "name": "6", "label": "6", "qcode": "6", "x": 213, "y": 706.86, "w": 90.62, "h": 42.41, "pc": ["6", "NUMPAD6"] },
+  { "name": "7", "label": "7", "qcode": "7", "x": 15.68, "y": 749.27, "w": 90.18, "h": 42.41, "pc": ["7", "NUMPAD7"] },
+  { "name": "8", "label": "8", "qcode": "8", "x": 105.86, "y": 749.27, "w": 107.14, "h": 42.41, "pc": ["8", "NUMPAD8"] },
+  { "name": "9", "label": "9", "qcode": "9", "x": 213, "y": 749.27, "w": 90.62, "h": 42.41, "pc": ["9", "NUMPAD9"] },
+  { "name": "star", "label": "*", "qcode": "f9", "x": 15.68, "y": 791.68, "w": 90.18, "h": 42.86, "pc": ["F9", "MULTIPLY"] },
+  { "name": "0", "label": "0", "qcode": "0", "x": 105.86, "y": 791.68, "w": 107.14, "h": 42.86, "pc": ["0", "NUMPAD0"] },
+  { "name": "hash", "label": "#", "qcode": "f10", "x": 213, "y": 791.68, "w": 90.62, "h": 42.86, "pc": ["F10", "BACK_SLASH"] },
+  { "name": "power", "label": "Power", "qcode": "f4", "pc": ["F4"] },
+  { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
+  { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] }
+ ]
+}
