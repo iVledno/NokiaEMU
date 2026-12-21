@@ -24,7 +24,7 @@ import campics
 
 FOLDER = ["SYSTEM", "DATA", "N95CAM"]
 STILL_EVERY = 1.5           # seconds between new photos
-VIEW_EVERY = 0.12           # seconds between viewfinder pictures at most
+VIEW_EVERY = 0.03           # seconds between viewfinder pictures at least (it waits for the next one, not a fixed time)
 
 
 class Fat:
@@ -174,6 +174,7 @@ def main():
     # keeps only the newest, one puts the newest into the viewfinder's file, one makes the photos from it.
     state = {"frame": None, "serial": 0, "ended": False, "files": files, "moved": False}
     lock = threading.Lock()
+    arrived = threading.Event()
 
     def reader():
         while True:
@@ -183,7 +184,9 @@ def main():
             with lock:
                 state["frame"] = buf
                 state["serial"] += 1
+            arrived.set()
         state["ended"] = True
+        arrived.set()
 
     def stills():
         seen = 0
@@ -217,8 +220,14 @@ def main():
     last_check = 0.0
     frames = seen = 0
     alpha = Image.new("L", campics.LIVE, 255)
+    wrote = 0.0
     while not state["ended"]:
-        time.sleep(VIEW_EVERY)
+        # as soon as the next picture is here, but not faster than the phone can take them
+        arrived.wait(0.5)
+        arrived.clear()
+        pause = VIEW_EVERY - (time.monotonic() - wrote)
+        if pause > 0:
+            time.sleep(pause)
         with lock:
             buf, serial = state["frame"], state["serial"]
         if buf is None or serial == seen:
@@ -240,6 +249,7 @@ def main():
         put(fd, ext, campics.LIVE_HEADER, pixels)
         counter = (counter + 1) & 0xFFFFFFFF or 1
         put(fd, ext, 0, b"NCAL" + struct.pack("<III", campics.LIVE[0], campics.LIVE[1], counter))
+        wrote = time.monotonic()
         frames += 1
         if frames == 1:
             print("camlive: the first picture is in the phone", flush=True)

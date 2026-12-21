@@ -1,0 +1,11 @@
+--- a/src/adaptation/n95camera/n95camera.cpp	2026-12-21 15:28:43.926141309 +0200
++++ b/src/adaptation/n95camera/n95camera.cpp	2026-12-21 15:28:43.929029776 +0200
+@@ -1053,7 +1053,7 @@
+ #endif
+ 	++iTick;
+ 	iTimer->After(KFrameMicros);
+-	if ((iTick & 1) && PollLive())			// the host's webcam: a new picture at most every second frame
++	if (PollLive())			// the host's webcam: looked at with every frame (only the 16-byte header is read when nothing is new)
+ 		{
+ 		if (iDirect && iScene)
+ 			{

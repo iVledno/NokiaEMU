@@ -53,11 +53,15 @@ public final class Webcam {
         return parseDevices(out, "video");
     }
 
-    /** ffmpeg's command line: this camera's picture, cropped to 4:3, ten times a second, raw to standard output. */
+    /** ffmpeg's command line: this camera's picture, cropped to 4:3, fifteen times a second (what the phone's
+     * camera can take), raw to standard output. Nothing is kept waiting: a small capture buffer and no buffering,
+     * so a picture that cannot go on at once is dropped and the phone always shows what the camera sees now.
+     */
     public static List<String> ffmpegCommand(String camera) {
         if (camera == null || camera.isBlank() || camera.indexOf('"') >= 0) throw new IllegalArgumentException("no camera chosen");
-        return List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-i", "video=" + camera,
-                "-vf", "fps=10,scale=" + WIDTH + ":" + HEIGHT + ":force_original_aspect_ratio=increase,crop=" + WIDTH + ":" + HEIGHT,
+        return List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "nobuffer", "-flags", "low_delay",
+                "-f", "dshow", "-rtbufsize", "16M", "-i", "video=" + camera,
+                "-vf", "fps=15,scale=" + WIDTH + ":" + HEIGHT + ":force_original_aspect_ratio=increase,crop=" + WIDTH + ":" + HEIGHT,
                 "-pix_fmt", "bgr0", "-f", "rawvideo", "-");
     }
 
