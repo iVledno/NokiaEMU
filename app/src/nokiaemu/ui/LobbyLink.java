@@ -127,7 +127,7 @@ final class LobbyLink {
                 return m;
             });
         } catch (IOException e) {
-            // another lobby of this PC already answers on that port: this one is reached by its invite code
+            // it does not show up by itself then: its invite code still leads to it
         }
     }
 
@@ -259,8 +259,9 @@ final class LobbyLink {
                 r = nokiaemu.util.RouterPort.find();
                 r.open(port, "Nokia Emulator lobby");
                 String pub = r.publicAddress();
-                if (pub.matches("\\d{1,3}(\\.\\d{1,3}){3}")) pubFound[0] = pub;
-                note = "The router lets port " + port + " through. From the internet others connect to " + (pub.isEmpty() ? "your public address" : pub) + ", port " + port + ".";
+                if (onInternet(pub)) pubFound[0] = pub;
+                note = pub.isEmpty() || onInternet(pub) ? "The router lets port " + port + " through. From the internet others connect to " + (pub.isEmpty() ? "your public address" : pub) + ", port " + port + "."
+                        : "The router lets port " + port + " through, but it has no address on the internet itself (" + pub + "): there is a second router or your provider's own network in front of it. Friends elsewhere cannot get in this way; a VPN you share works.";
             } catch (IOException | RuntimeException e) {
                 r = null;
                 note = "The router was not opened: " + e.getMessage() + " Forward port " + port + " (TCP) to this PC by hand.";
@@ -270,11 +271,15 @@ final class LobbyLink {
             SwingUtilities.invokeLater(() -> {
                 if (server != forServer) {            // hosting stopped meanwhile: take the mapping away again
                     if (opened != null) {
-                        try {
-                            opened.close(port);
-                        } catch (IOException ignored) {
-                            // the router keeps it until it restarts
-                        }
+                        Thread c = new Thread(() -> {
+                            try {
+                                opened.close(port);
+                            } catch (IOException ignored) {
+                                // the router keeps it until it restarts
+                            }
+                        }, "lobby-router-close");
+                        c.setDaemon(true);
+                        c.start();
                     }
                     return;
                 }
@@ -287,6 +292,14 @@ final class LobbyLink {
         }, "lobby-router");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** False for addresses that only exist inside a network (a router behind another router, or a provider's shared address). */
+    static boolean onInternet(String address) {
+        if (!address.matches("\\d{1,3}(\\.\\d{1,3}){3}")) return false;
+        String[] p = address.split("\\.");
+        int a = Integer.parseInt(p[0]), b = Integer.parseInt(p[1]);
+        return !(a == 0 || a == 10 || a == 127 || a >= 224 || a == 172 && b >= 16 && b <= 31 || a == 192 && b == 168 || a == 169 && b == 254 || a == 100 && b >= 64 && b <= 127);
     }
 
     private static void closeRouter() {
@@ -304,11 +317,15 @@ final class LobbyLink {
         lobby = "";
         lobbies = List.of();
         members = List.of();
-        linked.clear();
         lastReport = "";
+        endCalls();
+        say(text);
+    }
+
+    private static void endCalls() {
+        linked.clear();
         for (CallWindow w : new ArrayList<>(calls.values())) w.end();
         calls.clear();
-        say(text);
     }
 
     /** Tells the lobby how this PC's phones stand; called a few times a second, sends when something changed. */
@@ -356,6 +373,7 @@ final class LobbyLink {
 
             public void joined(String name) {
                 later(this, () -> {
+                    if (!name.equals(lobby)) endCalls();      // the server does not report the end of calls of a lobby that was left
                     lobby = name;
                     lastReport = "";
                     if (name.isEmpty()) members = List.of();
@@ -384,6 +402,11 @@ final class LobbyLink {
                     if (on) linked.add(phone);
                     else linked.remove(phone);
                     CallWindow w = calls.get(phone);
+                    if (on && answered && w != null && !w.peer().equals(peer)) {      // another call than the one that is shown
+                        calls.remove(phone);
+                        w.end();
+                        w = null;
+                    }
                     if (on && answered && w == null) {
                         PhoneFrame f = PhoneLink.byId(phone);
                         LobbyClient c = client;

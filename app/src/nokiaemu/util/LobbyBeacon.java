@@ -45,6 +45,7 @@ public final class LobbyBeacon {
         /** localOnly: answers this PC alone (for checks). port 0 picks a free one (see {@link #port}). */
         public Answerer(int port, boolean localOnly, Supplier<Map<String, Object>> info) throws IOException {
             socket = new DatagramSocket(null);
+            String id = Long.toHexString(new java.security.SecureRandom().nextLong());     // the same lobby over two networks is one
             socket.setReuseAddress(true);
             socket.bind(localOnly ? new InetSocketAddress(InetAddress.getLoopbackAddress(), port) : new InetSocketAddress(port));
             Thread t = new Thread(() -> {
@@ -54,7 +55,9 @@ public final class LobbyBeacon {
                         DatagramPacket p = new DatagramPacket(buf, buf.length);
                         socket.receive(p);
                         if (!new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8).equals(ASK)) continue;
-                        byte[] out = (ANSWER + Json.write(info.get())).getBytes(StandardCharsets.UTF_8);
+                        Map<String, Object> m = new LinkedHashMap<>(info.get());
+                        m.put("id", id);
+                        byte[] out = (ANSWER + Json.write(m)).getBytes(StandardCharsets.UTF_8);
                         socket.send(new DatagramPacket(out, out.length, p.getSocketAddress()));
                     } catch (IOException | RuntimeException e) {
                         if (stopped) return;
@@ -85,6 +88,11 @@ public final class LobbyBeacon {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    private static String idOf(String text, Found f) {
+        String id = Json.parse(text.substring(ANSWER.length())) instanceof Map<?, ?> m ? LobbyWire.str(m, "id") : "";
+        return id.isEmpty() ? f.key() : id + "/" + f.lobby() + "/" + f.port();
     }
 
     /** Where to call out: every network's broadcast address, and this PC itself. */
@@ -118,7 +126,7 @@ public final class LobbyBeacon {
             }
             long end = System.currentTimeMillis() + wait;
             byte[] buf = new byte[1024];
-            while (true) {
+            while (found.size() < 50) {
                 int left = (int) (end - System.currentTimeMillis());
                 if (left <= 0) break;
                 s.setSoTimeout(left);
@@ -128,13 +136,16 @@ public final class LobbyBeacon {
                 } catch (SocketTimeoutException e) {
                     break;
                 }
-                Found f = read(new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8), p.getAddress().getHostAddress());
-                if (f != null) found.putIfAbsent(f.key(), f);
+                String text = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
+                Found f = read(text, p.getAddress().getHostAddress());
+                if (f != null) found.putIfAbsent(idOf(text, f), f);
             }
         } catch (IOException e) {
             // nothing found
         }
-        return new ArrayList<>(found.values());
+        List<Found> out = new ArrayList<>(found.values());
+        out.sort(java.util.Comparator.comparing(Found::key));      // answers come in any order: the list stays still
+        return out;
     }
 
     /** The looking side: calls out every few seconds while it runs and hands on the list whenever it changed. */

@@ -127,9 +127,11 @@ public final class PhoneProfile {
             double w = drawn ? dbl(k, "w") : 0, h = drawn ? dbl(k, "h") : 0;
             if (drawn && (w <= 0 || h <= 0)) throw bad("keys[" + kname + "]", "w and h must be positive");
             if (!drawn && pc.isEmpty()) throw bad("keys[" + kname + "]", "needs a position (x, y, w, h) or a pc key");
+            double round = k.containsKey("round") ? dbl(k, "round") : 0, turn = k.containsKey("turn") ? dbl(k, "turn") : 0, reach = k.containsKey("reach") ? dbl(k, "reach") : 0;
+            if (round < 0 || reach < 0) throw bad("keys[" + kname + "]", "round and reach must not be negative");
             ks.add(new KeyDef(kname, k.get("label") instanceof String l ? l : kname, str(k, "qcode"),
                     k.get("half") instanceof String half && !half.isBlank() ? half : null,
-                    shape.equals("ellipse"), drawn ? dbl(k, "x") : 0, drawn ? dbl(k, "y") : 0, w, h, Set.copyOf(in), List.copyOf(pc)));
+                    shape.equals("ellipse"), drawn ? dbl(k, "x") : 0, drawn ? dbl(k, "y") : 0, w, h, round, turn, reach, Set.copyOf(in), List.copyOf(pc)));
         }
         keys = List.copyOf(ks);
     }

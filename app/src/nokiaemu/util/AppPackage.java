@@ -67,6 +67,7 @@ public final class AppPackage {
             String id = profileId.toLowerCase(Locale.ROOT);
             if (id.startsWith("5800")) return S60_5TH;
             if (id.startsWith("n95")) return S60_3RD_FP1;
+            if (id.startsWith("n79") || id.startsWith("n86") || id.startsWith("6210")) return S60_3RD_FP2;
             return S60_3RD;
         }
     }

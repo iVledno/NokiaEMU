@@ -175,6 +175,54 @@ final class PhoneProfileTest {
         eq("f20", p.key("multimedia").qcode());
     }
 
+    static void testShippedN79Profile() {
+        PhoneProfile p = PhoneProfile.load(Path.of("phones", "n79-photo"));
+        eq("n79", p.id);
+        eq("nokia-n79-rm348", p.engineDevice);
+        checkFront(p, "upright", "multimedia");
+        eq("f20", p.key("multimedia").qcode());
+    }
+
+    /** The N86 8MP: the number keys only with the phone slid open, and the slide positions of the N95. */
+    static void testShippedN86Profile() {
+        PhoneProfile p = PhoneProfile.load(Path.of("phones", "n86-photo"));
+        eq("n86", p.id);
+        eq("nokia-n86-rm484", p.engineDevice);
+        checkFront(p, "keypad");
+        KeyDef five = p.key("5"), menu = p.key("menu");
+        eq(null, p.keyAt("closed", five.x() + five.w() / 2, five.y() + five.h() / 2));
+        for (String n : new String[] {"closed", "keypad", "landscape"}) check(p.state(n).enterKey() != null, "position " + n + " has a slide code");
+        eq(90, p.state("landscape").rotation());
+        // the menu key lies askew: its ends are at the lower left and the upper right
+        double cx = menu.x() + menu.w() / 2, cy = menu.y() + menu.h() / 2;
+        eq("menu", p.keyAt("closed", cx + 14, cy - 13).name());
+        eq("menu", p.keyAt("closed", cx - 14, cy + 13).name());
+        eq(null, p.keyAt("closed", cx + 14, cy + 13));
+    }
+
+    /** Every key of the front is on the picture, off the screen and under the mouse; the ports are the phone's own. */
+    static void checkFront(PhoneProfile p, String state, String... more) {
+        eq(240, p.screen.width);
+        eq(320, p.screen.height);
+        Rectangle2D art = new Rectangle2D.Double(0, 0, p.artWidth, p.artHeight);
+        java.util.List<String> front = new java.util.ArrayList<>(java.util.List.of("lsk", "rsk", "call", "end", "menu", "clear", "up", "down", "left", "right", "ok",
+            "1", "2", "3", "4", "5", "6", "7", "8", "9", "star", "0", "hash"));
+        front.addAll(java.util.List.of(more));
+        for (String name : front) {
+            KeyDef k = p.key(name);
+            check(k != null && k.drawn() && art.contains(k.x(), k.y(), k.w(), k.h()), "key " + name + " is on the picture");
+            check(!new Rectangle2D.Double(k.x(), k.y(), k.w(), k.h()).intersects(p.screen), "key " + name + " does not cover the screen");
+            eq(name, p.keyAt(state, k.x() + k.w() / 2, k.y() + k.h() / 2).name());
+        }
+        for (String side : new String[] {"power", "volup", "voldown", "camera"}) check(p.key(side) != null && !p.key(side).pcKeys().isEmpty(), "key " + side);
+        eq("f15", p.key("camera").halfQcode());
+        for (String other : new String[] {"n95-8gb", "5800-xm", "n73", "n82", "e71", "e61", "6124c", "6210n", "n79", "n86"}) {
+            if (other.equals(p.id)) continue;
+            PhoneProfile o = PhoneProfile.load(Path.of("phones", other + "-photo"));
+            check(p.vncDisplay != o.vncDisplay && p.qmpPort != o.qmpPort, "own engine ports, not those of " + other);
+        }
+    }
+
     /** The key map of the N95 8GB photo skin (its pictures are built locally). */
     static void testKeyMapOfTheN95() {
         checkKeyMap(PhoneProfile.load(Path.of("phones", "n95-8gb-photo")));

@@ -88,6 +88,8 @@ final class PhoneExchangeTest {
         eq("0722000095", PhoneExchange.defaultNumber("n95-8gb"));
         eq("0722005800", PhoneExchange.defaultNumber("5800-xm"));
         eq("0722000071", PhoneExchange.defaultNumber("e71"));
+        eq("0722000079", PhoneExchange.defaultNumber("n79"));
+        eq("0722000086", PhoneExchange.defaultNumber("n86"));
         eq("0722000001", PhoneExchange.defaultNumber("phone"));
         eq("0722000095", PhoneExchange.defaultNumber("n95-8gb", 1));
         eq("0722100095", PhoneExchange.defaultNumber("n95-8gb", 2));

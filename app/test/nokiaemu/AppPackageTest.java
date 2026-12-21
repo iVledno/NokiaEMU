@@ -162,6 +162,7 @@ final class AppPackageTest {
         eq(Edition.S60_3RD_FP1, Edition.ofPhone("n95-8gb"));
         eq(Edition.S60_5TH, Edition.ofPhone("5800-xm"));
         eq(Edition.S60_3RD, Edition.ofPhone("n73"));
+        for (String fp2 : new String[] {"n79", "n86", "6210n"}) eq(Edition.S60_3RD_FP2, Edition.ofPhone(fp2));
     }
 
     static void testJavaAppFitsEveryPhone() throws IOException {

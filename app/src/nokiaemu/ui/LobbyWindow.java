@@ -65,6 +65,7 @@ public final class LobbyWindow extends JFrame {
     private List<nokiaemu.util.LobbyBeacon.Found> found = List.of();
     private nokiaemu.util.LobbyBeacon.Finder finder;
     private boolean filling;
+    private String chosen = "";                     // the found lobby that was clicked, by address: the list's order can change
     private final DefaultListModel<String> lobbyModel = new DefaultListModel<>(), memberModel = new DefaultListModel<>(), chatModel = new DefaultListModel<>();
     private final JList<String> lobbyList = list(lobbyModel), memberList = list(memberModel), chatList = list(chatModel);
     private final JTextField lobbyName = Theme.field(settings.get("lobby", "Friends"), 12);
@@ -91,6 +92,8 @@ public final class LobbyWindow extends JFrame {
         page.setBorder(Theme.pad(20, 24, 16, 24));
         Theme.opaqueBackground(page);
 
+        status.putClientProperty("html.disable", Boolean.TRUE);
+        inLobby.putClientProperty("html.disable", Boolean.TRUE);
         JPanel head = column();
         JLabel title = new JLabel("Play together");
         title.setFont(Theme.TITLE);
@@ -104,7 +107,7 @@ public final class LobbyWindow extends JFrame {
         JPanel you = card("You");
         you.add(row(Theme.label("Name"), name));
         microphone.setSelected(settings.getBool("microphone", true));
-        microphone.setToolTipText("<html>In an answered call with a phone on another PC your microphone is sent live.<br>The call window has a mute button. Your camera is only sent when you start it there.</html>");
+        microphone.setToolTipText("<html>In an answered call with a phone on another PC your microphone is sent live.<br>Ctrl+M mutes it. Your camera is only sent when you start it (Ctrl+K in the phone window).</html>");
         you.add(row(microphone));
         left.add(you);
         left.add(Box.createVerticalStrut(12));
@@ -192,6 +195,7 @@ public final class LobbyWindow extends JFrame {
         foundList.addListSelectionListener(e -> {
             int i = foundList.getSelectedIndex();
             if (!filling && i >= 0 && i < found.size()) {
+                chosen = found.get(i).key();
                 address.setText(found.get(i).key());
                 status.setText(found.get(i).password() ? "Type the lobby's password and press Join." : "Press Join.");
                 password.requestFocusInWindow();
@@ -201,7 +205,7 @@ public final class LobbyWindow extends JFrame {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 int i = foundList.locationToIndex(e.getPoint());
-                if (e.getClickCount() == 2 && i >= 0 && i < found.size() && !found.get(i).password()) connectButton.doClick();
+                if (foundList.isEnabled() && e.getClickCount() == 2 && i >= 0 && i < found.size() && !found.get(i).password()) connectButton.doClick();
             }
         });
         password.addActionListener(e -> connectButton.doClick());
@@ -299,19 +303,18 @@ public final class LobbyWindow extends JFrame {
         hostNote.setText(!hosting ? "<html>The lobby shows up on the other PCs of your network.<br>Windows may ask once whether to let Java through its firewall: allow it.</html>"
                 : "<html>PCs on your network see the lobby in their list.<br>" + (LobbyLink.inviteIsPublic() ? "The invite code works from anywhere on the internet."
                         : LobbyLink.routerNote().isEmpty() ? "The invite code works on your network (or a VPN you share).<br>For friends elsewhere tick the box above before creating."
-                                : wrap(LobbyLink.routerNote())) + "</html>");
+                                : wrap(LobbyLink.routerNote().replace("&", "&amp;").replace("<", "&lt;"))) + "</html>");
         connectButton.setText(connected && !hosting ? "Leave" : busy ? "Cancel" : "Join");
         connectButton.setEnabled(!hosting);
         for (JComponent c : new JComponent[] {name, newLobby, hostPassword, askRouter}) c.setEnabled(!connected && !busy);
         for (JComponent c : new JComponent[] {address, password, foundList}) c.setEnabled(!connected && !busy);
-        int keep = foundList.getSelectedIndex();
         filling = true;
         foundModel.clear();
         for (nokiaemu.util.LobbyBeacon.Found x : found) {
             foundModel.addElement(x.lobby() + "   –   hosted by " + x.host() + ", " + count(x.people(), "person", "people") + (x.password() ? "   (password)" : ""));
         }
         if (found.isEmpty()) foundModel.addElement(finder == null ? "Not looking." : "Looking... no lobby on this network yet.");
-        else if (keep >= 0 && keep < found.size()) foundList.setSelectedIndex(keep);
+        for (int i = 0; i < found.size(); i++) if (found.get(i).key().equals(chosen)) foundList.setSelectedIndex(i);
         filling = false;
         joinButton.setEnabled(connected);
         leaveButton.setEnabled(!lobby.isEmpty());
@@ -369,14 +372,23 @@ public final class LobbyWindow extends JFrame {
         return v + " " + (v == 1 ? one : many);
     }
 
-    /** This PC's addresses on its networks (not the public one: only the router knows that). */
+    /**
+     * This PC's addresses on its networks (not the public one: only the router knows that). First the one on the
+     * network that leads to the internet: a PC also has addresses on networks inside itself (WSL, VMware...).
+     */
     static List<String> addresses() {
         List<String> out = new ArrayList<>();
+        try (java.net.DatagramSocket s = new java.net.DatagramSocket()) {
+            s.connect(InetAddress.getByAddress(new byte[] {(byte) 192, 0, 2, 1}), 9);       // asks the routing table; nothing is sent
+            if (s.getLocalAddress() instanceof Inet4Address a && !a.isAnyLocalAddress() && !a.isLoopbackAddress()) out.add(a.getHostAddress());
+        } catch (IOException | RuntimeException e) {
+            // no way out: the networks below, then
+        }
         try {
             for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!n.isUp() || n.isLoopback() || n.isVirtual()) continue;
                 for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (a instanceof Inet4Address && !a.isLinkLocalAddress() && out.size() < 3) out.add(a.getHostAddress());
+                    if (a instanceof Inet4Address && !a.isLinkLocalAddress() && out.size() < 3 && !out.contains(a.getHostAddress())) out.add(a.getHostAddress());
                 }
             }
         } catch (SocketException e) {
@@ -411,6 +423,8 @@ public final class LobbyWindow extends JFrame {
 
     private static JList<String> list(DefaultListModel<String> model) {
         JList<String> l = new JList<>(model);
+        // names and chat come from other people's PCs: Swing would show text that starts with <html> as a web page
+        if (l.getCellRenderer() instanceof JComponent r) r.putClientProperty("html.disable", Boolean.TRUE);
         l.setFont(Theme.SMALL);
         l.setForeground(Theme.TEXT);
         l.setBackground(new java.awt.Color(0x14161a));

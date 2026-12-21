@@ -89,7 +89,7 @@ public final class LobbyJoinTest {
             pair[1].beginLocal();
             Thread.sleep(50);
             int hint = painted(pair[1]);
-            check(hint > 0 && hint < 240 * 30, "with no camera on only a line of text is on the screen: " + hint);
+            check(hint > 0 && hint < 240 * 46, "with no camera on only a hint of up to three lines is on the screen: " + hint);
             pair[0].showCamera("test picture", nokiaemu.util.Webcam.testCommand());
             check(pair[0].cameraOn(), "the camera is on");
             until(() -> painted(pair[1]) > 240 * 150, "the other phone's screen shows the picture");
@@ -112,6 +112,52 @@ public final class LobbyJoinTest {
         } finally {
             pair[0].end();
             pair[1].end();
+        }
+    }
+
+    static void testACameraChosenAfterTheCallEndedStaysOff() throws Exception {
+        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(Files.createTempDirectory("nokiaemu-calltest"), "lobby");
+        java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
+        CallWindow c = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> sent.incrementAndGet(), settings);
+        c.beginLocal();
+        c.end();
+        c.showCamera("test picture", nokiaemu.util.Webcam.testCommand());
+        check(!c.cameraOn() && nokiaemu.util.CameraHub.takers("test picture") == 0 && sent.get() == 0, "nothing starts the camera after the call");
+    }
+
+    static void testNamesFromOtherPcsAreNeverShownAsWebPages() throws Exception {
+        java.lang.reflect.Method m = LobbyWindow.class.getDeclaredMethod("list", javax.swing.DefaultListModel.class);
+        m.setAccessible(true);
+        javax.swing.DefaultListModel<String> model = new javax.swing.DefaultListModel<>();
+        model.addElement("<html><b>x</b>");
+        @SuppressWarnings("unchecked")
+        javax.swing.JList<String> l = (javax.swing.JList<String>) m.invoke(null, model);
+        javax.swing.JComponent cell = (javax.swing.JComponent) l.getCellRenderer().getListCellRendererComponent(l, model.get(0), 0, false, false);
+        check(cell.getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey) == null, "the text stays text");
+    }
+
+    static void testOnlyARealInternetAddressCountsAsReachable() {
+        for (String a : new String[] {"203.0.113.7", "86.120.4.4", "172.32.0.1", "100.63.1.1", "100.128.0.1"}) check(LobbyLink.onInternet(a), a);
+        for (String a : new String[] {"192.168.1.1", "10.0.0.4", "172.16.0.1", "172.31.9.9", "100.64.0.1", "100.127.3.3", "169.254.1.1", "127.0.0.1", "", "router"}) check(!LobbyLink.onInternet(a), a);
+    }
+
+    static void testAHintIsBrokenIntoAtMostThreeLines() {
+        java.awt.Graphics2D g = new java.awt.image.BufferedImage(10, 10, java.awt.image.BufferedImage.TYPE_INT_RGB).createGraphics();
+        java.awt.FontMetrics fm = g.getFontMetrics();
+        java.util.List<String> two = CallWindow.lines("one two three four five six seven", fm, fm.stringWidth("one two three four") + 2, 3);
+        check(two.equals(List.of("one two three four", "five six seven")), "between words: " + two);
+        java.util.List<String> cut = CallWindow.lines("a b c d e f", fm, 1, 3);
+        check(cut.equals(List.of("a", "b", "c…")), "the rest is dots: " + cut);
+        g.dispose();
+    }
+
+    static void testAnotherPcsLobbyIsListedOnceAndInAFixedOrder() throws Exception {
+        java.net.InetAddress lo = java.net.InetAddress.getLoopbackAddress();
+        LobbyBeacon.Answerer a = new LobbyBeacon.Answerer(0, true, () -> new java.util.LinkedHashMap<>(java.util.Map.of("lobby", "A", "host", "x", "port", 6120, "people", 1, "password", false)));
+        try {
+            check(LobbyBeacon.ask(List.of(lo, lo), a.port(), 500).size() == 1, "asked twice (two networks), listed once");
+        } finally {
+            a.stop();
         }
     }
 

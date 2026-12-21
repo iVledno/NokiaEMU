@@ -262,6 +262,7 @@ public final class PhoneFrame extends JFrame {
 
     private volatile CallWindow call;                // the answered lobby (or same-PC) call of this phone, if any
     private JMenu callMenu;
+    private int heldCallKey;                         // Ctrl+K or Ctrl+M while it is held down
 
     /** A call's pictures are drawn on this phone's screen from now on; its switches are in the menu. */
     void attachCall(CallWindow c) {
@@ -275,7 +276,7 @@ public final class PhoneFrame extends JFrame {
         view.setOverlay(null);
     }
 
-    void repaintScreen() { view.repaint(); }
+    void repaintScreen() { view.repaintScreen(); }
 
     /** The webcam this phone's live camera uses, or "" (a call then shares it without asking). */
     String liveCameraName() { return settings.getBool("webcam", false) ? settings.get("webcamName", "") : ""; }
@@ -505,8 +506,13 @@ public final class PhoneFrame extends JFrame {
         if (e.getID() == KeyEvent.KEY_PRESSED) {
             if (vk == KeyEvent.VK_S && e.isControlDown()) { screenshot(); return true; }
             CallWindow inCall = call;
-            if (inCall != null && e.isControlDown() && vk == KeyEvent.VK_K) { inCall.toggleCamera(); return true; }
-            if (inCall != null && e.isControlDown() && vk == KeyEvent.VK_M) { inCall.toggleMicrophone(); return true; }
+            if (heldCallKey == vk) return true;            // repeated by Windows while held
+            if (inCall != null && e.isControlDown() && (vk == KeyEvent.VK_K || vk == KeyEvent.VK_M)) {
+                heldCallKey = vk;
+                if (vk == KeyEvent.VK_K) inCall.toggleCamera();
+                else inCall.toggleMicrophone();
+                return true;
+            }
             if (vk == KeyEvent.VK_CONTEXT_MENU) { releaseAllKeys(); menu.show(view, view.getWidth() / 2, view.getHeight() / 3); return true; }
             // A phone that takes a keyboard: letters and punctuation are text for the open text box, and
             // the phone keys that had a letter (C for the camera) are pressed with Ctrl held.
@@ -531,6 +537,10 @@ public final class PhoneFrame extends JFrame {
             return true;
         }
         if (e.getID() == KeyEvent.KEY_RELEASED) {
+            if (heldCallKey == vk) {
+                heldCallKey = 0;
+                return true;
+            }
             KeyDef k = heldPcKeys.remove(vk);
             if (k == null) return false;
             view.setPressed(k.name(), false);
@@ -613,6 +623,7 @@ public final class PhoneFrame extends JFrame {
     /** Lets go of everything held, so no key stays down on the phone when focus moves away. */
     private void releaseAllKeys() {
         view.releaseMouseKey();
+        heldCallKey = 0;
         for (KeyDef k : new ArrayList<>(heldPcKeys.values())) sendKey(k, false);
         heldPcKeys.clear();
         view.clearPressed();

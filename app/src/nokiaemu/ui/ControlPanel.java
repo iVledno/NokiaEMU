@@ -109,6 +109,7 @@ final class ControlPanel extends JDialog {
         notes.setOpaque(false);
         notes.setLayout(new BoxLayout(notes, BoxLayout.Y_AXIS));
         notes.add(restartNote);
+        status.putClientProperty("html.disable", Boolean.TRUE);      // names of other people's phones appear in it
         notes.add(status);
         foot.add(notes, BorderLayout.CENTER);
         restart.setEnabled(false);

@@ -43,6 +43,8 @@ final class CallWindow {
     private volatile long noteUntil;
     private final Timer meter;
     private boolean cameraOn, cameraStarting, ended, local;
+    private final Object sending = new Object();     // pictures go out only while sendPictures, and none after "camera off"
+    private boolean sendPictures;
 
     CallWindow(Frame owner, String peer, String peerPhone, String number, Consumer<byte[]> sendAudio, Consumer<byte[]> sendVideo, Settings settings) {
         this.owner = owner;
@@ -161,13 +163,22 @@ final class CallWindow {
 
     /** Starts sending this camera's pictures; source is its ffmpeg command (the webcam, or the test picture in a check). */
     void showCamera(String camera, List<String> source) {
+        if (ended) return;                           // the call ended while the camera was being chosen
         try {
+            synchronized (sending) {
+                sendPictures = true;
+            }
             VideoFeed.join(this, camera, source, jpeg -> {
-                sendVideo.accept(jpeg);
+                BufferedImage own = null;
                 try {
-                    mine = ImageIO.read(new ByteArrayInputStream(jpeg));
+                    own = ImageIO.read(new ByteArrayInputStream(jpeg));
                 } catch (IOException ignored) {
                     // no preview of this picture
+                }
+                synchronized (sending) {
+                    if (!sendPictures) return;
+                    sendVideo.accept(jpeg);
+                    if (own != null) mine = own;
                 }
             }, why -> SwingUtilities.invokeLater(() -> stopCamera(why)));
             cameraOn = true;
@@ -188,8 +199,11 @@ final class CallWindow {
         if (!cameraOn) return;
         cameraOn = false;
         VideoFeed.leave(this);
-        mine = null;
-        sendVideo.accept(new byte[0]);
+        synchronized (sending) {
+            sendPictures = false;
+            mine = null;
+            sendVideo.accept(new byte[0]);
+        }
         if (why != null && why.contains("no picture")) settings.set("camera", "");      // the next try asks which camera again
         say(why != null ? why : "Your camera is off.");
     }
@@ -197,8 +211,12 @@ final class CallWindow {
     /** The call is over. */
     void end() {
         ended = true;
+        cameraOn = false;
         meter.stop();
         VideoFeed.leave(this);
+        synchronized (sending) {
+            sendPictures = false;
+        }
         voice.stop();
         if (phone != null) phone.detachCall(this);
     }
@@ -246,18 +264,38 @@ final class CallWindow {
             }
             if (talk) {
                 g.setFont(f);
-                int lh = g.getFontMetrics().getHeight(), ty = (t != null || m != null) ? y : sc.y + sc.height * 30 / 100;
-                String s = note;
-                while (s.length() > 4 && g.getFontMetrics().stringWidth(s) > sc.width - 8) s = s.substring(0, s.length() - 2);
-                if (!s.equals(note)) s = s.substring(0, Math.max(1, s.length() - 1)) + "…";
+                java.awt.FontMetrics fm = g.getFontMetrics();
+                List<String> lines = lines(note, fm, sc.width - 8, 3);
+                int lh = fm.getHeight(), ty = (t != null || m != null) ? y : sc.y + sc.height * 30 / 100;
                 g.setColor(new Color(0, 0, 0, 185));
-                g.fillRect(sc.x, ty, sc.width, lh + 2);
+                g.fillRect(sc.x, ty, sc.width, lh * lines.size() + 2);
                 g.setColor(Color.WHITE);
-                g.drawString(s, sc.x + 4, ty + g.getFontMetrics().getAscent() + 1);
+                for (int i = 0; i < lines.size(); i++) g.drawString(lines.get(i), sc.x + 4, ty + fm.getAscent() + 1 + i * lh);
             }
         } finally {
             g.dispose();
         }
+    }
+
+    /** The text in at most max lines of this width, broken between words; what does not fit ends in dots. */
+    static List<String> lines(String text, java.awt.FontMetrics fm, int width, int max) {
+        List<String> out = new java.util.ArrayList<>();
+        String line = "";
+        for (String word : text.split(" ")) {
+            String more = line.isEmpty() ? word : line + " " + word;
+            if (line.isEmpty() || fm.stringWidth(more) <= width) line = more;
+            else {
+                out.add(line);
+                line = word;
+            }
+        }
+        out.add(line);
+        if (out.size() > max) {
+            String last = out.get(max - 1) + "…";
+            out = new java.util.ArrayList<>(out.subList(0, max - 1));
+            out.add(last);
+        }
+        return out;
     }
 
     private static void bar(Graphics2D g, int x, int y, float unit, int level) {

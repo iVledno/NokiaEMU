@@ -234,6 +234,13 @@ public final class PhoneView extends JComponent {
         return t;
     }
 
+    /** Repaints the phone's screen only: a video call does this many times a second. */
+    public void repaintScreen() {
+        Rectangle r = artToComponent().createTransformedShape(profile.screen).getBounds();
+        r.grow(2, 2);
+        repaint(r);
+    }
+
     /** The phone key under a component point, or null. */
     public KeyDef keyAt(Point p) {
         try {
@@ -314,7 +321,17 @@ public final class PhoneView extends JComponent {
                         crisp ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 g.drawImage(frame, sc.x, sc.y, sc.width, sc.height, null);
                 Overlay o = overlay;
-                if (o != null) o.paint(g, sc);
+                if (o != null) {
+                    // upright for whoever looks at the phone, also when the phone is turned on its side
+                    Graphics2D og = (Graphics2D) g.create();
+                    Rectangle upright = sc;
+                    if (state.rotation() % 180 != 0) {
+                        og.rotate(-Math.toRadians(state.rotation()), sc.getCenterX(), sc.getCenterY());
+                        upright = new Rectangle((int) Math.round(sc.getCenterX() - sc.height / 2.0), (int) Math.round(sc.getCenterY() - sc.width / 2.0), sc.height, sc.width);
+                    }
+                    o.paint(og, upright);
+                    og.dispose();
+                }
             } else {
                 paintStatus(g, sc);
             }
@@ -330,9 +347,13 @@ public final class PhoneView extends JComponent {
         }
     }
 
+    /** The key as drawn; r is the corner arc of a key whose profile gives no corner radius. */
     private static Shape shape(KeyDef k, double r) {
-        return k.ellipse() ? new Ellipse2D.Double(k.x(), k.y(), k.w(), k.h())
+        if (k.round() > 0) r = 2 * k.round();
+        Shape s = k.ellipse() ? new Ellipse2D.Double(k.x(), k.y(), k.w(), k.h())
                 : new RoundRectangle2D.Double(k.x(), k.y(), k.w(), k.h(), r, r);
+        return k.turn() == 0 ? s
+                : AffineTransform.getRotateInstance(Math.toRadians(k.turn()), k.x() + k.w() / 2, k.y() + k.h() / 2).createTransformedShape(s);
     }
 
     /** The middle of a key in component pixels. */
