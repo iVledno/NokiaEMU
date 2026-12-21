@@ -1,0 +1,23 @@
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -1504,15 +1504,17 @@
+ }
+ 
+ /* EM indication 17 21 (the 808's saemservice, the TSY and one more client subscribe to it) [V]: [10..11] u16 BE flags,
+- * bit 3 (0x0008) = sub-blocks 15 (battery status) and 16 (bars), bit 2 (0x0004) = 13 (charging status) and 14; [12..15] not
+- * read [V] (zero here, I); sub-blocks {id8 len8} searched from offset 16 [V]. Sent when any of them changes. */
++ * bit 3 (0x0008) = sub-blocks 15 (battery status) and 16 (bars), bit 2 (0x0004) = 13 (charging status) and 14; [12..14] not
++ * read [V] (zero here, I); [15] = the number of sub-blocks: the 808 does not read it, the N73's SAEmService.DLL
++ * (S60 3.0) walks that many sub-blocks from offset 16 and found none while it was 0, so its battery bars never
++ * moved [V gdb, nokiaemu 2026-12-21]; sub-blocks {id8 len8} from offset 16 [V]. Sent when any of them changes. */
+ void sybmodem_power_changed(SyborgModemState *s)
+ {
+     SybModemPower pw;
+     if (!em_host_power(s, &pw)) {
+         return;
+     }
+-    uint8_t d[6 + 16] = { 0x00, 0x0c, 0x00, 0x00, 0x00, 0x00 };
++    uint8_t d[6 + 16] = { 0x00, 0x0c, 0x00, 0x00, 0x00, 0x04 };
+     static const uint8_t ids[4] = { 0x13, 0x14, 0x15, 0x16 };
+     bool changed = false;
+     for (unsigned i = 0; i < 4; i++) {

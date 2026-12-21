@@ -137,7 +137,7 @@ this older phone needs to start at all (engine patch 0019) and the one its app i
 | Files | a file put in `phone-files/n73/to-phone` was in the phone's memory card (*File manager → Other*) after the next start and opened there |
 | Installing apps | a Java app and a Symbian app put on the memory card (*Install apps*, at the next start) install from *File manager – Installed files*; the Java app starts (engine patch 0033; see *Installing apps*) |
 | Phone state | settings and the received message were still there after restarting. *Save* and *Restore phone state* were not tried on this phone |
-| Battery | **does not work**: the phone always shows a full battery, whatever the slider says |
+| Battery | the bars follow the slider (1 bar at 15 %, full at 100 %) and run while the charger is in. The phone ignored the modem's battery message until it carried a count of its parts, which newer phones do not read (engine patch 0035) |
 | Camera | **does not work**: the Camera application says "Hardware failure: restart camera" and the camera key does nothing (the engine has no camera for this phone) |
 | Bluetooth, FM radio, infrared | not tried; the engine has nothing behind them on this phone |
 | Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
@@ -198,7 +198,7 @@ test engine on 21 Dec 2026.
 | Calls | an incoming call rings with the caller's number and Call answers it. Dialling a number and Call starts an outgoing call, which connects; End ends it. The other side's voice was not checked on this phone |
 | Incoming text message | arrives: the envelope and *1 new message* appear on the home screen (after engine patch 0026), and the message opens with its sender and text |
 | Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message with the engine's key commands, not through the app window |
-| Battery | the charger shows (the bars run while *Charger connected* is on); **the level does not**: the phone drew an empty battery at 100 % |
+| Battery | the bars beside the battery sign follow the slider (1 bar at 15 %, 4 at 55 %, 7 at 100 %; checked with the engine of patch 0035) and run while *Charger connected* is on |
 | Clock, sound, files, phone state | not checked on this phone |
 | Camera | the Camera app shows the viewfinder with the test picture and takes a photo, which is saved on the memory card (*Images*). Video clips and the front camera were not tried on this phone (engine patch 0027) |
 | GPS | *GPS data – Position* shows the latitude and longitude set in Controls, with accuracy and altitude. Maps was not opened on this phone |

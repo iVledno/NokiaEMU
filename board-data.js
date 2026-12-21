@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 13:19",
-  now: "Installer leftovers closed (.jad+.jar, .sisx, Java from File manager, all images on the new kernel). Next: N73 battery, then message-centre number, operator name, more phone instances, webcam, microphone.",
+  updated: "21 Dec 2026, 13:34",
+  now: "N73 battery fixed (engine patch 0035); E71 battery confirmed. Next: message-centre number, N82 operator name, then several phone instances, webcam and microphone.",
   projects: [
     {
       name: "More phones at once, webcam and microphone",
@@ -99,11 +99,10 @@ window.BOARD = {
         { t: "Camera: viewfinder and photo", s: "todo", n: "the phone says 'Hardware failure'; needs the camera stand-in adapted to this older firmware" },
         { t: "Bluetooth: on, pair, files both ways", s: "todo", n: "needed to get apps onto the phone" },
         { t: "Install a Java app", s: "done", n: "installs from File manager - Installed files and starts (engine patch 0033)" },
-        { t: "Battery level shown on the phone", s: "todo", n: "the level is sent to the phone but the bars stay full" },
+        { t: "Battery level shown on the phone", s: "done", n: "21 Dec: bars follow the slider (1 bar at 15 %, full at 100 %, running bars on the charger). The N73 needs a count of the parts in the modem's battery message; newer phones ignore it (engine patch 0035, QEMU)" },
         { t: "Operator name and signal bars", s: "todo" },
         { t: "FM radio", s: "todo" },
         { t: "README section with only what was verified", s: "done" },
-        { t: "Battery level follows Controls", s: "todo", n: "the bars stay full" },
         { t: "Camera", s: "todo", n: "answers 'Hardware failure': no stand-in camera for this older phone yet" }
       ]
     },
@@ -129,7 +128,7 @@ window.BOARD = {
         { t: "Camera: video clip and front camera", s: "todo" },
         { t: "Maps: open and jump to the GPS position", s: "todo" },
         { t: "Install a Symbian .sis app", s: "todo" },
-        { t: "Battery level and charger shown on the phone", s: "todo" },
+        { t: "Battery level and charger shown on the phone", s: "done", n: "21 Dec: bars beside the battery sign go 1 / 4 / 7 at 15 / 55 / 100 %" },
         { t: "Clock from the PC, sound, file exchange checked on this phone", s: "todo" },
         { t: "Calls and texts with another running phone", s: "todo" },
         { t: "README and app profile", s: "done", n: "README section, engine/setup-e71.sh, engine patch 0026, phones/e71-photo. Opened once in the app window by the self-check." }
