@@ -50,15 +50,21 @@ public final class LobbyWindow extends JFrame {
     private final Settings settings = LobbyLink.settings();
     private final JTextField name = Theme.field(settings.get("name", System.getProperty("user.name", "Me")), 14);
     private final JCheckBox microphone = Theme.check("Use my microphone in lobby calls");
-    private final JTextField hostPort = Theme.field(settings.get("hostPort", String.valueOf(LobbyWire.DEFAULT_PORT)), 5);
+    private final JTextField newLobby = Theme.field(settings.get("lobby", "Friends"), 12);
     private final JPasswordField hostPassword = new JPasswordField(10);
-    private final JCheckBox askRouter = Theme.check("Ask my router to open the port (UPnP)");
-    private final JButton hostButton = Theme.button("Start hosting", true);
+    private final JCheckBox askRouter = Theme.check("Friends outside my home network can join (asks my router)");
+    private final JButton hostButton = Theme.button("Create lobby", true);
     private final JLabel hostNote = Theme.muted(" ");
+    private final JTextField inviteShown = Theme.field("", 14);
+    private final JButton copyInvite = Theme.button("Copy", false);
+    private final DefaultListModel<String> foundModel = new DefaultListModel<>();
+    private final JList<String> foundList = list(foundModel);
     private final JTextField address = Theme.field(settings.get("address", ""), 16);
-    private final JTextField port = Theme.field(settings.get("port", String.valueOf(LobbyWire.DEFAULT_PORT)), 5);
     private final JPasswordField password = new JPasswordField(10);
-    private final JButton connectButton = Theme.button("Connect", true);
+    private final JButton connectButton = Theme.button("Join", true);
+    private List<nokiaemu.util.LobbyBeacon.Found> found = List.of();
+    private nokiaemu.util.LobbyBeacon.Finder finder;
+    private boolean filling;
     private final DefaultListModel<String> lobbyModel = new DefaultListModel<>(), memberModel = new DefaultListModel<>(), chatModel = new DefaultListModel<>();
     private final JList<String> lobbyList = list(lobbyModel), memberList = list(memberModel), chatList = list(chatModel);
     private final JTextField lobbyName = Theme.field(settings.get("lobby", "Friends"), 12);
@@ -91,7 +97,7 @@ public final class LobbyWindow extends JFrame {
         title.setForeground(Theme.TEXT);
         head.add(title);
         head.add(Box.createVerticalStrut(2));
-        head.add(Theme.muted("Phones on different PCs call and text each other, with live voice and video. One person hosts; the others connect."));
+        head.add(Theme.muted("Phones on different PCs call and text each other, with live voice and video. One person makes a lobby; the others see it in their list, or type its invite code."));
         page.add(head, BorderLayout.NORTH);
 
         JPanel left = column();
@@ -103,26 +109,33 @@ public final class LobbyWindow extends JFrame {
         left.add(you);
         left.add(Box.createVerticalStrut(12));
 
-        JPanel host = card("Host a server on this PC");
+        JPanel host = card("Create a lobby");
         Theme.style(hostPassword);
-        host.add(row(Theme.label("Port"), hostPort, Theme.label("Password"), hostPassword));
+        host.add(row(Theme.label("Lobby name"), newLobby));
+        host.add(row(Theme.label("Password"), hostPassword));
         askRouter.setSelected(settings.getBool("router", false));
-        askRouter.setToolTipText("<html>For friends on other networks: the emulator asks your router to pass this port<br>on to this PC while you host, and takes that back when you stop.<br>Works only if UPnP is switched on in the router. Without it, forward the port by hand.</html>");
+        askRouter.setToolTipText("<html>The emulator asks your router to pass the lobby's port on to this PC while the lobby is open,<br>and takes that back when you close it. Works if UPnP is switched on in the router.<br>Without it friends on other networks cannot reach the lobby unless you forward the port by hand<br>or share a VPN.</html>");
         host.add(row(askRouter));
         host.add(row(hostButton));
+        inviteShown.setEditable(false);
+        inviteShown.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.BOLD, 13));
+        host.add(row(Theme.label("Invite code"), inviteShown, copyInvite));
         host.add(row(hostNote));
         left.add(host);
         left.add(Box.createVerticalStrut(12));
 
-        JPanel join = card("Or connect to someone's server");
+        JPanel join = card("Join a lobby");
         Theme.style(password);
-        join.add(row(Theme.label("Address"), address, Theme.label("Port"), port));
+        join.add(row(Theme.muted("Lobbies on your network show up here by themselves:")));
+        join.add(scroll(foundList, 330, 62));
+        join.add(Box.createVerticalStrut(6));
+        join.add(row(Theme.label("or invite code / address"), address));
         join.add(row(Theme.label("Password"), password, connectButton));
         left.add(join);
         left.add(Box.createVerticalGlue());
 
         JPanel right = column();
-        JPanel lobbies = card("Lobbies on the server");
+        JPanel lobbies = card("Lobbies on this server");
         lobbies.add(scroll(lobbyList, 330, 74));
         Theme.style(lobbyKey);
         lobbies.add(Box.createVerticalStrut(6));
@@ -161,29 +174,55 @@ public final class LobbyWindow extends JFrame {
                 LobbyLink.disconnect();
                 return;
             }
-            Integer p = portOf(hostPort);
-            if (p == null) return;
+            String lobby = newLobby.getText().strip();
+            if (lobby.isEmpty()) {
+                status.setText("Give the lobby a name.");
+                return;
+            }
             settings.set("name", name.getText().strip());
-            settings.set("hostPort", p);
+            settings.set("lobby", lobby);
             settings.set("router", askRouter.isSelected());
-            LobbyLink.host(p, name.getText().strip(), new String(hostPassword.getPassword()), askRouter.isSelected());
+            LobbyLink.create(name.getText().strip(), lobby, new String(hostPassword.getPassword()), askRouter.isSelected());
         });
+        copyInvite.addActionListener(e -> {
+            if (inviteShown.getText().isBlank()) return;
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(inviteShown.getText()), null);
+            status.setText("The invite code is copied. Send it to your friend, with the password.");
+        });
+        foundList.addListSelectionListener(e -> {
+            int i = foundList.getSelectedIndex();
+            if (!filling && i >= 0 && i < found.size()) {
+                address.setText(found.get(i).key());
+                status.setText(found.get(i).password() ? "Type the lobby's password and press Join." : "Press Join.");
+                password.requestFocusInWindow();
+            }
+        });
+        foundList.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int i = foundList.locationToIndex(e.getPoint());
+                if (e.getClickCount() == 2 && i >= 0 && i < found.size() && !found.get(i).password()) connectButton.doClick();
+            }
+        });
+        password.addActionListener(e -> connectButton.doClick());
         connectButton.addActionListener(e -> {
             if (LobbyLink.connected() || LobbyLink.connecting()) {
                 LobbyLink.disconnect();
                 return;
             }
-            Integer p = portOf(port);
             String a = address.getText().strip();
-            if (p == null) return;
             if (a.isEmpty()) {
-                status.setText("Type the address of the PC that hosts (its name or its numbers, like 203.0.113.7).");
+                status.setText("Click a lobby in the list, or type the invite code your friend sent you.");
+                return;
+            }
+            String[] where = target(a);
+            if (where == null) {
+                status.setText("That is not an invite code (twelve letters and digits, like 7K2M-Q0FA-9XTB) or an address.");
                 return;
             }
             settings.set("name", name.getText().strip());
             settings.set("address", a);
-            settings.set("port", p);
-            LobbyLink.connect(a, p, name.getText().strip(), new String(password.getPassword()));
+            LobbyLink.joinAt(where[0], Integer.parseInt(where[1]), name.getText().strip(), new String(password.getPassword()));
         });
         joinButton.addActionListener(e -> {
             settings.set("lobby", lobbyName.getText().strip());
@@ -201,9 +240,40 @@ public final class LobbyWindow extends JFrame {
 
         LobbyLink.watch(this::refresh);
         refresh();
+        addWindowListener(new java.awt.event.WindowAdapter() {      // looking for lobbies only while the window is on screen
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent e) { look(true); }
+            @Override
+            public void windowActivated(java.awt.event.WindowEvent e) { look(true); }
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent e) { look(false); }
+        });
         pack();
         setMinimumSize(getSize());
         setDefaultCloseOperation(HIDE_ON_CLOSE);      // the lobby stays joined while the window is closed
+    }
+
+    private void look(boolean on) {
+        if (on && finder == null) {
+            finder = new nokiaemu.util.LobbyBeacon.Finder(list -> javax.swing.SwingUtilities.invokeLater(() -> {
+                found = list;
+                refresh();
+            }));
+        } else if (!on && finder != null) {
+            finder.stop();
+            finder = null;
+        }
+    }
+
+    /** Host and port from what was typed: an invite code, "address:port" or an address (then the usual port). */
+    static String[] target(String typed) {
+        String t = typed.strip();
+        nokiaemu.util.InviteCode.Target code = nokiaemu.util.InviteCode.parse(t);
+        if (code != null) return new String[] {code.host(), String.valueOf(code.port())};
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([A-Za-z0-9._-]+)(?::(\\d{2,5}))?$").matcher(t);
+        if (!m.matches() || t.replace("-", "").matches("[0-9A-Za-z]{12}") && !t.contains(".")) return null;
+        int p = m.group(2) == null ? LobbyWire.DEFAULT_PORT : Integer.parseInt(m.group(2));
+        return p >= 1 && p <= 65535 ? new String[] {m.group(1), String.valueOf(p)} : null;
     }
 
     private Integer portOf(JTextField f) {
@@ -221,16 +291,28 @@ public final class LobbyWindow extends JFrame {
     private void refresh() {
         boolean hosting = LobbyLink.hosting(), connected = LobbyLink.connected(), busy = LobbyLink.connecting();
         String lobby = LobbyLink.lobby();
-        hostButton.setText(hosting ? "Stop hosting" : "Start hosting");
+        hostButton.setText(hosting ? "Close my lobby" : "Create lobby");
         hostButton.setEnabled(hosting || (!connected && !busy));
-        hostNote.setText(hosting ? "<html>Others connect to " + String.join(" or ", addresses()) + ", port " + LobbyLink.address().replaceAll(".*:", "")
-                + ".<br>" + (LobbyLink.routerNote().isEmpty() ? "From another network: your public address, with this port (TCP)<br>forwarded to this PC in your router, or a VPN you share."
-                        : wrap(LobbyLink.routerNote())) + "</html>"
-                : "<html>Opens a port on this PC. Windows may ask once whether<br>to let Java through its firewall.</html>");
-        connectButton.setText(connected && !hosting ? "Disconnect" : busy ? "Cancel" : "Connect");
+        String code = hosting ? LobbyLink.inviteCode() : "";
+        inviteShown.setText(code);
+        copyInvite.setEnabled(!code.isEmpty());
+        hostNote.setText(!hosting ? "<html>The lobby shows up on the other PCs of your network.<br>Windows may ask once whether to let Java through its firewall: allow it.</html>"
+                : "<html>PCs on your network see the lobby in their list.<br>" + (LobbyLink.inviteIsPublic() ? "The invite code works from anywhere on the internet."
+                        : LobbyLink.routerNote().isEmpty() ? "The invite code works on your network (or a VPN you share).<br>For friends elsewhere tick the box above before creating."
+                                : wrap(LobbyLink.routerNote())) + "</html>");
+        connectButton.setText(connected && !hosting ? "Leave" : busy ? "Cancel" : "Join");
         connectButton.setEnabled(!hosting);
-        for (JComponent c : new JComponent[] {name, hostPort, hostPassword, askRouter}) c.setEnabled(!connected && !busy);
-        for (JComponent c : new JComponent[] {address, port, password}) c.setEnabled(!connected && !busy);
+        for (JComponent c : new JComponent[] {name, newLobby, hostPassword, askRouter}) c.setEnabled(!connected && !busy);
+        for (JComponent c : new JComponent[] {address, password, foundList}) c.setEnabled(!connected && !busy);
+        int keep = foundList.getSelectedIndex();
+        filling = true;
+        foundModel.clear();
+        for (nokiaemu.util.LobbyBeacon.Found x : found) {
+            foundModel.addElement(x.lobby() + "   –   hosted by " + x.host() + ", " + count(x.people(), "person", "people") + (x.password() ? "   (password)" : ""));
+        }
+        if (found.isEmpty()) foundModel.addElement(finder == null ? "Not looking." : "Looking... no lobby on this network yet.");
+        else if (keep >= 0 && keep < found.size()) foundList.setSelectedIndex(keep);
+        filling = false;
         joinButton.setEnabled(connected);
         leaveButton.setEnabled(!lobby.isEmpty());
         chatLine.setEnabled(!lobby.isEmpty());

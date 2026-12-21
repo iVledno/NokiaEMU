@@ -368,15 +368,16 @@ the second at its first-start questions); the first dialled 0722100073 and the s
 
 ## Play together: lobbies
 
-Phones on **different PCs** can call and text each other, with live voice and video. One person *hosts* a lobby
-server in their emulator; the others connect to that PC's address. On the server everyone picks or makes a
-**lobby** (a room with a name, optionally with a key); the open phones of the people in one lobby are one
-telephone network. Open it with **Play together...** in the phone list, or from a phone's menu.
+Phones on **different PCs** can call and text each other, with live voice and video. One person makes a
+**lobby** with a name and a password; the others see it in their list and join. The open phones of the people
+in one lobby are one telephone network. Open it with **Play together...** in the phone list, or from a phone's menu.
 
 | | |
 |---|---|
-| Host | *Start hosting* opens a port on this PC (6120 unless you change it) and joins your own server. A password keeps strangers out. The window shows the addresses others on your network use |
-| From far away | the others need to reach that port. Tick *Ask my router to open the port (UPnP)* before hosting: the emulator asks the router to pass the port on to this PC, shows your public address, and takes the opening back when you stop. If the router does not answer (UPnP off), forward the port (TCP) to your PC by hand, or put the PCs in one VPN |
+| Create | type a lobby name and a password, press *Create lobby*. Your emulator hosts it (port 6120, or the next free one) and you are in it at once |
+| Join, same network | lobbies on your home network **show up by themselves** in *Join a lobby* (the list asks the network every couple of seconds; nothing leaves the local network and no password is in it). Click one, type its password, *Join* |
+| Join, from elsewhere | the host sends you the **invite code** shown under *Create lobby* (like `7K2M-Q0FA-9XTB`: the address and port in twelve characters, with a check against typing mistakes). Type it in *invite code / address*, with the password. An address (`203.0.113.7` or `name:port`) works there too |
+| From far away | the others need to reach the host's port. Tick *Friends outside my home network can join (asks my router)* before creating: the emulator asks the router to pass the port on to this PC, shows your public address, and takes the opening back when you stop. If the router does not answer (UPnP off), forward the port (TCP) to your PC by hand, or put the PCs in one VPN When the router agrees, the invite code carries your public address and works from anywhere on the internet. There is no central server of this project that lobbies register with: without the router opening, a forwarded port or a shared VPN, a lobby cannot be reached from outside your network |
 | Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
 | Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
 | Voice | while a call is answered a call window opens on both PCs: your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute buttons for both directions. There is no echo removal – use headphones |

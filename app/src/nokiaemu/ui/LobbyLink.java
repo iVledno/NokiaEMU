@@ -45,6 +45,11 @@ final class LobbyLink {
     private static volatile int routerPort;
     private static String routerNote = "";
     private static boolean hooked;
+    private static nokiaemu.util.LobbyBeacon.Answerer beacon;      // while hosting: answers PCs that look for lobbies
+    static boolean localOnly;                                      // checks: nothing is opened to the network
+    static int beaconPort() { return beacon == null ? 0 : beacon.port(); }
+    private static String wantLobby;                               // joined by itself once connected: a name, or "*" for the first one
+    private static String hostedLobby = "", publicAddress = "";
 
     static void init(Path root) {
         if (settings == null) settings = new Settings(root, "lobby");
@@ -80,9 +85,92 @@ final class LobbyLink {
         changed();
     }
 
+    /**
+     * The one-step way to host: a lobby with this name and password is made on this PC (the usual port, or the
+     * next free one), shows up on other PCs of the network by itself, and is joined at once.
+     */
+    static void create(String name, String lobbyName, String password, boolean askRouter) {
+        disconnect();
+        LobbyServer s = null;
+        IOException why = null;
+        for (int p = nokiaemu.util.LobbyWire.DEFAULT_PORT; p < nokiaemu.util.LobbyWire.DEFAULT_PORT + 6 && s == null; p++) {
+            try {
+                s = new LobbyServer(localOnly ? 0 : p, password, localOnly);
+            } catch (IOException e) {
+                why = e;
+            }
+        }
+        if (s == null) {
+            say("The lobby could not be started (" + (why == null ? "no free port" : why.getMessage()) + ").");
+            return;
+        }
+        server = s;
+        hostedLobby = lobbyName;
+        announce(s, lobbyName, name, !password.isEmpty(), localOnly);
+        if (askRouter) openRouter(s, s.port());
+        wantLobby = lobbyName;
+        connect("127.0.0.1", s.port(), name, password);
+    }
+
+    /** Answers PCs that look for lobbies, while s runs. Not being able to is no reason not to host. */
+    static void announce(LobbyServer s, String lobbyName, String host, boolean password, boolean localOnly) {
+        if (beacon != null) beacon.stop();
+        beacon = null;
+        try {
+            beacon = new nokiaemu.util.LobbyBeacon.Answerer(localOnly ? 0 : nokiaemu.util.LobbyBeacon.PORT, localOnly, () -> {
+                Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("lobby", lobbyName);
+                m.put("host", host);
+                m.put("port", s.port());
+                m.put("people", s.people());
+                m.put("password", password);
+                return m;
+            });
+        } catch (IOException e) {
+            // another lobby of this PC already answers on that port: this one is reached by its invite code
+        }
+    }
+
+    /** Connects to a lobby someone hosts and joins its (first) lobby without further questions. */
+    static void joinAt(String host, int port, String name, String password) {
+        wantLobby = "*";
+        connect(host, port, name, password);
+    }
+
+    /** The lobby hosted here as a code for a friend, and whether that code works from the internet. */
+    static String inviteCode() {
+        if (server == null) return "";
+        String a = publicAddress.isEmpty() ? LobbyWindow.addresses().get(0) : publicAddress;
+        try {
+            return nokiaemu.util.InviteCode.make(a, server.port());
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
+    }
+
+    /** Joins the lobby that was asked for with the connection, as soon as that can be done. */
+    private static void autoJoin() {
+        if (wantLobby == null || client == null || !client.open() || !lobby.isEmpty()) return;
+        if (!wantLobby.equals("*")) {
+            client.join(wantLobby, "");
+            wantLobby = null;
+            return;
+        }
+        for (Map<?, ?> l : lobbies) {
+            if (Boolean.TRUE.equals(l.get("locked"))) continue;
+            client.join(nokiaemu.util.LobbyWire.str(l, "name"), "");
+            wantLobby = null;
+            return;
+        }
+    }
+
+    static boolean inviteIsPublic() { return !publicAddress.isEmpty(); }
+    static String hostedLobby() { return hostedLobby; }
+
     /** Starts a lobby server on this PC and joins it. */
     static void host(int port, String name, String password, boolean askRouter) {
         disconnect();
+        wantLobby = null;
         try {
             server = new LobbyServer(port, password);
         } catch (IOException e) {
@@ -105,6 +193,7 @@ final class LobbyLink {
                 SwingUtilities.invokeLater(() -> {
                     if (session == l) client = c;
                     else c.close();
+                    autoJoin();
                     changed();
                 });
             } catch (IOException e) {
@@ -145,6 +234,10 @@ final class LobbyLink {
     private static void stopServer() {
         if (server != null) server.stop();
         server = null;
+        if (beacon != null) beacon.stop();
+        beacon = null;
+        hostedLobby = "";
+        publicAddress = "";
         routerNote = "";
         Thread t = new Thread(LobbyLink::closeRouter, "lobby-router-close");
         t.setDaemon(true);
@@ -160,11 +253,13 @@ final class LobbyLink {
         }
         Thread t = new Thread(() -> {
             String note;
+            String[] pubFound = {""};
             nokiaemu.util.RouterPort r = null;
             try {
                 r = nokiaemu.util.RouterPort.find();
                 r.open(port, "Nokia Emulator lobby");
                 String pub = r.publicAddress();
+                if (pub.matches("\\d{1,3}(\\.\\d{1,3}){3}")) pubFound[0] = pub;
                 note = "The router lets port " + port + " through. From the internet others connect to " + (pub.isEmpty() ? "your public address" : pub) + ", port " + port + ".";
             } catch (IOException | RuntimeException e) {
                 r = null;
@@ -185,6 +280,7 @@ final class LobbyLink {
                 }
                 router = opened;
                 routerPort = port;
+                publicAddress = opened == null ? "" : pubFound[0];
                 routerNote = said;
                 changed();
             });
@@ -244,6 +340,7 @@ final class LobbyLink {
                 later(this, () -> {
                     myId = id;
                     say(hosting() ? "Hosting – you are " + name + ". Others connect to this PC's address." : "Connected to " + address + " as " + name + ".");
+                    autoJoin();
                 });
             }
 
@@ -252,6 +349,7 @@ final class LobbyLink {
             public void lobbies(List<Map<?, ?>> list) {
                 later(this, () -> {
                     lobbies = list;
+                    autoJoin();
                     changed();
                 });
             }

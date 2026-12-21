@@ -69,6 +69,36 @@ final class LobbyTest {
         return c;
     }
 
+    static void testAnInviteCodeCarriesAddressAndPortAndCatchesTypingMistakes() {
+        String code = nokiaemu.util.InviteCode.make("203.0.113.7", 6120);
+        check(code.matches("[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}"), "three groups of four: " + code);
+        eq(new nokiaemu.util.InviteCode.Target("203.0.113.7", 6120), nokiaemu.util.InviteCode.parse(code));
+        eq(new nokiaemu.util.InviteCode.Target("203.0.113.7", 6120), nokiaemu.util.InviteCode.parse(" " + code.toLowerCase().replace("-", " ") + " "));
+        eq(new nokiaemu.util.InviteCode.Target("192.168.1.20", 65535), nokiaemu.util.InviteCode.parse(nokiaemu.util.InviteCode.make("192.168.1.20", 65535)));
+        int caught = 0;
+        for (int i = 0; i < code.length(); i++) {
+            if (code.charAt(i) == '-') continue;
+            char other = code.charAt(i) == '7' ? '8' : '7';
+            if (nokiaemu.util.InviteCode.parse(code.substring(0, i) + other + code.substring(i + 1)) == null) caught++;
+        }
+        check(caught >= 11, "a wrong character is noticed: " + caught + " of 12");
+        check(nokiaemu.util.InviteCode.parse("hello") == null && nokiaemu.util.InviteCode.parse("") == null, "other text is no code");
+    }
+
+    static void testALobbyAnswersWhoeverLooksForIt() throws Exception {
+        nokiaemu.util.LobbyBeacon.Answerer a = new nokiaemu.util.LobbyBeacon.Answerer(0, true,
+                () -> new java.util.LinkedHashMap<>(Map.of("lobby", "Friends", "host", "Ana", "port", 6120, "people", 2, "password", true)));
+        int port = a.port();
+        try {
+            List<nokiaemu.util.LobbyBeacon.Found> found = nokiaemu.util.LobbyBeacon.ask(List.of(java.net.InetAddress.getLoopbackAddress()), port, 1500);
+            eq(1, found.size());
+            eq(new nokiaemu.util.LobbyBeacon.Found("127.0.0.1", 6120, "Friends", "Ana", 2, true), found.get(0));
+        } finally {
+            a.stop();
+        }
+        check(nokiaemu.util.LobbyBeacon.ask(List.of(java.net.InetAddress.getLoopbackAddress()), port, 400).isEmpty(), "silent once the lobby is closed");
+    }
+
     static void testJsonWritesWhatItReads() {
         String text = "{\"type\":\"room\",\"n\":3,\"half\":0.5,\"ok\":true,\"none\":null,\"list\":[\"a\\\"b\",{\"x\":-1}]}";
         eq(text, Json.write(Json.parse(text)));
