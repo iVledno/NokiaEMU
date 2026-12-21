@@ -445,7 +445,7 @@ public final class PhoneFrame extends JFrame {
         view.setState(s);
         stateItems.get(s.name()).setSelected(true);
         repack();
-        if (s.enterKey() != null && !s.enterKey().equals(before.enterKey())) tap(s.enterKey());
+        for (String code : before.codesTo(s)) tap(code);
         sendAccel(s);
     }
 
@@ -1027,7 +1027,8 @@ public final class PhoneFrame extends JFrame {
             // The phone only acts on a change, so the first position is sent before the wanted one.
             sleep(15_000);
             if (my == session && !shuttingDown) sendAccel(view.state());
-            String first = profile.states.get(0).enterKey(), enter = view.state().enterKey();
+            PhoneProfile.State now = view.state(), start = profile.states.get(0);
+            String first = now.leaveKey() != null ? now.leaveKey() : start.enterKey(), enter = now.enterKey();
             if (my == session && !shuttingDown && enter != null && first != null && !enter.equals(first)) {
                 tap(first);
                 sleep(2_000);

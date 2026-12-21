@@ -29,6 +29,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 
 import nokiaemu.profile.PhoneProfile;
 import nokiaemu.util.Settings;
@@ -83,13 +84,18 @@ public final class Launcher extends JFrame {
         top.add(side, BorderLayout.EAST);
         page.add(top, BorderLayout.NORTH);
 
-        JPanel cards = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
-        cards.setOpaque(false);
         List<String> problems = new ArrayList<>();
         Map<String, List<PhoneProfile>> phones = scan(root, problems);
-        for (List<PhoneProfile> skins : phones.values()) cards.add(phoneCard(skins));
-        cards.add(moreCard(phones.isEmpty()));
-        page.add(cards, BorderLayout.CENTER);
+        List<JPanel> all = new ArrayList<>();
+        for (List<PhoneProfile> skins : phones.values()) all.add(phoneCard(skins));
+        all.add(moreCard(phones.isEmpty()));
+        Rectangle desk = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        JScrollPane scroll = new JScrollPane(rows(all, desk.width - 120), JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(40);
+        page.add(scroll, BorderLayout.CENTER);
 
         String foot = problems.isEmpty() ? "Phones are folders in " + root.resolve("phones")
                 : "Skipped: " + String.join("; ", problems);
@@ -99,8 +105,35 @@ public final class Launcher extends JFrame {
 
         setContentPane(page);
         pack();
-        setMinimumSize(getSize());
+        if (getHeight() > desk.height) setSize(Math.min(desk.width, getWidth() + scroll.getVerticalScrollBar().getPreferredSize().width), desk.height);
+        setMinimumSize(new Dimension(getWidth(), Math.min(getHeight(), 640)));
         setLocationRelativeTo(null);
+    }
+
+    /** The cards side by side, in as many rows as it takes to stay within this width. */
+    private static JPanel rows(List<JPanel> cards, int width) {
+        JPanel out = new JPanel();
+        out.setOpaque(false);
+        out.setLayout(new BoxLayout(out, BoxLayout.Y_AXIS));
+        int total = 0;
+        for (JPanel c : cards) total += c.getPreferredSize().width + 14;
+        int fair = total / (total / width + 1);          // rows of about the same length
+        JPanel row = null;
+        int used = 0;
+        for (JPanel c : cards) {
+            int w = c.getPreferredSize().width + 14;
+            if (row == null || used + w > width || used + w / 2 > fair) {
+                if (row != null) out.add(Box.createVerticalStrut(14));
+                row = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
+                row.setOpaque(false);
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                out.add(row);
+                used = 0;
+            }
+            row.add(c);
+            used += w;
+        }
+        return out;
     }
 
     /** Phones by id, each with its usable skins (a skin whose pictures are missing is left out). */
@@ -194,7 +227,7 @@ public final class Launcher extends JFrame {
         JLabel h = Theme.heading(none ? "No phone found" : "More phones later");
         h.setAlignmentX(Component.CENTER_ALIGNMENT);
         card.add(h);
-        JLabel t = Theme.muted("<html><div style='text-align:center;width:150px'>The engine also knows the N95, N73, N81, N82, E71, 5800 and N8. "
+        JLabel t = Theme.muted("<html><div style='text-align:center;width:150px'>The engine also knows the first N95, the N81 and the N8. "
                 + "Each needs its own firmware and a picture.</div></html>");
         t.setAlignmentX(Component.CENTER_ALIGNMENT);
         card.add(t);
@@ -266,10 +299,21 @@ public final class Launcher extends JFrame {
             view = s.view();
             try {
                 img = ImageIO.read(s.image().toFile());
+                // halved until it is near its size here: one big reduction leaves ragged outlines
+                while (img != null && (long) img.getHeight() * view.height / p.artHeight > 4L * H) img = half(img);
             } catch (IOException e) {
                 img = null;
             }
             repaint();
+        }
+
+        private static BufferedImage half(BufferedImage in) {
+            BufferedImage out = new BufferedImage(in.getWidth() / 2, in.getHeight() / 2, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(in, 0, 0, out.getWidth(), out.getHeight(), null);
+            g.dispose();
+            return out;
         }
 
         @Override

@@ -183,7 +183,7 @@ final class PhoneProfileTest {
         eq("f20", p.key("multimedia").qcode());
     }
 
-    /** The N86 8MP: the number keys only with the phone slid open, and the slide positions of the N95. */
+    /** The N86 8MP: the number keys only with the phone slid open, and two slides that report themselves separately. */
     static void testShippedN86Profile() {
         PhoneProfile p = PhoneProfile.load(Path.of("phones", "n86-photo"));
         eq("n86", p.id);
@@ -191,7 +191,16 @@ final class PhoneProfileTest {
         checkFront(p, "keypad");
         KeyDef five = p.key("5"), menu = p.key("menu");
         eq(null, p.keyAt("closed", five.x() + five.w() / 2, five.y() + five.h() / 2));
-        for (String n : new String[] {"closed", "keypad", "landscape"}) check(p.state(n).enterKey() != null, "position " + n + " has a slide code");
+        // two slides, each with its own switch: f21/f22 the number keys', f13/f14 the media keys'
+        eq(java.util.List.of("f21"), p.state("closed").codesTo(p.state("keypad")));
+        eq(java.util.List.of("f22"), p.state("keypad").codesTo(p.state("closed")));
+        eq(java.util.List.of("f22", "f13"), p.state("keypad").codesTo(p.state("landscape")));
+        eq(java.util.List.of("f14", "f21"), p.state("landscape").codesTo(p.state("keypad")));
+        eq(java.util.List.of("f14"), p.state("landscape").codesTo(p.state("closed")));
+        PhoneProfile n95 = PhoneProfile.load(Path.of("phones", "n95-8gb-photo"));
+        eq(java.util.List.of(), n95.state("closed").codesTo(n95.state("keypad")));
+        eq(java.util.List.of("f13"), n95.state("keypad").codesTo(n95.state("landscape")));
+        eq(java.util.List.of("f14"), n95.state("landscape").codesTo(n95.state("closed")));
         eq(90, p.state("landscape").rotation());
         // the menu key lies askew: its ends are at the lower left and the upper right
         double cx = menu.x() + menu.w() / 2, cy = menu.y() + menu.h() / 2;

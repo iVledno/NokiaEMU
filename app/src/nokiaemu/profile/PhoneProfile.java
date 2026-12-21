@@ -21,7 +21,19 @@ public final class PhoneProfile {
     /** One slide position: its artwork, how the whole phone is turned, and the key that tells the phone. */
     /** view is the part of the artwork shown in this state (art units). */
     /** accel: what the phone's accelerometer reads in this position ("x,y,z" in milli-g), or null when it has none. */
-    public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey, String accel) { }
+    /**
+     * leaveKey: for a phone with more than one slide, the code that puts this position's slide back (null: the next
+     * position's enterKey says it all, as on a phone with one slide switch).
+     */
+    public record State(String name, String label, Path image, Rectangle view, int rotation, String enterKey, String leaveKey, String accel) {
+        /** The codes that take the phone from this position to another, in the order they are sent. */
+        public List<String> codesTo(State to) {
+            List<String> out = new ArrayList<>();
+            if (leaveKey != null && !to.name.equals(name)) out.add(leaveKey);
+            if (to.enterKey != null && !to.enterKey.equals(enterKey)) out.add(to.enterKey);
+            return out;
+        }
+    }
 
     /** The most copies of one phone that can be on at once (each has its own engine ports). */
     public static final int MAX_COPIES = 9;
@@ -89,7 +101,7 @@ public final class PhoneProfile {
             Map<String, Object> s = asObj(o, "states[]");
             int rot = s.containsKey("rotation") ? num(s, "rotation") : 0;
             if (rot != 0 && rot != 90 && rot != 270) throw bad("states[].rotation", "must be 0, 90 or 270");
-            String enter = s.get("enterKey") instanceof String e ? e : null;
+            String enter = s.get("enterKey") instanceof String e ? e : null, leave = s.get("leaveKey") instanceof String e ? e : null;
             String sname = str(s, "name");
             Rectangle view = new Rectangle(0, 0, artWidth, artHeight);
             if (s.containsKey("view")) {
@@ -99,7 +111,7 @@ public final class PhoneProfile {
             }
             String accel = s.get("accel") instanceof String a ? a : null;
             if (accel != null && !accel.matches("-?\\d{1,5},-?\\d{1,5},-?\\d{1,5}")) throw bad("states[" + sname + "].accel", "must be \"x,y,z\" in milli-g");
-            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), view, rot, enter, accel));
+            st.add(new State(sname, s.get("label") instanceof String l ? l : sname, dir.resolve(str(s, "image")), view, rot, enter, leave, accel));
         }
         if (st.isEmpty()) throw bad("states", "needs at least one state");
         states = List.copyOf(st);
