@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "21 Dec 2026, 05:52",
+  updated: "21 Dec 2026, 05:55",
   now: "Nokia N82 added and the project prepared for GitHub (nothing uploaded). Open: N73 app installer, your decision about the e-mail address in the commits.",
   projects: [
     {
@@ -80,8 +80,8 @@ window.BOARD = {
         { t: "Every key clickable and on the PC keyboard", s: "done", n: "all keys act on the phone (README, N73 table)" },
         { t: "Unpack the firmware and import it into the engine", s: "done", n: "the engine already has an N73 model (nokia-n73-rm133)" },
         { t: "Build the phone image and boot to the home screen", s: "done", n: "home screen about 1.5 min after starting (engine patch 0019)" },
-        { t: "Calls, text messages, SIM, battery, sound", s: "done", n: "calls, SIM, clock, files and sound output work; battery always shows full; a text message from the app waits for a rebuilt QEMU (patch 0021)" },
-        { t: "Incoming text messages", s: "doing", n: "the fix (engine patch 0021) only needed QEMU rebuilt; being rebuilt now for the phone-to-phone work" },
+        { t: "Calls, text messages, SIM, battery, sound", s: "done", n: "calls, SIM, clock, files and sound output work; battery always shows full" },
+        { t: "Incoming text messages", s: "done", n: "checked 21 Dec with the rebuilt engine: '1 new message', opens with sender and text; the Controls panel now offers it for the N73" },
         { t: "Camera: viewfinder and photo", s: "todo", n: "the phone says 'Hardware failure'; needs the camera stand-in adapted to this older firmware" },
         { t: "Bluetooth: on, pair, files both ways", s: "todo", n: "needed to get apps onto the phone" },
         { t: "Install a Java app", s: "todo" },
