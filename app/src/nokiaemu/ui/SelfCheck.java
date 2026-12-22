@@ -14,7 +14,8 @@ import javax.swing.SwingUtilities;
 import nokiaemu.profile.KeyDef;
 
 /**
- * "--selfcheck DIR key,key,...": once the phone is connected, presses the named keys ("@controls" pictures the control panel, "@waitN" waits N seconds) on the
+ * "--selfcheck DIR key,key,...": once the phone is connected, presses the named keys ("@controls" pictures the control panel, "@waitN"
+ * waits N seconds, "@state-NAME" puts the phone into a position, "@call-NUMBER" rings it) on the
  * picture the way the mouse would (events sent to the view, not to Windows) and saves a picture
  * of the window while each key is down and after it is released. Used to check a skin's key map.
  */
@@ -43,8 +44,28 @@ public final class SelfCheck {
                         snap(view, dir.resolve(String.format("%02d-wait.png", n++)));
                         continue;
                     }
+                    if (name.startsWith("@state-")) {
+                        SwingUtilities.invokeLater(() -> frame.selectState(name.substring(7)));
+                        Thread.sleep(5000);
+                        snap(view, dir.resolve(String.format("%02d-%s.png", n++, name.substring(1))));
+                        continue;
+                    }
+                    if (name.startsWith("@call-")) {             // "@call-0722000095" rings the phone, "@call-" hangs up
+                        frame.callCommand(name.length() == 6 ? "hangup" : "incoming " + name.substring(6), why -> { if (why != null) System.out.println("selfcheck: " + why); });
+                        Thread.sleep(6000);
+                        snap(view, dir.resolve(String.format("%02d-call.png", n++)));
+                        continue;
+                    }
                     KeyDef k = frame.profile().key(name, view.state().name());
-                    if (k == null || !k.drawn()) { System.out.println("selfcheck: no drawn key " + name + " in this state"); continue; }
+                    if (k != null && !k.drawn()) {               // a key on the phone's side: only the PC keyboard has it
+                        frame.pressKey(k, true);
+                        Thread.sleep(700);
+                        frame.pressKey(k, false);
+                        Thread.sleep(5000);
+                        snap(view, dir.resolve(String.format("%02d-%s-after.png", n++, name)));
+                        continue;
+                    }
+                    if (k == null) { System.out.println("selfcheck: no drawn key " + name + " in this state"); continue; }
                     Point p = view.keyCentre(k);
                     mouse(view, MouseEvent.MOUSE_PRESSED, p);
                     Thread.sleep(250);

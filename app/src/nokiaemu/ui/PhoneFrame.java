@@ -458,6 +458,10 @@ public final class PhoneFrame extends JFrame {
         sendAccel(s);
     }
 
+    /** For SelfCheck: the slide menu, and the PC keyboard's side of a key. */
+    void selectState(String name) { setState(profile.state(name)); }
+    void pressKey(KeyDef key, boolean down) { SwingUtilities.invokeLater(() -> sendKey(key, down)); }
+
     private void showKeys() {
         boolean typing = profile.has("typing");
         StringBuilder b = new StringBuilder("<html><b>" + profile.name + " keys on the PC keyboard</b><br><br><table cellpadding=2>");
