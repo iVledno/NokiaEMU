@@ -55,9 +55,10 @@ const profile = {
   screen: { x: 43, y: 78, w: 240, h: 320 },
   features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing'],
   states: [
-    { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
-    // the Camera turns the picture: its top is then at the left of the upright screen
-    { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90 },
+    { name: 'upright', label: 'Held upright', image: 'art/phone.png', accel: '0,1000,0' },
+    // held with its right side up; the Camera and the turned screen have their picture's top there
+    // (engine model top_right = 1)
+    { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 270, accel: '1000,0,0' },
   ],
   switches: [{ name: 'cover', label: 'Lens cover open (starts Camera)', on: 'f23', off: 'f24', opensWith: 'camera' }],
   keys,

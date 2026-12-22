@@ -73,10 +73,11 @@ if [ -n "$RESTORE" ]; then
   [ -f "$SAVED/nvmemory.img" ] || fail "no saved phone state was found. Use Save phone state first."
   echo "NOKIAEMU: going back to the saved drives"
   cp -f "$SAVED"/nvmemory.img "$SAVED"/nvmemory2.img "$DRIVES"/ || fail "could not copy the saved drives back"
+  rm -f "$DRIVES"/home-city-set
 fi
 if [ -n "$RESET" ]; then
   echo "NOKIAEMU: factory reset, deleting the phone's drives"
-  rm -f "$DRIVES"/nvmemory.img "$DRIVES"/nvmemory2.img "$DRIVES"/rtc-offset
+  rm -f "$DRIVES"/nvmemory.img "$DRIVES"/nvmemory2.img "$DRIVES"/rtc-offset "$DRIVES"/home-city-set
 fi
 [ -n "$CLOCK" ] && rm -f "$DRIVES"/rtc-offset
 
@@ -94,12 +95,23 @@ export SYBORG_INSTANCE="$HOME_DIR"
 python3 tools/device.py qemu-args "$DEVICE" > /dev/null 2> "$HOME_DIR/args-error.txt" \
   || fail "the engine rejected the phone's settings: $(tail -1 "$HOME_DIR/args-error.txt")"
 
+# An empty memory card as the phone itself would format it. (Left blank, the phone does that at its first start, too late
+# for the camera's pictures and the GPS position, which are put on the card before: no photo could be taken until the second.)
+format_card() {      # image-file
+  local rc="$HOME_DIR/mtoolsrc" at
+  command -v mformat > /dev/null || return 1
+  printf 'drive n: file="%s"\nmtools_skip_check=1\n' "$1" > "$rc"
+  MTOOLSRC="$rc" mformat -F -c 8 n: < /dev/null || return 1
+  for at in 71 3143; do printf '           ' | dd of="$1" bs=1 seek="$at" conv=notrunc 2> /dev/null; done   # no "NO NAME" label (boot sector and its copy)
+}
+
 for kind in nvmem nvmem2; do
   img="$DRIVES/nvmemory.img"; [ "$kind" = nvmem2 ] && img="$DRIVES/nvmemory2.img"
   if [ ! -f "$img" ]; then
     echo "NOKIAEMU: creating drive $(basename "$img")"
     python3 tools/device.py drive-image --kind "$kind" --out "$img" "$DEVICE" < /dev/null \
       || fail "could not create the phone's drive $(basename "$img") (is mtools installed? re-run engine/setup.sh)"
+    [ "$kind" = nvmem2 ] && ! mdir -i "$img" :: > /dev/null 2>&1 < /dev/null && [ "$(stat -c %s "$img")" -gt 536870912 ] && format_card "$img"
   fi
 done
 
@@ -114,9 +126,8 @@ grow_card() {
   command -v mformat > /dev/null && command -v mcopy > /dev/null || return 0
   mdir -i "$img" :: > /dev/null 2>&1 || return 0      # never formatted by the phone: nothing to move
   new="$img.new"; rc="$HOME_DIR/mtoolsrc"; rm -f "$new"
+  truncate -s "$want" "$new" && format_card "$new" || { rm -f "$new"; return 0; }
   printf 'drive o: file="%s"\ndrive n: file="%s"\nmtools_skip_check=1\n' "$img" "$new" > "$rc"
-  truncate -s "$want" "$new" && MTOOLSRC="$rc" mformat -F -c 8 n: || { rm -f "$new"; return 0; }
-  for at in 71 3143; do printf '           ' | dd of="$new" bs=1 seek="$at" conv=notrunc 2> /dev/null; done   # no "NO NAME" label (boot sector and its copy)
   old_n="$(MTOOLSRC="$rc" mdir -/ -a -b o: 2> /dev/null | wc -l)"
   [ "$old_n" -gt 0 ] && MTOOLSRC="$rc" mcopy -s -p -m -Q -n "o:/*" n:/ > /dev/null 2>&1
   new_n="$(MTOOLSRC="$rc" mdir -/ -a -b n: 2> /dev/null | wc -l)"
@@ -265,6 +276,101 @@ wlan_feature() {
     || echo "NOKIAEMU: the WLAN setting could not be written to the phone's memory"
 }
 [ -f "$DRIVES/nvmemory.img" ] && wlan_feature
+
+# The home city: the phone's clock runs on universal time and shows it in its home city's zone. The first-start question
+# offers the alphabet's first city (Kabul, 4.5 h ahead), and a phone never asked stays in London, so the time shown was hours
+# off the PC's. The zone is kept in C:\Private\10202BE9\persists\1020383e.cre (key 2 of the time zone server's settings, a
+# number of Nokia's own); here it gets the PC's zone: with --clock-now always, else once, while it is still one of those two.
+# After that the city chosen in the phone stays. A zone without a city of the phone's list, or whose summer time has changed
+# since the phone was made, is replaced by a city that shows the same time. The first start also leaves the date on the
+# phone's own 1 January (2009 on the N79) when its questions are just confirmed: such a clock follows the PC from then on,
+# and so does one set by hand to the PC's time under the wrong city.
+home_city() {
+  local img="$DRIVES/nvmemory.img" work="$HOME_DIR/homecity" at="::/Private/10202BE9/persists/1020383e.cre" said
+  command -v mcopy > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  [ -n "$CLOCK" ] || [ ! -f "$DRIVES/home-city-set" ] || return 0
+  mkdir -p "$work"; rm -f "$work/zone.cre"
+  mcopy -n -o -i "$img" "$at" "$work/zone.cre" 2> /dev/null < /dev/null || return 0     # a new phone: after its first start
+  said="$(python3 - "$work/zone.cre" "$(readlink -f /etc/localtime)" "${CLOCK:-0}" <<'PY'
+import re, struct, sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+CITIES = """64=Africa/Algiers 104=Africa/Bissau 136=Africa/Cairo 144=Africa/Casablanca 224=Africa/Harare 232=Africa/Johannesburg
+264=Africa/Kinshasa 272=Africa/Lagos 304=Africa/Lubumbashi 320=Africa/Malabo 352=Africa/Mogadishu 360=Africa/Monrovia
+368=Africa/Nairobi 432=Africa/Tripoli 440=Africa/Tunis 448=Africa/Windhoek 456=America/Adak
+496=America/Argentina/Buenos_Aires 592=America/Asuncion 640=America/Bogota 648=America/Boise 664=America/Campo_Grande
+680=America/Caracas 688=America/Cayenne 696=America/Cayman 704=America/Chicago 712=America/Chihuahua
+720=America/Costa_Rica 760=America/Dawson_Creek 768=America/Denver 776=America/Detroit 784=America/Dominica
+792=America/Edmonton 808=America/El_Salvador 832=America/Godthab 840=America/Goose_Bay 872=America/Guatemala
+880=America/Guayaquil 888=America/Guyana 896=America/Halifax 904=America/Havana 944=America/Indiana/Indianapolis
+968=America/Jamaica 976=America/Juneau 992=America/La_Paz 1000=America/Lima 1008=America/Los_Angeles
+1032=America/Managua 1040=America/Manaus 1080=America/Mexico_City 1104=America/Montevideo 1128=America/Nassau
+1136=America/New_York 1160=America/Noronha 1176=America/Panama 1208=America/Port_of_Spain 1224=America/Puerto_Rico
+1248=America/Recife 1256=America/Regina 1264=America/Rio_Branco 1272=America/Santiago 1280=America/Santo_Domingo
+1288=America/Sao_Paulo 1304=America/St_Johns 1376=America/Tijuana 1384=America/Toronto 1400=America/Vancouver
+1416=America/Winnipeg 1512=Asia/Aden 1520=Asia/Almaty 1528=Asia/Amman 1536=Asia/Anadyr 1568=Asia/Baghdad
+1576=Asia/Bahrain 1584=Asia/Baku 1592=Asia/Bangkok 1624=Asia/Calcutta 1648=Asia/Colombo 1664=Asia/Dhaka 1680=Asia/Dubai
+1712=Asia/Hong_Kong 1728=Asia/Irkutsk 1736=Asia/Jakarta 1744=Asia/Jayapura 1752=Asia/Jerusalem 1760=Asia/Kabul
+1776=Asia/Karachi 1792=Asia/Katmandu 1800=Asia/Krasnoyarsk 1808=Asia/Kuala_Lumpur 1824=Asia/Kuwait 1840=Asia/Magadan
+1848=Asia/Makassar 1856=Asia/Manila 1864=Asia/Muscat 1872=Asia/Nicosia 1880=Asia/Novosibirsk 1928=Asia/Qatar
+1944=Asia/Rangoon 1952=Asia/Riyadh 1984=Asia/Seoul 1992=Asia/Shanghai 2000=Asia/Singapore 2008=Asia/Taipei
+2016=Asia/Tashkent 2024=Asia/Tbilisi 2032=Asia/Tehran 2048=Asia/Tokyo 2056=Asia/Ulaanbaatar 2080=Asia/Vladivostok
+2088=Asia/Yakutsk 2096=Asia/Yekaterinburg 2104=Asia/Yerevan 2120=Atlantic/Bermuda 2128=Atlantic/Canary
+2136=Atlantic/Cape_Verde 2160=Atlantic/Reykjavik 2184=Atlantic/Stanley 2192=Australia/Adelaide 2200=Australia/Brisbane
+2216=Australia/Darwin 2224=Australia/Hobart 2240=Australia/Lord_Howe 2248=Australia/Melbourne 2256=Australia/Perth
+2264=Australia/Sydney 2488=Europe/Amsterdam 2496=Europe/Andorra 2504=Europe/Athens 2520=Europe/Belgrade
+2528=Europe/Berlin 2536=Europe/Brussels 2544=Europe/Bucharest 2552=Europe/Budapest 2560=Europe/Chisinau
+2568=Europe/Copenhagen 2576=Europe/Dublin 2592=Europe/Helsinki 2600=Europe/Istanbul 2608=Europe/Kaliningrad
+2616=Europe/Kiev 2624=Europe/Lisbon 2632=Europe/London 2640=Europe/Luxembourg 2648=Europe/Madrid 2656=Europe/Malta
+2664=Europe/Minsk 2672=Europe/Monaco 2680=Europe/Moscow 2688=Europe/Oslo 2696=Europe/Paris 2704=Europe/Prague
+2712=Europe/Riga 2720=Europe/Rome 2728=Europe/Samara 2744=Europe/Sofia 2752=Europe/Stockholm 2760=Europe/Tallinn
+2784=Europe/Vaduz 2792=Europe/Vienna 2800=Europe/Vilnius 2808=Europe/Warsaw 2824=Europe/Zurich 2832=Indian/Antananarivo
+2848=Indian/Christmas 2880=Indian/Mahe 2920=Pacific/Apia 2928=Pacific/Auckland 2936=Pacific/Chatham 2976=Pacific/Fiji
+3008=Pacific/Guadalcanal 3016=Pacific/Guam 3024=Pacific/Honolulu 3104=Pacific/Norfolk 3152=Pacific/Port_Moresby
+3192=Pacific/Tongatapu 3352=America/Atikokan 3360=America/Blanc-Sablon 3456=Atlantic/Faroe 3464=Australia/Eucla"""
+path, pc, force = sys.argv[1], sys.argv[2].split("/zoneinfo/")[-1], sys.argv[3] == "1"
+ids = {n: int(i) for i, n in (c.split("=") for c in CITIES.split())}
+data = open(path, "rb").read()
+m = re.search(rb"\x02\0\0\0.{4}\0(.{4})\0{4}$", data, re.S)
+if not m:
+    sys.exit(1)
+now = struct.unpack("<I", m.group(1))[0]
+if not force and now not in (0, ids["Asia/Kabul"], ids["Europe/London"]):
+    sys.exit(2)                                     # chosen in the phone
+def offsets(name, year):                            # through the year; the phone's rules are those of 2008
+    z = ZoneInfo(name)
+    return [datetime(year, mo, d, tzinfo=timezone.utc).astimezone(z).utcoffset() for mo in range(1, 13) for d in (2, 20)]
+want = offsets(pc, datetime.now().year)
+def score(name):
+    wrong = sum(a != b for a, b in zip(want, offsets(name, 2008)))
+    return (wrong if wrong > 1 else 0, name != pc, name.split("/")[0] != pc.split("/")[0])
+best = min(ids, key=score)
+data = bytearray(data)
+data[m.start(1):m.end(1)] = struct.pack("<I", ids[best])
+open(path, "wb").write(data)
+if ids[best] != now:
+    print(best)
+PY
+)"
+  case $? in 0|2) ;; *) return 0 ;; esac                    # 2: a city chosen in the phone, left alone
+  if [ -n "$said" ]; then
+    mcopy -i "$img" -o "$work/zone.cre" "$at" 2> /dev/null < /dev/null || return 0
+    echo "NOKIAEMU: the phone's home city now follows the PC's time zone ($said)"
+  fi
+  : > "$DRIVES/home-city-set"
+  if [ -f "$DRIVES/rtc-offset" ] && python3 - "$DRIVES/rtc-offset" "$said" <<'PY'
+import os, sys
+from datetime import datetime, timezone
+off = int(open(sys.argv[1]).read())
+at = datetime.fromtimestamp(os.path.getmtime(sys.argv[1]) + off, timezone.utc)      # the phone's clock when it was set
+first_start = at.year < 2012 and (at.month, at.day) in ((12, 31), (1, 1))
+sys.exit(0 if first_start or sys.argv[2] and abs(off) < 86400 else 1)
+PY
+  then rm -f "$DRIVES/rtc-offset"; echo "NOKIAEMU: the phone's clock now follows the PC"; fi
+  return 0
+}
+[ -f "$DRIVES/nvmemory.img" ] && home_city
 
 AUDIO=none
 if [ -n "$SOUND" ]; then
