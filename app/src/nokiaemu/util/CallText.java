@@ -25,6 +25,8 @@ public final class CallText {
             case "dialing" -> "The phone is calling " + who + "...";
             case "alerting" -> "The phone is calling " + who + " – ringing on the other side.";
             case "incoming" -> Character.toUpperCase(who.charAt(0)) + who.substring(1) + " is calling the phone.";
+            case "waiting" -> Character.toUpperCase(who.charAt(0)) + who.substring(1)
+                    + " is calling. The phone rings as soon as it has finished starting.";
             case "active" -> "In a call with " + who + ".";
             case "held" -> "The call with " + who + " is on hold.";
             case "ending" -> "The call is ending...";

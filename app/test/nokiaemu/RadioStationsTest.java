@@ -20,7 +20,7 @@ final class RadioStationsTest {
     }
 
     static void testTheFileIsMadeOnceAndThenLeftAlone() throws Exception {
-        Path dir = Files.createTempDirectory("radio");
+        Path dir = TestMain.tempDir("radio");
         Path f = dir.resolve("radio-stations.txt");
         RadioStations.ensure(f);
         eq(RadioStations.DEFAULT, RadioStations.parse(Files.readAllLines(f)));

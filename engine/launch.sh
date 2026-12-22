@@ -43,6 +43,13 @@ fail() { echo "NOKIAEMU-ERROR: $*"; exit 3; }
 [ -x "$ENGINE/scripts/run-modern.sh" ] || fail "the engine is not installed in WSL ($ENGINE is missing). Run engine/setup.sh first (see README)."
 cd "$ENGINE" || fail "cannot enter $ENGINE"
 export SYBORG_DEVICE="$DEVICE"
+# WSL's own disk is one growing file on the Windows drive. When that drive is full, Linux puts the disk in read-only
+# mode at the next write and every phone stops, though "df /" still shows plenty of room: say it before that happens.
+FREE_MB="$(df -Pm /mnt/c 2>/dev/null | awk 'NR==2{print $4}')"
+case "$FREE_MB" in
+  ''|*[!0-9]*) ;;
+  *) [ "$FREE_MB" -ge "${NOKIAEMU_MIN_FREE_MB:-300}" ] || fail "Windows drive C: is almost full ($FREE_MB MB free). The phones' memory is kept on it and they stop when it runs out. Free some space, then restart the phone." ;;
+esac
 
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_dir"{print $2}')"
 [ -n "$ROMDIR" ] && [ -f "$ROMDIR/hybrid.img" ] || fail "no built phone image for $DEVICE. Run engine/setup.sh with your firmware folder (see README)."

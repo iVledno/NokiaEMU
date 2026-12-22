@@ -27,9 +27,8 @@ final class PhoneProfileTest {
             """;
 
     static Path fixture(String json) throws Exception {
-        Path d = Files.createTempDirectory("nokiaemu-profile");
+        Path d = TestMain.tempDir("nokiaemu-profile");
         Files.writeString(d.resolve("phone.json"), json);
-        d.toFile().deleteOnExit();
         return d;
     }
 
@@ -84,7 +83,7 @@ final class PhoneProfileTest {
     }
 
     static void testErrorsNameTheField() throws Exception {
-        Path missing = Files.createTempDirectory("nokiaemu-none");
+        Path missing = TestMain.tempDir("nokiaemu-none");
         missing.toFile().deleteOnExit();
         check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(missing)).contains("phone.json"), "missing file names the file");
         check(throwsMsg(IllegalArgumentException.class, () -> PhoneProfile.load(fixture(GOOD.replace("\"qmpPort\":4447", "\"qmpPort\":\"x\"")))).contains("qmpPort"), "bad port names the field");

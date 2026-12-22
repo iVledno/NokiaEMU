@@ -213,7 +213,7 @@ final class AppPackageTest {
     }
 
     static void testQueueFoldersAndBookkeeping() throws IOException {
-        Path dir = Files.createTempDirectory("nokiaemu-queue");
+        Path dir = TestMain.tempDir("nokiaemu-queue");
         try {
             Path src = dir.resolve("src");
             Files.createDirectories(src);

@@ -19,7 +19,7 @@ public final class LobbyJoinTest {
     }
 
     static void testCreatingALobbyHostsJoinsAndIsFoundAndAGuestGetsInWithThePassword() throws Exception {
-        LobbyLink.init(Files.createTempDirectory("nokiaemu-lobbytest"));
+        LobbyLink.init(nokiaemu.TestMain.tempDir("nokiaemu-lobbytest"));
         LobbyLink.localOnly = true;
         try {
             LobbyLink.create("Ana", "Friends", "secret", false);
@@ -80,7 +80,7 @@ public final class LobbyJoinTest {
     }
 
     static void testACallsPicturesAreDrawnOnThePhonesOwnScreenAndLeaveItsTitleAndSoftKeysFree() throws Exception {
-        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(Files.createTempDirectory("nokiaemu-calltest"), "lobby");
+        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(nokiaemu.TestMain.tempDir("nokiaemu-calltest"), "lobby");
         CallWindow[] pair = new CallWindow[2];
         pair[0] = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> pair[1].remote(jpeg), settings);
         pair[1] = new CallWindow(null, "Ana", "Nokia N95 8GB", "0722000095", d -> { }, jpeg -> pair[0].remote(jpeg), settings);
@@ -116,7 +116,7 @@ public final class LobbyJoinTest {
     }
 
     static void testACameraChosenAfterTheCallEndedStaysOff() throws Exception {
-        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(Files.createTempDirectory("nokiaemu-calltest"), "lobby");
+        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(nokiaemu.TestMain.tempDir("nokiaemu-calltest"), "lobby");
         java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
         CallWindow c = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> sent.incrementAndGet(), settings);
         c.beginLocal();

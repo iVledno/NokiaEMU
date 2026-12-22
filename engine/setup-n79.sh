@@ -27,6 +27,7 @@ for part in core language customer; do
 done
 cd "$ENGINE"
 [ -f models/$DEVICE/model.toml ] || die "the engine has no model for this phone yet: run engine/setup.sh again (it applies engine patch 0044)"
+grep -q 'slidehal' models/$DEVICE/model.toml || die "the engine has no lens cover switch for this phone yet: run engine/setup.sh again (it applies engine patch 0046)"
 grep -q 'nokia-n79-' src/adaptation/n95camera/build.sh 2> /dev/null || die "the engine has no camera for this phone yet: run engine/setup.sh again (it applies engine patch 0044)"
 
 if ! ls -d roms/RM-348/30.019/ > /dev/null 2>&1; then

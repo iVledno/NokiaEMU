@@ -1,0 +1,2937 @@
+diff --git a/models/nokia-5800-rm356/model.toml b/models/nokia-5800-rm356/model.toml
+index 5186c54..4722468 100644
+--- a/models/nokia-5800-rm356/model.toml
++++ b/models/nokia-5800-rm356/model.toml
+@@ -163,7 +163,7 @@ name = "d_display"
+ kind = "ldd"
+ family = "nokia-omap2"
+ role = "DisplayDriver (board config: 27 caps words, portrait panel, 960-byte stride)"
+-config = { panel = 1, top_right = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked black)
++config = { panel = 1, top_right = 1, posting = 1 }                     # posting: the overlay controls 15..22 the video player draws with (H-nokia-video-overlay); the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked black)
+ 
+ [[standins]]
+ name = "secldd"
+@@ -313,6 +313,41 @@ new = "c0 b4 1f 1f 02 00 ff 4b 20 10"
+ encoding = "hex"
+ hack = "H-5800-video-swenc"
+ 
++# H-nokia-video-codecrules, H-5800-video-swdec: playing clips ("Unable to play media clip"), as on the 6210 Navigator
++# (see its model.toml): the player's codec rules send clips above 176x144 to the video accelerator (IVE), which has no
++# model here; now they name the phone's own software decoders, and IVE's decoder entry goes out of their way.
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFA"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFB"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 Baseline 176x144 0x102073ef 0x10273417 0x10204BFC"
++new = "H264 Baseline 176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "be b4 1f 10 05 00 fb 4b 20 10"
++new = "be b4 1f 1f 05 00 fb 4b 20 10"
++encoding = "hex"
++hack = "H-5800-video-swdec"
++
+ # H-n95-camera: our CCamera (src/adaptation/n95camera, built with the newer camera API, n95camera2.h) behind
+ # ECam.dll's entry points (camera-patches.txt). The firmware's own goes through CamServerCore.exe to camldd/campdd,
+ # which have no hardware here: the Camera application dies at start without this.
+diff --git a/models/nokia-6210n-rm367/code-patches.txt b/models/nokia-6210n-rm367/code-patches.txt
+index 5f08750..88213a0 100644
+--- a/models/nokia-6210n-rm367/code-patches.txt
++++ b/models/nokia-6210n-rm367/code-patches.txt
+@@ -6,3 +6,8 @@
+ # controller's MvrcSetAudioEnabledL passes EFalse to CCMRMediaRecorder::SetAudioEnabledL whatever the Camera asks:
+ # movs r1,r5 -> movs r1,#0. The same patch as the N95's and the 5800's.
+ CAMCCONTROLLER.DLL+0xdb0  2900  0021   # MvrcSetAudioEnabledL: always off  [H-6210n-video-noaudio]
++#
++# H-6210n-no-activation: pacontroller.exe takes a new phone through its welcome steps: at every start, about two minutes
++# after the home screen, "Welcome to your new phone" comes up and the menu waits for it. Its way out for "nothing to do"
++# is taken instead, as on the N79 (H-n79-no-activation): bl -> movs r0,#0; nop.
++PACONTROLLER.EXE+0x216  fff7bbff  0020c046   # [H-6210n-no-activation]
+diff --git a/models/nokia-6210n-rm367/model.toml b/models/nokia-6210n-rm367/model.toml
+index 665e89c..8148bf5 100644
+--- a/models/nokia-6210n-rm367/model.toml
++++ b/models/nokia-6210n-rm367/model.toml
+@@ -124,7 +124,7 @@ patchsets = ["platform", "sym92", "policy"]
+ missing_drivers = ["karap.dll", "keypad_exp.dll", "minkda.ldd", "esound.ldd", "accelerometerldd.ldd",
+                    "accelerometerpdd.pdd", "naviscrollldd.ldd", "naviscrollpdd.pdd", "camldd.ldd", "campdd.pdd",
+                    "camsecondarypdd.pdd", "wlanldd.ldd", "wlanpdd.pdd", "pltwlanpdd.pdd", 
+-                   "medsd.pdd", "magnetometerldd.ldd", "magnetometerpdd.pdd", "usbisa.ldd", "eusbc.ldd", "mobilecrashdriver.ldd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
++                   "medsd.pdd", "magnetometerldd.ldd", "magnetometerpdd.pdd", "usbisa.ldd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
+ 
+ [kernel.lcd]
+ target = "lcd_portrait"
+@@ -164,7 +164,10 @@ name = "d_display"
+ kind = "ldd"
+ family = "nokia-omap2"
+ role = "DisplayDriver (board config: 27 caps words, portrait panel, 960-byte stride)"
+-config = { panel = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked)
++# panel: the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked);
++# posting: the overlay controls 15..22 the video player draws with (H-nokia-video-overlay);
++# top_right: a turned picture's top is at the screen's right edge, as on the N79: only so do the arrow keys fit it
++config = { panel = 1, posting = 1, top_right = 1 }
+ 
+ [[standins]]
+ name = "secldd"
+@@ -190,6 +193,26 @@ kind = "ldd"
+ family = "nokia-rapido"
+ role = "MdaifDriver (RAPIDO audio): start-up controls 5/2/10/7/6, silent (docs/devices/nokia-5730-rm465/rapido-audio.md)"
+ 
++# Without a working USB client driver usbsvr's !usbman died -1 again and again, and with it the Music player's
++# MPXHarvesterServer (-1), so the Music player never opened. The same two drivers as the 808 and the SE P1i.
++[[standins]]
++name = "usbcc"
++kind = "kext"
++family = "common"
++role = "usbcc.dll: EPL's USB client layer on a no-hardware controller, no cable ever (H-usbc-null)"
++
++[[standins]]
++name = "eusbc"
++kind = "ldd"
++family = "common"
++role = "eusbc.ldd: EPL's USB client LDD on usbcc's null controller: usbsvr (usbman) and UsbWatcher need a working one"
++
++[[standins]]
++name = "mobilecrashdriver"
++kind = "ldd"
++family = "common"
++role = "MobileCrash driver: no crash data; controls KErrNone, requests stay pending (mc_useragent died KERN-EXEC 0 without it)"
++
+ # Acceleration sensor and compass: the sensor server's own plug-ins (accssy.dll as on the 5800, magnetometer_ssy.dll,
+ # tiltcompensationssy.dll) over our drivers. The heading: qom-set /machine/sensor switches <degrees << 16>.
+ [[standins]]
+@@ -284,6 +307,15 @@ sim_service_status = { "0x01" = 0x01 }
+ code_patches = ["code-patches.txt", "camera-patches.txt"]   # H-6210n-video-noaudio; H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
+ files = [{ rom = "Sys/Data/ESTARTCOMP.TXT", local = "ESTARTCOMP.TXT" }]
+ 
++# H-6210n-sensors-on: the setting Sensors (Settings, General, Sensor settings) is Off on a new 6210 and then the picture
++# never turns with the phone. It is On from the start here, as on the N79 and N86 (repository 0x10282DF0, key 1).
++[[rom.rofs_patches]]
++image = 2
++path = "private/10202be9/10282DF0.txt"
++old = "0x1 int 0 0"
++new = "0x1 int 1 0"
++hack = "H-6210n-sensors-on"
++
+ # H-6210n-video-swenc: the video recorder takes the first video encoder that lists the wanted format, and that is
+ # "IVE Video Encode MPEG4/H263 Hw Device" (ivevideoencodehwdevice.2.dll): the OMAP's video accelerator, which has
+ # nothing to talk to here. Its entry in the plug-in registry (ROFS1's ecom-0-0.spi) gets an interface UID nobody asks
+@@ -297,6 +329,48 @@ new = "c0 b4 1f 1f 02 00 ff 4b 20 10"
+ encoding = "hex"
+ hack = "H-6210n-video-swenc"
+ 
++# H-nokia-video-codecrules: the Helix player's own codec rules (one line per format: picture size, then decoder and
++# post-processor up to that size, then the two for larger pictures). The larger ones name the video accelerator (IVE),
++# which has no model here, so every clip above 176x144 was refused with "Unable to play media clip" - also the phone's
++# own recordings (640x480) [V 2026-12-22, 6210 Navigator]. Now both name the phone's software decoders:
++# 0x10206674 = ARMMP4H263DECHWDEVICE (H.263, MPEG-4), 0x102073ef = H264Decoder_11.
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFA"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFB"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 Baseline 176x144 0x102073ef 0x10273417 0x10204BFC"
++new = "H264 Baseline 176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++# H-6210n-video-swdec: the same for playing: "IVE Video Decode MPEG4 Hw Device" (ivevideodecodehwdevice.dll) goes out of
++# the way of the phone's own software decoders (ARMMP4H263DECHWDEVICE.DLL, H264Decoder_11.dll). 0x101FB4BE = video
++# decoder. Used together with H-nokia-video-codecrules; not tested without it. The picture itself goes to the screen
++# through the display driver's posting (overlay) controls: d_display posting = 1 above; without them the video
++# post-processor cannot start and the player registers no video format at all ("Unable to play media clip").
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "be b4 1f 10 03 00 fb 4b 20 10"
++new = "be b4 1f 1f 03 00 fb 4b 20 10"
++encoding = "hex"
++hack = "H-6210n-video-swdec"
++
+ # H-n95-camera, H-n95-gps, H-n95-fm: our camera, GPS receiver and FM tuner (src/adaptation/n95camera) behind the
+ # firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll, in the empty stretch of the core below
+ # the kernel (0x80024ae0..0x80042cb0 is zero in 05.501 [V]).
+diff --git a/models/nokia-n73-rm133/model.toml b/models/nokia-n73-rm133/model.toml
+index 4966b5e..6860ddf 100644
+--- a/models/nokia-n73-rm133/model.toml
++++ b/models/nokia-n73-rm133/model.toml
+@@ -39,6 +39,14 @@ path = "Sys/Bin/CAMCCONTROLLER.DLL"
+ built = "n95camera/psy/CAMCCONTROLLER.DLL"
+ hack = "H-n95-video-noaudio"
+ 
++# H-n73-front-review: the camera engine makes the review picture of a front-camera photo from the photo itself
++# (src/adaptation/n95camera/build.sh says why)
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/CAEENGINE.DLL"
++built = "n95camera/psy/CAEENGINE.DLL"
++hack = "H-n73-front-review"
++
+ # H-n95-camera: our CCamera behind ECam.dll's entry points, in the free space between our ROM directory and the
+ # first firmware file (0xf8003000..0xf8094270)
+ [[rom.blobs]]
+diff --git a/models/nokia-n79-rm348/code-patches.txt b/models/nokia-n79-rm348/code-patches.txt
+index 9020379..e9f10bc 100644
+--- a/models/nokia-n79-rm348/code-patches.txt
++++ b/models/nokia-n79-rm348/code-patches.txt
+@@ -5,3 +5,9 @@
+ # DSP) and the recorder would wait for it. CAMCCONTROLLER's MvrcSetAudioEnabledL passes EFalse on whatever the Camera
+ # asks: movs r1,r5 -> movs r1,#0. The same patch as the 5800's (+0xee2 there) and the N95's.
+ CAMCCONTROLLER.DLL+0xdb0  2900  0021   # MvrcSetAudioEnabledL: always off  [H-n79-video-noaudio]
++
++# H-n79-no-activation: pacontroller.exe takes a new phone through its welcome steps: at every start, a minute or two after
++# the home screen, the full-screen question "Welcome to your new phone. Learn about its features and how to set it up?"
++# came up, also after No, because the steps after it (Nokia's registration service, long gone) never end. The program's own
++# way out for "nothing to do" is taken instead, as on the N86 (H-n86-no-activation): bl 0x820ce608 -> movs r0,#0; nop.
++PACONTROLLER.EXE+0x216  fff7bbff  0020c046   # [H-n79-no-activation]
+diff --git a/models/nokia-n79-rm348/model.toml b/models/nokia-n79-rm348/model.toml
+index 5a5feed..334b03f 100644
+--- a/models/nokia-n79-rm348/model.toml
++++ b/models/nokia-n79-rm348/model.toml
+@@ -96,6 +96,10 @@ kind = "composite"
+ flags = "FS_COMPOSITE"
+ 
+ # ---------------------------------------------------------------------------------------------
++[board.accelerometer]                      # syborg-sensor; the driver info block accssy.dll asks for (control 5): without it accssy
++# found no channel, never asked for a sample and the screen never turned
++info = "10=01000000,2c=01000000,78=01000000"   # XYZ, wake-up, double tap channels present, as on the 5800
++
+ [hardware]
+ wlan = true                                # wlanldd/wlanpdd in the core [V]
+ bluetooth = true
+@@ -119,7 +123,7 @@ patchsets = ["platform", "sym92", "policy"]
+ missing_drivers = ["karap.dll", "keypad_exp.dll", "minkda.ldd", "esound.ldd",
+                    "naviscrollldd.ldd", "naviscrollpdd.pdd", "camldd.ldd", "campdd.pdd",
+                    "camsecondarypdd.pdd", "pltwlanpdd.pdd",
+-                   "medsd.pdd", "mobilecrashdriver.ldd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
++                   "medsd.pdd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
+ 
+ [kernel.lcd]
+ target = "lcd_portrait"
+@@ -159,7 +163,9 @@ name = "d_display"
+ kind = "ldd"
+ family = "nokia-omap2"
+ role = "DisplayDriver (board config: 27 caps words, portrait panel, 960-byte stride)"
+-config = { panel = 1 }                     # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked)
++# top_right: a turned picture's top is at the screen's right edge, as on the 5800 and N86: the phone is held with its right
++# side (the camera key) up, which is what the rules turn on (DisplayRightUp), and the arrow keys then match the picture
++config = { panel = 1, posting = 1, top_right = 1 }      # the panel shows only what ctl 9/8 posted, as the real driver (2026-11-13: half-drawn redraws blinked)
+ 
+ [[standins]]
+ name = "secldd"
+@@ -213,6 +219,36 @@ family = "common"
+ hack = "H-wlan-hostbridge"
+ role = "wlanpdd.pdd: empty physical device \"wlan.phys\" the engine loads before the LDD"
+ 
++# The lens cover's state: Nokia's switch.dll answers HAL group 29, function 3 (1 = open). The Camera asks it when it starts
++# (CamMojave.exe 0x14212 -> 0xfe78 [V]) and takes the front camera when the cover is closed or nobody answers: without this
++# the cover opened the front camera, whose camera key takes no photo. switches = 8: number 3 is the N79's only switch [V].
++[[standins]]
++name = "slidehal"
++kind = "kext"
++family = "common"
++config = { switches = 8 }
++role = "HAL group 29 of Nokia's switch.dll: is the lens cover open"
++
++# Without a working USB client driver usbsvr's !usbman died -1 again and again, and with it the Music player's
++# MPXHarvesterServer (-1), so the Music player never opened. The same two drivers as the 808 and the SE P1i.
++[[standins]]
++name = "usbcc"
++kind = "kext"
++family = "common"
++role = "usbcc.dll: EPL's USB client layer on a no-hardware controller, no cable ever (H-usbc-null)"
++
++[[standins]]
++name = "eusbc"
++kind = "ldd"
++family = "common"
++role = "eusbc.ldd: EPL's USB client LDD on usbcc's null controller: usbsvr (usbman) and UsbWatcher need a working one"
++
++[[standins]]
++name = "mobilecrashdriver"
++kind = "ldd"
++family = "common"
++role = "MobileCrash driver: no crash data; controls KErrNone, requests stay pending (mc_useragent died KERN-EXEC 0 without it)"
++
+ # Acceleration sensor: accssy.dll of the core opens accelerometerldd.ldd, as on the 5800.
+ [[standins]]
+ name = "accelerometer"
+@@ -291,6 +327,35 @@ new = "c0 b4 1f 1f 02 00 ff 4b 20 10"
+ encoding = "hex"
+ hack = "H-n79-video-swenc"
+ 
++# H-nokia-video-codecrules: the Helix player's own codec rules (one line per format: picture size, then decoder and
++# post-processor up to that size, then the two for larger pictures). The larger ones name the video accelerator (IVE),
++# which has no model here, so every clip above 176x144 was refused with "Unable to play media clip" - also the phone's
++# own recordings (640x480) [V 2026-12-22, 6210 Navigator]. Now both name the phone's software decoders:
++# 0x10206674 = ARMMP4H263DECHWDEVICE (H.263, MPEG-4), 0x102073ef = H264Decoder_11.
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFA"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFB"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 Baseline 176x144 0x102073ef 0x10273417 0x10204BFC"
++new = "H264 Baseline 176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
+ # H-n79-video-swdec: the same for playing: "IVE Video Decode" (ivevideodecodehwdevice.2.dll) goes out of the way of the
+ # phone's own software decoders and post-processor (ARMMP4H263DECHWDEVICE, H264Decoder_11, ARMPOSTPROCHWDEVICE).
+ # 0x101FB4BE = video decoder. This does NOT make clips play: with and without it the player says "Invalid clip. Operation
+diff --git a/models/nokia-n82-rm313/model.toml b/models/nokia-n82-rm313/model.toml
+index 2966418..d9196ec 100644
+--- a/models/nokia-n82-rm313/model.toml
++++ b/models/nokia-n82-rm313/model.toml
+@@ -301,6 +301,9 @@ hack = "H-n95-video-swenc"
+ # firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll. The N82's four files are the N95 8GB's
+ # byte for byte in size and layout, so the N95's bindings apply. The blob sits in the gap between our kernel-side
+ # files (end near 0x8032d000) and the firmware's user side (0x80388940).
++# H-n95-video-play (src/adaptation/n95camera/n95video.cpp, in the same blob): the players' decoder and picture output for
++# MPEG-4 and H.263 clips, behind IvaMp4dechwdevice.dll and IvaPostprochwdevice.dll (the OMAP video accelerator, not
++# modelled); the decoding is done by the ROM's own PacketVideo decoder for the ARM.
+ [[rom.blobs]]
+ at = 0x80370000
+ built = "n95camera/n95camera.bin"
+diff --git a/models/nokia-n86-rm484/model.toml b/models/nokia-n86-rm484/model.toml
+index 32b04d8..4f8249a 100644
+--- a/models/nokia-n86-rm484/model.toml
++++ b/models/nokia-n86-rm484/model.toml
+@@ -164,7 +164,7 @@ role = "DisplayDriver (board config: 27 caps words, portrait panel, 960-byte str
+ # top_right: a turned picture's top is at the screen's right edge, as on the 5800: the phone is held with its right side
+ # (the camera key) up. The firmware turns the arrow keys that way in every landscape picture: Right moves up, Left moves
+ # down [V run 2026-12-22: menu grid with the media slide open, the Camera's Options list]
+-config = { panel = 1, top_right = 1 }      # panel: only what ctl 9/8 posted, as the real driver: steady ctl 9 (748 in 160 s) in a 2026-11-17 log (roadmap "display panel model")
++config = { panel = 1, posting = 1, top_right = 1 }      # panel: only what ctl 9/8 posted, as the real driver: steady ctl 9 (748 in 160 s) in a 2026-11-17 log (roadmap "display panel model")
+ 
+ [[standins]]
+ name = "secldd"
+@@ -344,6 +344,51 @@ new = "be b4 1f 1f 06 00 fb 4b 20 10"
+ encoding = "hex"
+ hack = "H-n86-video-swdec"
+ 
++# H-nokia-video-codecrules: the Helix player's own codec rules (one line per format: picture size, then decoder and
++# post-processor up to that size, then the two for larger pictures). The larger ones name the video accelerator (IVE),
++# which has no model here, so every clip above 176x144 was refused with "Unable to play media clip" - also the phone's
++# own recordings (640x480) [V 2026-12-22, 6210 Navigator]. Now both name the phone's software decoders:
++# 0x10206674 = ARMMP4H263DECHWDEVICE (H.263, MPEG-4), 0x102073ef = H264Decoder_11.
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFA"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "0x10206674 0x10273417 0x10204BFB"
++new = "0x10206674 0x10273417 0x10206674"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 Baseline 176x144 0x102073ef 0x10273417 0x10204C34"
++new = "H264 Baseline 176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 Main     176x144 0x102073ef 0x10273417 0x10204C34"
++new = "H264 Main     176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
++[[rom.rofs_patches]]
++image = 1
++path = "Resource/R1_Mobile_4_0_Platform.cfg"
++old = "H264 High     176x144 0x102073ef 0x10273417 0x10204C34"
++new = "H264 High     176x144 0x102073ef 0x10273417 0x102073ef"
++encoding = "ascii"
++hack = "H-nokia-video-codecrules"
++
+ # H-n95-camera, H-n95-gps, H-n95-fm: our camera, GPS receiver and FM tuner (src/adaptation/n95camera) behind the
+ # firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll, in the empty stretch of the core below
+ # the kernel (0x800180f8..0x80042cb8 is zero in 20.115 [V]).
+diff --git a/src/adaptation/n95camera/build.sh b/src/adaptation/n95camera/build.sh
+index 383abb9..c646dce 100755
+--- a/src/adaptation/n95camera/build.sh
++++ b/src/adaptation/n95camera/build.sh
+@@ -39,20 +39,21 @@ case "$DEV" in
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL) ;;
+   # the N73 (Symbian 9.1): the same nine-export ECam.dll and Camera application (CamMojave) as the N95's, portrait panel;
+   # no GPS; the FM tuner library is a file of ROFS
+-  nokia-n73-*) UNITS=(n95camera n95fm); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Fm_NewL)
++  nokia-n73-*) UNITS=(n95camera n95fm); FLAGS=(-DCAM_TURNED_GC -DCAM_FRONT_JPEG); KEEP=(-u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL) ;;
+   # the N82 is the N95 8GB's software on an upright panel: the same bindings, and the screen device is told when the
+   # Camera turns the screen (CAM_TURNED_GC)
+-  nokia-n82-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+-    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
++  # both play clips through n95video.cpp: the factory words of the video accelerator's two DevVideo plug-ins lead to it
++  nokia-n82-*) UNITS=(n95camera n95gps n95fm n95video); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL -u N95Vid_NewDecoder -u N95Vid_NewPostProc)
++    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL IvaMp4dechwdevice.dll+0x54a8=N95Vid_NewDecoder IvaPostprochwdevice.dll+0x4b98=N95Vid_NewPostProc) ;;
+   # the 6210 Navigator: ECam.dll has 18 exports as on the 5800 (the newer API's 8, 9, 15 and 17 are bound too); its GPS
+   # plug-ins and FM tuner library are files of the core with the N95's layout, so the N95's bindings apply
+   nokia-6210n-*|nokia-n79-*|nokia-n86-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_OBS2 -DCAM_TURNED_GC -DFM_ENH)
+     KEEP=(-u N95Cam_New2L -u N95Cam_NewDuplicate2L -u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL 8=N95Cam_NewDuplicate2L 9=N95Cam_New2L 15=N95Cam_NewDuplicate2L 17=N95Cam_New2L nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+   # the N95 also gets the FM tuner (n95fm.cpp) behind FmRadioTunerControl.dll's one export
+-  *) UNITS=(n95camera n95gps n95fm); FLAGS=(); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+-    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
++  *) UNITS=(n95camera n95gps n95fm n95video); FLAGS=(); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL -u N95Vid_NewDecoder -u N95Vid_NewPostProc)
++    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL IvaMp4dechwdevice.dll+0x54a8=N95Vid_NewDecoder IvaPostprochwdevice.dll+0x4b98=N95Vid_NewPostProc) ;;
+ esac
+ # the N86 8MP's Camera asks for the 3264x2448 picture its table begins with (campics.py makes the file for this phone only)
+ case "$DEV" in nokia-n86-*) FLAGS+=(-DCAM_8MP) ;; esac
+@@ -93,4 +94,11 @@ esac
+ # says why): MvrcSetAudioEnabledL always passes EFalse
+ case "$DEV" in nokia-e71-*|nokia-6121c-*) NOAUDIO=0xd50:2900:0021 ;; nokia-n73-*) NOAUDIO=0xd2e:2900:0021 ;; *) NOAUDIO= ;; esac
+ [ -z "$NOAUDIO" ] || python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/CAMCCONTROLLER.DLL --patch "$NOAUDIO" --out "$OUT/psy/CAMCCONTROLLER.DLL"
++# H-n73-front-review: the N73's camera engine makes the review picture of a photo from its Exif thumbnail, also for the
++# front camera's plain JPEG, which has none, and then hands its converter a null pointer. In this copy it looks at the
++# format of the capture instead (thumbnail for Exif, the photo itself for plain JPEG), so the front camera can give the
++# JPEG (CAM_FRONT_JPEG). With a bitmap in its place the review showed the top left part of the photo, unscaled.
++case "$DEV" in nokia-n73-*)
++  python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/CAEENGINE.DLL --patch 0x3162:0295006e01281fd1:8420205820281fd1 --out "$OUT/psy/CAEENGINE.DLL" ;;
++esac
+ ls -la "$OUT/n95camera.bin"
+diff --git a/src/adaptation/n95camera/glue.py b/src/adaptation/n95camera/glue.py
+index af009ea..5185eee 100755
+--- a/src/adaptation/n95camera/glue.py
++++ b/src/adaptation/n95camera/glue.py
+@@ -38,6 +38,22 @@ BY_ORDINAL = {
+     'n95gps_pos_dtor': ('epospluginfw.dll', 12),            # CPositioner::~CPositioner()
+     'n95gps_pos_baseconstruct': ('epospluginfw.dll', 2),    # CPositioner::BaseConstructL(TAny*)
+     'n95gps_pos_status': ('epospluginfw.dll', 4),           # CPositioner::PositionerStatus()
++    # DevVideo.dll (n95video.cpp) [V: the code of these exports, and the calls of the firmware's own plug-ins]
++    '_ZN17CVideoDecoderInfo4NewLE4TUidRK7TDesC16S3_8TVersionRK6TArrayIP22CCompressedVideoFormatEiiRK5TSizejRKS5_I19TPictureRateAndSizeEiiRK6TDesC8SK_': ('DevVideo.dll', 77),
++    '_ZN17TVideoInputBufferC1Ev': ('DevVideo.dll', 86),
++    '_ZN18CPostProcessorInfo4NewLE4TUidRK7TDesC16S3_8TVersionRK6TArrayI24TUncompressedVideoFormatERKS5_ImEiiRK21TYuvToRgbCapabilitiesmiRKS5_I12TScaleFactorEiRK6TDesC8': ('DevVideo.dll', 166),
++    '_ZN22CCompressedVideoFormat4NewLERK6TDesC8S2_': ('DevVideo.dll', 178),
++    '_ZN23CMMFVideoDecodeHwDeviceC2Ev': ('DevVideo.dll', 185),
++    '_ZN23CMMFVideoDecodeHwDeviceD2Ev': ('DevVideo.dll', 188),
++    '_ZN25CMMFVideoPostProcHwDeviceC2Ev': ('DevVideo.dll', 203),
++    '_ZN25CMMFVideoPostProcHwDeviceD2Ev': ('DevVideo.dll', 206),
++}
++
++# functions inside a ROM file that it does not export: symbol -> (ROM file, offset from the file's start, its first
++# bytes, checked, Thumb)
++BY_OFFSET = {
++    # pvmp4h263decodermdfwrapper.dll: makes PacketVideo's decoder object (n95video.cpp, IPvCore)
++    'n95vid_core_new': ('pvmp4h263decodermdfwrapper.dll', 0x1108, '10b500f03bf8040002d1652000f089f9', True),
+ }
+ 
+ 
+@@ -99,6 +115,14 @@ def cmd_imports(a):
+             dll, o = BY_ORDINAL[sym]
+             rows.append((sym, dll, o, rom.exports(dll)[1][o - 1]))
+             continue
++        if sym in BY_OFFSET:
++            dll, off, first, thumb = BY_OFFSET[sym]
++            at = rom.files[dll.lower()] + off
++            code = rom.img[at - B:at - B + len(first) // 2].hex()
++            if code != first:
++                raise SystemExit('glue: %s is not at %s+0x%x: %s' % (sym, dll, off, code))
++            rows.append((sym, dll, 0, at | thumb))
++            continue
+         for dll, t in tables:
+             if sym in t:
+                 _, ex = rom.exports(dll)
+@@ -129,7 +153,7 @@ def cmd_patches(a):
+             name, _, off = o.partition('+')
+             at = rom.files[name.lower()] + int(off, 16)
+             old = rom.word(at)
+-            hack = '[H-n95-gps]' if 'gps' in name.lower() else '[H-n95-camera]'
++            hack = '[H-n95-gps]' if 'gps' in name.lower() else '[H-n95-video-play]' if name.startswith('Iva') else '[H-n95-camera]'
+             out.append('%08x  %s  %s   # %s+%s -> %s  %s' % (at, struct.pack('<I', old).hex(), struct.pack('<I', syms[sym]).hex(), name, off, sym, hack))
+             print('glue: %s+%s (was 0x%08x) -> %s (0x%08x)' % (name, off, old, sym, syms[sym]))
+             continue
+diff --git a/src/adaptation/n95camera/n95camera.cpp b/src/adaptation/n95camera/n95camera.cpp
+index 22f480a..63c1d32 100755
+--- a/src/adaptation/n95camera/n95camera.cpp
++++ b/src/adaptation/n95camera/n95camera.cpp
+@@ -1119,7 +1119,12 @@ void CN95Cam::DoCapture()
+ 	// JPEG data here, the engine (CaeEngine, snapshot from the thumbnail) looks for an Exif thumbnail only in Exif
+ 	// captures and hands CaeStillConverter a null pointer: the Camera application dies. (The N95's engine, that is:
+ 	// an application with the newer observer takes the encoded data itself and has no use for a bitmap.)
++	// The N73's engine is corrected instead (build.sh, H-n73-front-review) and gets the JPEG (CAM_FRONT_JPEG).
++#ifdef CAM_FRONT_JPEG
++	if (iCapFormat == EFormatJpeg || iCapFormat == EFormatExif)
++#else
+ 	if ((iCapFormat == EFormatJpeg || iCapFormat == EFormatExif) && !(iIndex && iCapFormat == EFormatJpeg && !iObs2))
++#endif
+ 		{
+ 		TBuf<64> name;
+ 		name.Format(KStillFile, size.iWidth, size.iHeight);
+diff --git a/src/adaptation/n95camera/n95video.cpp b/src/adaptation/n95camera/n95video.cpp
+new file mode 100644
+index 0000000..50ea306
+--- /dev/null
++++ b/src/adaptation/n95camera/n95video.cpp
+@@ -0,0 +1,1176 @@
++// Copyright (c) 2026 qembian contributors. Licensed under the Eclipse Public License v1.0.
++//
++// Nokia N95 8GB and N82 clip playback: our video decoder and picture output behind the firmware's plug-ins
++// (hack H-n95-video-play).
++//
++// These phones play clips through the OMAP2420's video accelerator: IvaMp4dechwdevice.dll (the only decoder that is
++// registered for MPEG-4 and H.263) and IvaPostprochwdevice.dll (the only post-processor: scaling, YUV to RGB and
++// putting the picture on the screen) hand everything to programs on the accelerator's DSP, which is not modelled, so
++// every clip ended in "Unable to play media clip". (The 6124 classic and the E71 have no such chip: their firmware has
++// a decoder for the ARM that also shows the pictures.) The factory pointers of the two plug-ins are redirected to
++// N95Vid_NewDecoder and N95Vid_NewPostProc below (glue.py patches); the players, the clip reader, the sound and
++// DevVideo.dll stay the phone's own.
++//
++// The decoding itself is the phone's as well: the ROM has PacketVideo's MPEG-4/H.263 decoder for the ARM
++// (pvmp4h263decodermdfwrapper.dll). Its DevVideo plug-in cannot be used as it is (it has no formats registered, refuses
++// ConfigureDecoderL, a clock and a post-processor), so this code uses the decoder object inside it (its factory
++// function is n95vid_core_new, a place in that file that glue.py checks), whose interface is IPvCore.
++//
++// Part of the n95camera ROM blob (build.sh): read-only, no writable static data, no unwind tables. So nothing here may
++// leave; the only leaving functions called are the two information objects' NewL (out of memory only).
++#include <e32base.h>
++#include <e32debug.h>
++#include <e32math.h>
++#include <fbs.h>
++#include <bitdev.h>
++#include <bitstd.h>
++#include <w32std.h>
++#include <mmf/devvideo/videoplayhwdevice.h>
++
++#define LOG(a...) RDebug::Print(a)
++
++// PacketVideo's decoder object [V pvmp4h263decodermdfwrapper.dll +0xff2c: its functions, and its plug-in's calls of them]
++class IPvCore
++	{
++public:
++	virtual ~IPvCore() {}																	// 0, 4
++	// aMode: 1 = MPEG-4 (aVol: the VOL header), 0 = H.263 (aWidth and aHeight: the size)
++	virtual TBool Init(TUint8** aVol, TInt* aVolSize, TInt aLayers, TInt* aWidth, TInt* aHeight, TInt* aMode) = 0;
++	virtual void CleanUp() = 0;																// c
++	virtual TBool Decode(TUint8** aData, TUint32* aTime, TInt* aSize, TUint32* aUseTime, TUint8* aYuv) = 0;
++	virtual TBool F14() = 0;
++	virtual TBool F18() = 0;
++	virtual TUint8* F1c() = 0;
++	virtual TBool F20() = 0;
++	virtual TBool F24() = 0;
++	virtual void SetReferenceYuv(TUint8* aYuv) = 0;											// 28: clears it, too
++	virtual void Dimensions(TInt* aWidth, TInt* aHeight) = 0;								// 2c
++	virtual void SetPostProcType(TInt aType) = 0;											// 30
++	};
++extern "C" IPvCore* n95vid_core_new();
++
++static const TUint32 KDecUid = 0x102066f9;			// IvaMp4dechwdevice.dll's implementation
++static const TUint32 KPpUid = 0x102066eb;			// IvaPostprochwdevice.dll's
++static const TInt KOurDecoder = 0x4e564944;			// CustomInterface: our own post-processor asks our decoder for itself
++static const TInt KFrames = 5;						// decoded pictures: one is the reference, the rest wait for their time
++static const TInt KInputs = 6;
++static const TInt KInputSize = 64 * 1024;
++static const TInt KIdlePoll = 20000;				// longest sleep while pictures wait (the clock may stand still or jump)
++
++class CSwPostProc;
++
++struct SFrame
++	{
++	TUint8* iYuv;
++	TInt64 iTime;
++	TInt iW, iH;				// what is shown
++	TInt iPitch, iRows;			// what is stored: whole macroblocks
++	SFrame* iNext;				// in the queue
++	TBool iQueued;
++	TBool iGiven;				// given to the player itself (no post-processor: iPicture)
++	TVideoPicture* iPicture;
++	TPtr8* iData;
++	TVideoPictureHeader* iHeader;
++	};
++
++struct SInput
++	{
++	TVideoInputBuffer* iBuf;
++	TUint8* iMem;
++	TInt iSize;
++	TInt iState;				// 0 free, 1 with the player, 2 waiting for the decoder
++	TUint iOrder;
++	};
++
++class CSwDecoder;
++// Above the standard priority: the player's own active object is always ready to run and would never let it in. It stops by
++// itself when there is no input left or all pictures wait.
++class CDecodeRun : public CActive
++	{
++public:
++	CDecodeRun(CSwDecoder* aOwner) : CActive(EPriorityUserInput), iOwner(aOwner) { CActiveScheduler::Add(this); }
++	~CDecodeRun() { Cancel(); }
++	void Kick()
++		{
++		if (!IsActive())
++			{ TRequestStatus* s = &iStatus; iStatus = KRequestPending; SetActive(); User::RequestComplete(s, KErrNone); }
++		}
++	void RunL();
++	void DoCancel() {}
++private:
++	CSwDecoder* iOwner;
++	};
++
++class CSwDecoder : public CMMFVideoDecodeHwDevice
++	{
++public:
++	CSwDecoder() {}
++	~CSwDecoder();
++	TBool Make();
++	void Step();					// decodes one picture
++	SFrame* First() { return iQueue; }
++	void Drop();					// the first picture in the queue is done with
++	SFrame* Latest() { return iRef >= 0 && iShownOne ? &iFrame[iRef] : NULL; }
++	void Flush();
++	void Failed(TInt aError);
++	// CMMFVideoHwDevice
++	TAny* CustomInterface(TUid aInterface) { return aInterface.iUid == KOurDecoder ? this : NULL; }
++	// CMMFVideoPlayHwDevice
++	CPostProcessorInfo* PostProcessorInfoLC();
++	void GetOutputFormatListL(RArray<TUncompressedVideoFormat>& aFormats);
++	void SetOutputFormatL(const TUncompressedVideoFormat&) {}
++	void SetClockSource(MMMFClockSource*) {}
++	void SetVideoDestScreenL(TBool) {}
++	void SetPostProcessTypesL(TUint32) {}
++	void SetInputCropOptionsL(const TRect&) {}
++	void SetYuvToRgbOptionsL(const TYuvToRgbOptions&, const TYuvFormat&, TRgbFormat) {}
++	void SetYuvToRgbOptionsL(const TYuvToRgbOptions&) {}
++	void SetRotateOptionsL(TRotationType) {}
++	void SetScaleOptionsL(const TSize&, TBool) {}
++	void SetOutputCropOptionsL(const TRect&) {}
++	void SetPostProcSpecificOptionsL(const TDesC8&) {}
++	void Initialize();
++	void CommitL() {}
++	void Revert() {}
++	void StartDirectScreenAccessL(const TRect&, CFbsScreenDevice&, const TRegion&) {}
++	void SetScreenClipRegion(const TRegion&) {}
++	void SetPauseOnClipFail(TBool) {}
++	void AbortDirectScreenAccess() {}
++	TBool IsPlaying() { return iPlaying; }
++	void Redraw() {}
++	void Start() { iPlaying = ETrue; iRun->Kick(); }
++	void Stop() { iPlaying = EFalse; Flush(); }
++	void Pause() { iPlaying = EFalse; }
++	void Resume() { iPlaying = ETrue; iRun->Kick(); }
++	void SetPosition(const TTimeIntervalMicroSeconds& aPos);
++	void FreezePicture(const TTimeIntervalMicroSeconds&) {}
++	void ReleaseFreeze(const TTimeIntervalMicroSeconds&) {}
++	TTimeIntervalMicroSeconds PlaybackPosition();
++	TUint PictureBufferBytes() { return iFrameBytes * KFrames; }
++	void GetPictureCounters(CMMFDevVideoPlay::TPictureCounters& aCounters);
++	void SetComplexityLevel(TUint) {}
++	TUint NumComplexityLevels() { return 1; }
++	void GetComplexityLevelInfo(TUint, CMMFDevVideoPlay::TComplexityLevelInfo& aInfo) { aInfo.iOptions = 0; }
++	void ReturnPicture(TVideoPicture* aPicture);
++	TBool GetSnapshotL(TPictureData&, const TUncompressedVideoFormat&) { return EFalse; }
++	void GetTimedSnapshotL(TPictureData*, const TUncompressedVideoFormat&, const TTimeIntervalMicroSeconds&) {}
++	void GetTimedSnapshotL(TPictureData*, const TUncompressedVideoFormat&, const TPictureId&) {}
++	void CancelTimedSnapshot() {}
++	void GetSupportedSnapshotFormatsL(RArray<TUncompressedVideoFormat>&) {}
++	void InputEnd();
++	// CMMFVideoDecodeHwDevice
++	CVideoDecoderInfo* VideoDecoderInfoLC();
++	TVideoPictureHeader* GetHeaderInformationL(TVideoDataUnitType, TVideoDataUnitEncapsulation, TVideoInputBuffer*) { return NULL; }
++	void ReturnHeader(TVideoPictureHeader*) {}
++	void SetInputFormatL(const CCompressedVideoFormat&, TVideoDataUnitType, TVideoDataUnitEncapsulation, TBool) {}
++	void SynchronizeDecoding(TBool) {}
++	void SetBufferOptionsL(const CMMFDevVideoPlay::TBufferOptions& aOptions) { iOptions = aOptions; }
++	void GetBufferOptions(CMMFDevVideoPlay::TBufferOptions& aOptions) { aOptions = iOptions; }
++	void SetHrdVbvSpec(THrdVbvSpecification, const TDesC8&) {}
++	void SetOutputDevice(CMMFVideoPostProcHwDevice*) {}
++	TTimeIntervalMicroSeconds DecodingPosition() { return TTimeIntervalMicroSeconds(iLastTime); }
++	TUint PreDecoderBufferBytes();
++	void GetBitstreamCounters(CMMFDevVideoPlay::TBitstreamCounters& aCounters) { aCounters.iLostPackets = 0; aCounters.iTotalPackets = iInCount; }
++	TUint NumFreeBuffers();
++	TVideoInputBuffer* GetBufferL(TUint aBufferSize);
++	void WriteCodedDataL(TVideoInputBuffer* aBuffer);
++	void ConfigureDecoderL(const TVideoPictureHeader& aHeader);
++	void SetProxy(MMMFDevVideoPlayProxy& aProxy) { iProxy = &aProxy; }
++private:
++	TInt NextInput() const;			// index + 1 of the oldest waiting buffer, 0 = none
++	TBool Open(const TUint8* aData, TInt aSize);
++	TBool Give(SFrame& aFrame);
++	void Close();
++public:
++	CSwPostProc* iPp;
++	MMMFDevVideoPlayProxy* iProxy;
++	CDecodeRun* iRun;
++	TUint iShown, iSkipped;
++private:
++	IPvCore* iCore;
++	RChunk iChunk;
++	TInt iFrameBytes;
++	SFrame iFrame[KFrames];
++	SFrame* iQueue;
++	TInt iRef;						// the picture the next one is built on
++	TBool iShownOne;
++	SInput iInput[KInputs];
++	TUint iOrder;
++	TUint8* iVol;
++	TInt iVolSize;
++	CMMFDevVideoPlay::TBufferOptions iOptions;
++	TInt64 iLastTime;
++	TUint iInCount, iDecoded, iBad;
++	TBool iPlaying, iEnd;
++	};
++
++class CShowTimer : public CActive
++	{
++public:
++	CShowTimer(CSwPostProc* aOwner) : CActive(EPriorityHigh), iOwner(aOwner) { CActiveScheduler::Add(this); }
++	~CShowTimer() { Cancel(); iTimer.Close(); }
++	TInt Make() { return iTimer.CreateLocal(); }
++	void After(TInt aMicros) { Cancel(); iTimer.After(iStatus, aMicros); SetActive(); }
++	void RunL();
++	void DoCancel() { iTimer.Cancel(); }
++private:
++	CSwPostProc* iOwner;
++	RTimer iTimer;
++	};
++
++class CSwPostProc : public CMMFVideoPostProcHwDevice
++	{
++public:
++	CSwPostProc() {}
++	~CSwPostProc();
++	TBool Make();
++	void Tick();					// shows the picture whose time has come and sleeps until the next one's
++	void Flushed();
++	void Gone() { iDec = NULL; iTimer->Cancel(); }
++	TInt64 Now();
++	// CMMFVideoHwDevice
++	TAny* CustomInterface(TUid aInterface);
++	// CMMFVideoPlayHwDevice
++	CPostProcessorInfo* PostProcessorInfoLC();
++	void GetOutputFormatListL(RArray<TUncompressedVideoFormat>& aFormats);
++	void SetOutputFormatL(const TUncompressedVideoFormat&) {}
++	void SetClockSource(MMMFClockSource* aClock) { iClock = aClock; }
++	void SetVideoDestScreenL(TBool) {}
++	void SetPostProcessTypesL(TUint32) {}
++	void SetInputCropOptionsL(const TRect& aRect);
++	void SetYuvToRgbOptionsL(const TYuvToRgbOptions&, const TYuvFormat&, TRgbFormat) {}
++	void SetYuvToRgbOptionsL(const TYuvToRgbOptions&) {}
++	void SetRotateOptionsL(TRotationType aType);
++	void SetScaleOptionsL(const TSize& aSize, TBool);
++	void SetOutputCropOptionsL(const TRect&) {}
++	void SetPostProcSpecificOptionsL(const TDesC8&) {}
++	void Initialize();
++	void CommitL() { if (iRepaint) Redraw(); }
++	void Revert() {}
++	void StartDirectScreenAccessL(const TRect& aVideoRect, CFbsScreenDevice& aScreenDevice, const TRegion& aClipRegion);
++	void SetScreenClipRegion(const TRegion& aRegion);
++	void SetPauseOnClipFail(TBool) {}
++	void AbortDirectScreenAccess();
++	TBool IsPlaying() { return iPlaying; }
++	void Redraw();
++	void Start();
++	void Stop();
++	void Pause();
++	void Resume();
++	void SetPosition(const TTimeIntervalMicroSeconds& aPos);
++	void FreezePicture(const TTimeIntervalMicroSeconds&) {}
++	void ReleaseFreeze(const TTimeIntervalMicroSeconds&) {}
++	TTimeIntervalMicroSeconds PlaybackPosition() { return TTimeIntervalMicroSeconds(Now()); }
++	TUint PictureBufferBytes() { return 0; }
++	void GetPictureCounters(CMMFDevVideoPlay::TPictureCounters& aCounters);
++	void SetComplexityLevel(TUint) {}
++	TUint NumComplexityLevels() { return 1; }
++	void GetComplexityLevelInfo(TUint, CMMFDevVideoPlay::TComplexityLevelInfo& aInfo) { aInfo.iOptions = 0; }
++	void ReturnPicture(TVideoPicture*) {}
++	TBool GetSnapshotL(TPictureData&, const TUncompressedVideoFormat&) { return EFalse; }
++	void GetTimedSnapshotL(TPictureData*, const TUncompressedVideoFormat&, const TTimeIntervalMicroSeconds&) {}
++	void GetTimedSnapshotL(TPictureData*, const TUncompressedVideoFormat&, const TPictureId&) {}
++	void CancelTimedSnapshot() {}
++	void GetSupportedSnapshotFormatsL(RArray<TUncompressedVideoFormat>&) {}
++	void InputEnd() { iInputEnd = ETrue; Tick(); }
++	// CMMFVideoPostProcHwDevice
++	void SetInputFormatL(const TUncompressedVideoFormat&) {}
++	void SetInputDevice(CMMFVideoDecodeHwDevice* aDevice);
++	void WritePictureL(TVideoPicture* aPicture) { if (iInput) iInput->ReturnPicture(aPicture); }
++	void SetProxy(MMMFDevVideoPlayProxy& aProxy) { iProxy = &aProxy; }
++private:
++	void Show(const SFrame& aFrame);
++	TBool Prepare(const TSize& aSize);
++	void Convert(const SFrame& aFrame, const TRect& aCrop);
++private:
++	MMMFDevVideoPlayProxy* iProxy;
++	CMMFVideoDecodeHwDevice* iInput;
++	CSwDecoder* iDec;
++	MMMFClockSource* iClock;
++	CShowTimer* iTimer;
++	CFbsScreenDevice* iScreen;
++	CFbsBitGc* iGc;
++	RRegion iClip;
++	TRect iRect;
++	TRect iCrop;
++	TSize iTarget;
++	TRotationType iRotate;
++	CFbsBitmap* iBitmap;
++	TInt* iMap;							// the source column of every column of the picture on the screen, then the rows'
++	TInt32* iTab;						// YUV to RGB
++	TBool iPlaying, iInited, iRepaint, iInputEnd, iFirst;
++	TInt64 iPos;						// without a clock: the position, and when it was that
++	TTime iPosAt;
++	TUint iShown;
++	};
++
++// ------------------------------------------------------------------------------------------------ the decoder
++
++static void OurFormat(TUncompressedVideoFormat& aFormat)
++	{
++	aFormat.iDataFormat = EYuvRawData;
++	aFormat.iYuvFormat.iCoefficients = EYuvBt601Range0;
++	aFormat.iYuvFormat.iPattern = EYuv420Chroma1;
++	aFormat.iYuvFormat.iDataLayout = EYuvDataPlanar;
++	aFormat.iYuvFormat.iYuv2RgbMatrix = NULL;
++	aFormat.iYuvFormat.iRgb2YuvMatrix = NULL;
++	aFormat.iYuvFormat.iAspectRatioNum = 1;
++	aFormat.iYuvFormat.iAspectRatioDenom = 1;
++	}
++
++extern "C" CMMFVideoDecodeHwDevice* N95Vid_NewDecoder()
++	{
++	CSwDecoder* self = new CSwDecoder;
++	if (self && !self->Make())
++		{ delete self; self = NULL; }
++	return self;
++	}
++
++TBool CSwDecoder::Make()
++	{
++	iRef = -1;
++	iRun = new CDecodeRun(this);
++	return iRun != NULL;
++	}
++
++CSwDecoder::~CSwDecoder()
++	{
++	if (iPp)
++		iPp->Gone();
++	delete iRun;
++	Close();
++	for (TInt i = 0; i < KInputs; ++i)
++		{
++		delete iInput[i].iBuf;
++		User::Free(iInput[i].iMem);
++		}
++	User::Free(iVol);
++	if (iInCount)
++		LOG(_L("N95VID: decoder closed: %d in, %d decoded, %d bad, %d shown, %d skipped"), iInCount, iDecoded, iBad, iShown, iSkipped);
++	}
++
++void CSwDecoder::Close()
++	{
++	if (iCore)
++		{
++		iCore->CleanUp();
++		delete iCore;
++		iCore = NULL;
++		}
++	if (iChunk.Handle())
++		iChunk.Close();
++	for (TInt i = 0; i < KFrames; ++i)
++		{
++		User::Free(iFrame[i].iPicture);
++		User::Free(iFrame[i].iData);
++		User::Free(iFrame[i].iHeader);
++		iFrame[i].iHeader = NULL;
++		iFrame[i].iPicture = NULL;
++		iFrame[i].iData = NULL;
++		iFrame[i].iGiven = EFalse;
++		}
++	iQueue = NULL;
++	iRef = -1;
++	iShownOne = EFalse;
++	}
++
++CPostProcessorInfo* CSwDecoder::PostProcessorInfoLC()
++	{
++	CleanupStack::PushL((TAny*)NULL);
++	return NULL;
++	}
++
++void CSwDecoder::GetOutputFormatListL(RArray<TUncompressedVideoFormat>& aFormats)
++	{
++	TUncompressedVideoFormat f;
++	OurFormat(f);
++	aFormats.Append(f);
++	}
++
++CVideoDecoderInfo* CSwDecoder::VideoDecoderInfoLC()
++	{
++	RPointerArray<CCompressedVideoFormat> formats;
++	for (TInt i = 0; i < 11; ++i)
++		{
++		TPtrC8 t;
++		switch (i)
++			{
++			case 0: t.Set(_L8("video/H263-2000")); break;
++			case 1: t.Set(_L8("video/H263-2000; profile=0")); break;
++			case 2: t.Set(_L8("video/H263-2000; profile=0; level=10")); break;
++			case 3: t.Set(_L8("video/H263-2000; profile=0; level=45")); break;
++			case 4: t.Set(_L8("video/H263-2000; profile=3")); break;
++			case 5: t.Set(_L8("video/H263")); break;
++			case 6: t.Set(_L8("video/mp4v-es")); break;
++			case 7: t.Set(_L8("video/mp4v-es; profile-level-id=1")); break;
++			case 8: t.Set(_L8("video/mp4v-es; profile-level-id=2")); break;
++			case 9: t.Set(_L8("video/mp4v-es; profile-level-id=3")); break;
++			default: t.Set(_L8("video/mp4v-es; profile-level-id=8")); break;
++			}
++		formats.Append(CCompressedVideoFormat::NewL(t));
++		}
++	RArray<TPictureRateAndSize> rates;
++	TPictureRateAndSize r;
++	r.iPictureRate = 30.0;
++	r.iPictureSize = TSize(640, 480);
++	rates.Append(r);
++	CVideoDecoderInfo* info = CVideoDecoderInfo::NewL(TUid::Uid(KDecUid), _L("qembian"), _L("MPEG-4 and H.263"), TVersion(1, 0, 0),
++		formats.Array(), ETrue, EFalse, TSize(640, 480), 8000000, rates.Array(), EFalse, EFalse);
++	formats.ResetAndDestroy();
++	rates.Close();
++	CleanupStack::PushL(info);
++	return info;
++	}
++
++// The MPEG-4 headers of the clip. The player puts a start code in front of what the clip file has (which has its own).
++void CSwDecoder::ConfigureDecoderL(const TVideoPictureHeader& aHeader)
++	{
++	if (!aHeader.iOptional)
++		return;
++	const TUint8* p = aHeader.iOptional->Ptr();
++	TInt n = aHeader.iOptional->Length();
++	if (n >= 6 && !p[3] && !p[4] && p[5] == 1)
++		{ p += 3; n -= 3; }
++	User::Free(iVol);
++	iVolSize = 0;
++	iVol = (TUint8*)User::AllocZ(n + 8);
++	if (!iVol)
++		return;
++	Mem::Copy(iVol, p, n);
++	iVolSize = n;
++	LOG(_L("N95VID: headers, %d bytes, %02x %02x %02x %02x"), n, iVol[0], iVol[1], iVol[2], iVol[3]);
++	}
++
++void CSwDecoder::Initialize()
++	{
++	iProxy->MdvppInitializeComplete(this, KErrNone);
++	}
++
++// Starts PacketVideo's decoder: MPEG-4 with the clip's headers, or H.263 with the size its first picture says
++TBool CSwDecoder::Open(const TUint8* aData, TInt aSize)
++	{
++	TInt w = 176, h = 144, mode = 1, n = iVolSize;
++	TUint8* vol = iVol;
++	if (aSize >= 5 && !aData[0] && !aData[1] && (aData[2] & 0xfc) == 0x80)
++		{
++		mode = 0;
++		vol = NULL;
++		n = 0;
++		switch ((aData[4] >> 2) & 7)			// PTYPE's source format: 22 bits start code, 8 bits number, then bits 6 to 8
++			{
++			case 1: w = 128; h = 96; break;
++			case 2: break;
++			default: w = 352; h = 288; break;
++			}
++		}
++	else if (!vol)
++		{
++		vol = (TUint8*)aData;					// no headers from the clip file: they are in front of the first picture
++		n = aSize;
++		}
++	iCore = n95vid_core_new();
++	if (!iCore)
++		return EFalse;
++	TUint8* vols[2] = { vol, NULL };
++	TInt sizes[2] = { n, 0 };
++	if (!iCore->Init(vols, sizes, 1, &w, &h, &mode))
++		{
++		LOG(_L("N95VID: the decoder refuses the headers (%d bytes, mode %d)"), n, mode);
++		delete iCore;							// Init has cleaned up
++		iCore = NULL;
++		return EFalse;
++		}
++	iCore->SetPostProcType(0);
++	if (mode)
++		iCore->Dimensions(&w, &h);
++	TInt pitch = (w + 15) & ~15, rows = (h + 15) & ~15;
++	iFrameBytes = pitch * rows * 3 / 2;
++	TInt each = (iFrameBytes + 64 + 4095) & ~4095;
++	LOG(_L("N95VID: %dx%d, mode %d"), w, h, mode);
++	if (w <= 0 || h <= 0 || w > 1280 || h > 1024 || iChunk.CreateLocal(each * KFrames, each * KFrames) != KErrNone)
++		{
++		Close();
++		return EFalse;
++		}
++	for (TInt i = 0; i < KFrames; ++i)
++		{
++		SFrame& f = iFrame[i];
++		f.iYuv = iChunk.Base() + i * each;
++		f.iW = w; f.iH = h; f.iPitch = pitch; f.iRows = rows;
++		f.iNext = NULL;
++		f.iQueued = EFalse;
++		}
++	iRef = 0;
++	iCore->SetReferenceYuv(iFrame[0].iYuv);
++	return ETrue;
++	}
++
++TInt CSwDecoder::NextInput() const
++	{
++	TInt best = 0;
++	for (TInt i = 0; i < KInputs; ++i)
++		if (iInput[i].iState == 2 && (!best || (TInt)(iInput[i].iOrder - iInput[best - 1].iOrder) < 0))
++			best = i + 1;
++	return best;
++	}
++
++TUint CSwDecoder::NumFreeBuffers()
++	{
++	TUint n = 0;
++	for (TInt i = 0; i < KInputs; ++i)
++		n += iInput[i].iState == 0;
++	return n;
++	}
++
++TUint CSwDecoder::PreDecoderBufferBytes()
++	{
++	TUint n = 0;
++	for (TInt i = 0; i < KInputs; ++i)
++		if (iInput[i].iState == 2)
++			n += iInput[i].iBuf->iData.Length();
++	return n;
++	}
++
++TVideoInputBuffer* CSwDecoder::GetBufferL(TUint aBufferSize)
++	{
++	TInt i = 0;
++	while (i < KInputs && iInput[i].iState)
++		++i;
++	if (i == KInputs)
++		return NULL;
++	SInput& in = iInput[i];
++	if (!in.iBuf)
++		{
++		TAny* m = User::AllocZ(sizeof(TVideoInputBuffer));
++		if (m)
++			in.iBuf = new (m) TVideoInputBuffer;
++		}
++	if (!in.iMem || in.iSize < (TInt)aBufferSize)
++		{
++		User::Free(in.iMem);
++		in.iSize = Max((TInt)aBufferSize, KInputSize);
++		in.iMem = (TUint8*)User::Alloc(in.iSize + 16);
++		}
++	if (!in.iBuf || !in.iMem)
++		return NULL;
++	in.iBuf->iData.Set(in.iMem, 0, in.iSize);
++	in.iBuf->iOptions = 0;
++	in.iBuf->iPreRoll = EFalse;
++	in.iBuf->iError = EFalse;
++	in.iState = 1;
++	return in.iBuf;
++	}
++
++void CSwDecoder::WriteCodedDataL(TVideoInputBuffer* aBuffer)
++	{
++	for (TInt i = 0; i < KInputs; ++i)
++		if (iInput[i].iBuf == aBuffer && iInput[i].iState == 1)
++			{
++			iInput[i].iState = 2;
++			iInput[i].iOrder = ++iOrder;
++			++iInCount;
++			}
++	iEnd = EFalse;
++	iRun->Kick();
++	}
++
++void CSwDecoder::InputEnd()
++	{
++	iEnd = ETrue;
++	iRun->Kick();
++	}
++
++void CSwDecoder::Failed(TInt aError)
++	{
++	iProxy->MdvppFatalError(this, aError);
++	}
++
++static TBool HasPicture(const TUint8* aData, TInt aSize)
++	{
++	for (TInt i = 0; i + 4 <= aSize; ++i)
++		if (!aData[i] && !aData[i + 1] && aData[i + 2] == 1 && aData[i + 3] == 0xb6)
++			return ETrue;
++	return EFalse;
++	}
++
++void CSwDecoder::Step()
++	{
++	TInt in = NextInput();
++	if (!in)
++		{
++		if (iEnd)						// DevVideo then calls the post-processor's InputEnd and waits for its MdvppStreamEnd too
++			{ iEnd = EFalse; iProxy->MdvppStreamEnd(); }
++		return;
++		}
++	SInput& input = iInput[in - 1];
++	TUint8* p = input.iMem;
++	TInt n = input.iBuf->iData.Length();
++	Mem::FillZ(p + n, 16);
++	if (n >= 6 && !p[0] && !p[1] && p[2] == 1 && !p[3] && !p[4] && p[5] == 1)		// the player's extra start code
++		{ p += 3; n -= 3; }
++	if (!iCore && !Open(p, n))
++		{
++		input.iState = 0;
++		Failed(KErrCorrupt);
++		return;
++		}
++	if (n < 64 && !p[0] && !p[1] && p[2] == 1 && !HasPicture(p, n))		// the headers once more, in a packet of their own
++		{
++		input.iState = 0;
++		iProxy->MdvppNewBuffers();
++		iRun->Kick();
++		return;
++		}
++	TInt k = 0;
++	while (k < KFrames && (iFrame[k].iQueued || iFrame[k].iGiven || k == iRef))
++		++k;
++	if (k == KFrames)
++		return;						// all pictures wait to be shown; Drop() goes on
++	SFrame& f = iFrame[k];
++	TInt64 time = (input.iBuf->iOptions & TVideoInputBuffer::EPresentationTimestamp) ?
++		input.iBuf->iPresentationTimestamp.Int64() : input.iBuf->iDecodingTimestamp.Int64();
++	TUint8* data[2] = { p, NULL };
++	TUint32 times[2] = { (TUint32)(iDecoded + iBad) * 33, 0 };
++	TInt sizes[2] = { n, 0 };
++	TUint32 use[2] = { 1, 0 };
++	TBool ok = iCore->Decode(data, times, sizes, use, f.iYuv);
++	input.iState = 0;
++	if (ok)
++		{
++		TInt w = 0, h = 0;
++		iCore->Dimensions(&w, &h);
++		if (w > 0 && h > 0 && w <= f.iPitch && h <= f.iRows)
++			{ f.iW = w; f.iH = h; }
++		iRef = k;
++		f.iTime = iLastTime = time;
++		++iDecoded;
++		if (iPp || !Give(f))
++			{
++			f.iQueued = ETrue;
++			f.iNext = NULL;
++			SFrame** q = &iQueue;
++			while (*q)
++				q = &(*q)->iNext;
++			*q = &f;
++			}
++		}
++	else if (++iBad <= 3)
++		LOG(_L("N95VID: picture %d (%d bytes, %02x %02x %02x %02x %02x) cannot be decoded"), iInCount, n, p[0], p[1], p[2], p[3], p[4]);
++	iProxy->MdvppNewBuffers();
++	if (iPp)
++		iPp->Tick();
++	iRun->Kick();
++	}
++
++// Without a post-processor (the Gallery makes its small pictures so) the player wants the pictures themselves.
++TBool CSwDecoder::Give(SFrame& aFrame)
++	{
++	if (!aFrame.iPicture)
++		aFrame.iPicture = (TVideoPicture*)User::AllocZ(sizeof(TVideoPicture));
++	if (!aFrame.iData)
++		{
++		TAny* m = User::Alloc(sizeof(TPtr8));
++		if (m)
++			aFrame.iData = new (m) TPtr8(NULL, 0, 0);
++		}
++	TVideoPicture* pic = aFrame.iPicture;
++	if (!aFrame.iHeader)
++		aFrame.iHeader = (TVideoPictureHeader*)User::AllocZ(sizeof(TVideoPictureHeader));
++	if (!pic || !aFrame.iData || !aFrame.iHeader)
++		return EFalse;
++	TInt n = aFrame.iPitch * aFrame.iRows * 3 / 2;
++	aFrame.iData->Set(aFrame.iYuv, n, n);
++	pic->iData.iDataFormat = EYuvRawData;
++	pic->iData.iDataSize = TSize(aFrame.iW, aFrame.iH);
++	pic->iData.iRawData = aFrame.iData;
++	pic->iOptions = TVideoPicture::ETimestamp | TVideoPicture::EHeader;
++	// vedtranscoder.dll reads the sizes in the header without asking whether there is one
++	pic->iHeader = aFrame.iHeader;
++	aFrame.iHeader->iSizeInMemory = TSize(aFrame.iPitch, aFrame.iRows);
++	aFrame.iHeader->iDisplayedRect = TRect(0, 0, aFrame.iW, aFrame.iH);
++	aFrame.iHeader->iOptions = TVideoPictureHeader::EPresentationTimestamp;
++	aFrame.iHeader->iPresentationTimestamp = TTimeIntervalMicroSeconds(aFrame.iTime);
++	pic->iCropRect = aFrame.iHeader->iDisplayedRect;
++	pic->iTimestamp = TTimeIntervalMicroSeconds(aFrame.iTime);
++	aFrame.iGiven = ETrue;
++	++iShown;
++	iProxy->MdvppNewPicture(pic);
++	return ETrue;
++	}
++
++void CSwDecoder::ReturnPicture(TVideoPicture* aPicture)
++	{
++	for (TInt i = 0; i < KFrames; ++i)
++		if (aPicture && iFrame[i].iPicture == aPicture)
++			iFrame[i].iGiven = EFalse;
++	iRun->Kick();
++	}
++
++void CDecodeRun::RunL()
++	{
++	iOwner->Step();
++	}
++
++void CSwDecoder::Drop()
++	{
++	SFrame* f = iQueue;
++	if (!f)
++		return;
++	iQueue = f->iNext;
++	f->iNext = NULL;
++	f->iQueued = EFalse;
++	iShownOne = ETrue;
++	iRun->Kick();
++	}
++
++void CSwDecoder::Flush()
++	{
++	while (iQueue)
++		{
++		SFrame* f = iQueue;
++		iQueue = f->iNext;
++		f->iNext = NULL;
++		f->iQueued = EFalse;
++		}
++	TBool freed = EFalse;
++	for (TInt i = 0; i < KInputs; ++i)
++		if (iInput[i].iState == 2)
++			{ iInput[i].iState = 0; freed = ETrue; }
++	iEnd = EFalse;
++	if (iPp)
++		iPp->Flushed();
++	if (freed)
++		iProxy->MdvppNewBuffers();
++	}
++
++void CSwDecoder::SetPosition(const TTimeIntervalMicroSeconds& aPos)
++	{
++	Flush();
++	iLastTime = aPos.Int64();
++	}
++
++TTimeIntervalMicroSeconds CSwDecoder::PlaybackPosition()
++	{
++	return iPp ? iPp->PlaybackPosition() : TTimeIntervalMicroSeconds(iLastTime);
++	}
++
++void CSwDecoder::GetPictureCounters(CMMFDevVideoPlay::TPictureCounters& aCounters)
++	{
++	aCounters.iPicturesSkipped = iSkipped;
++	aCounters.iPicturesDecoded = iDecoded;
++	aCounters.iPicturesDisplayed = iShown;
++	aCounters.iTotalPictures = iInCount;
++	}
++
++// ------------------------------------------------------------------------------------------------ the picture output
++
++extern "C" CMMFVideoPostProcHwDevice* N95Vid_NewPostProc()
++	{
++	CSwPostProc* self = new CSwPostProc;
++	if (self && !self->Make())
++		{ delete self; self = NULL; }
++	return self;
++	}
++
++TBool CSwPostProc::Make()
++	{
++	iRotate = ERotateNone;
++	iTimer = new CShowTimer(this);
++	if (!iTimer || iTimer->Make() != KErrNone)
++		return EFalse;
++	// ITU-R BT.601, 16 to 235: Y, then the parts of V and U
++	iTab = (TInt32*)User::Alloc(5 * 256 * 4);
++	if (!iTab)
++		return EFalse;
++	for (TInt i = 0; i < 256; ++i)
++		{
++		iTab[i] = (i - 16) * 76309 + 32768;
++		iTab[256 + i] = (i - 128) * 104597;			// V to red
++		iTab[512 + i] = -(i - 128) * 53279;			// V to green
++		iTab[768 + i] = -(i - 128) * 25675;			// U to green
++		iTab[1024 + i] = (i - 128) * 132201;		// U to blue
++		}
++	return ETrue;
++	}
++
++CSwPostProc::~CSwPostProc()
++	{
++	if (iDec)
++		iDec->iPp = NULL;
++	delete iTimer;
++	delete iGc;
++	delete iBitmap;
++	iClip.Close();
++	User::Free(iMap);
++	User::Free(iTab);
++	}
++
++TAny* CSwPostProc::CustomInterface(TUid aInterface)
++	{
++	LOG(_L("N95VID: interface %08x asked for"), aInterface.iUid);
++	return NULL;
++	}
++
++CPostProcessorInfo* CSwPostProc::PostProcessorInfoLC()
++	{
++	RArray<TUncompressedVideoFormat> formats;
++	TUncompressedVideoFormat f;
++	OurFormat(f);
++	formats.Append(f);
++	RArray<TUint32> combos;
++	for (TInt i = 0; i < 0x80; ++i)
++		if (!(i & (EPpMirror | EPpOutputPad)))
++			combos.Append(i);
++	TYuvToRgbCapabilities caps;
++	caps.iSamplingPatterns = EYuv420Chroma1;
++	caps.iCoefficients = EYuvBt601Range0;
++	caps.iRgbFormats = ERgb32bit888;
++	caps.iLightnessControl = caps.iSaturationControl = caps.iContrastControl = caps.iGammaCorrection = EFalse;
++	caps.iDitherTypes = 0;
++	RArray<TScaleFactor> scales;
++	CPostProcessorInfo* info = CPostProcessorInfo::NewL(TUid::Uid(KPpUid), _L("qembian"), _L("Video output"), TVersion(1, 0, 0),
++		formats.Array(), combos.Array(), ETrue, ETrue, caps, ERotateNone | ERotate90Clockwise | ERotate90Anticlockwise | ERotate180,
++		ETrue, scales.Array(), ETrue);
++	formats.Close();
++	combos.Close();
++	scales.Close();
++	CleanupStack::PushL(info);
++	return info;
++	}
++
++void CSwPostProc::GetOutputFormatListL(RArray<TUncompressedVideoFormat>& aFormats)
++	{
++	TUncompressedVideoFormat f;
++	f.iDataFormat = ERgbFbsBitmap;
++	f.iYuvFormat.iPattern = EYuv420Chroma1;
++	f.iYuvFormat.iDataLayout = EYuvDataPlanar;
++	f.iYuvFormat.iYuv2RgbMatrix = f.iYuvFormat.iRgb2YuvMatrix = NULL;
++	f.iYuvFormat.iAspectRatioNum = f.iYuvFormat.iAspectRatioDenom = 1;
++	f.iRgbFormat = EFbsBitmapColor16MU;
++	aFormats.Append(f);
++	}
++
++void CSwPostProc::SetInputDevice(CMMFVideoDecodeHwDevice* aDevice)
++	{
++	iInput = aDevice;
++	if (iDec)
++		iDec->iPp = NULL;
++	iDec = aDevice ? (CSwDecoder*)aDevice->CustomInterface(TUid::Uid(KOurDecoder)) : NULL;
++	if (iDec)
++		iDec->iPp = this;
++	}
++
++void CSwPostProc::Initialize()
++	{
++	iInited = ETrue;
++	iFirst = ETrue;
++	iProxy->MdvppInitializeComplete(this, KErrNone);
++	}
++
++void CSwPostProc::SetInputCropOptionsL(const TRect& aRect)
++	{
++	iCrop = aRect;
++	iRepaint = ETrue;
++	}
++
++void CSwPostProc::SetRotateOptionsL(TRotationType aType)
++	{
++	if (aType != iRotate)
++		LOG(_L("N95VID: rotation %d"), aType);
++	iRotate = aType;
++	iRepaint = ETrue;
++	}
++
++void CSwPostProc::SetScaleOptionsL(const TSize& aSize, TBool)
++	{
++	if (aSize != iTarget)
++		LOG(_L("N95VID: scaled to %dx%d"), aSize.iWidth, aSize.iHeight);
++	iTarget = aSize;
++	iRepaint = ETrue;
++	}
++
++// The size of the screen as the applications see it now, from the window server
++static TSize UiSize(const TSize& aPanel)
++	{
++	TSize size = aPanel;
++	RWsSession ws;
++	if (ws.Connect() == KErrNone)
++		{
++		CWsScreenDevice* dev = new CWsScreenDevice(ws);
++		if (dev && dev->Construct() == KErrNone)
++			size = dev->SizeInPixels();
++		delete dev;
++		ws.Close();
++		}
++	return size;
++	}
++
++void CSwPostProc::StartDirectScreenAccessL(const TRect& aVideoRect, CFbsScreenDevice& aScreenDevice, const TRegion& aClipRegion)
++	{
++	if (iScreen != &aScreenDevice)
++		{
++		delete iGc;
++		iGc = NULL;
++		}
++	iScreen = &aScreenDevice;
++	if (!iGc && iScreen->CreateContext(iGc) != KErrNone)
++		iGc = NULL;
++	iRect = aVideoRect;
++	TSize s = iScreen->SizeInPixels();
++	TSize ui = UiSize(s);
++	// The display driver turns the panel by itself (the N95's lies across, the N82's stands); our screen device only has
++	// to be told, or it cuts the picture where the untouched panel would end.
++	if (iGc)
++		{
++		static const CFbsBitGc::TGraphicsOrientation KTurns[3] = { CFbsBitGc::EGraphicsOrientationRotated90,
++			CFbsBitGc::EGraphicsOrientationRotated270, CFbsBitGc::EGraphicsOrientationNormal };
++		for (TInt i = 0; i < 3 && (ui.iWidth > ui.iHeight) != (s.iWidth > s.iHeight); ++i)
++			{
++			TBool ok = iGc->SetOrientation(KTurns[i]);
++			s = iScreen->SizeInPixels();
++			LOG(_L("N95VID: phone's screen %dx%d; screen device turned %d (%d): %dx%d"), ui.iWidth, ui.iHeight, KTurns[i], ok, s.iWidth, s.iHeight);
++			}
++		}
++	TRect b = aClipRegion.BoundingRect();
++	LOG(_L("N95VID: picture at (%d,%d) %dx%d, visible (%d,%d) %dx%d (%d parts), screen %dx%d mode %d"), iRect.iTl.iX, iRect.iTl.iY,
++		iRect.Width(), iRect.Height(), b.iTl.iX, b.iTl.iY, b.Width(), b.Height(), aClipRegion.Count(), s.iWidth, s.iHeight, iScreen->DisplayMode());
++	SetScreenClipRegion(aClipRegion);
++	Redraw();
++	}
++
++void CSwPostProc::SetScreenClipRegion(const TRegion& aRegion)
++	{
++	iClip.Copy(aRegion);
++	if (iGc)
++		iGc->SetClippingRegion(&iClip);
++	}
++
++void CSwPostProc::AbortDirectScreenAccess()
++	{
++	delete iGc;
++	iGc = NULL;
++	iScreen = NULL;
++	}
++
++TInt64 CSwPostProc::Now()
++	{
++	if (iClock)
++		return iClock->Time().Int64();
++	if (!iPlaying)
++		return iPos;
++	TTime now;
++	now.HomeTime();
++	return iPos + (now.Int64() - iPosAt.Int64());
++	}
++
++void CSwPostProc::Start()
++	{
++	iPosAt.HomeTime();
++	iPlaying = ETrue;
++	Tick();
++	}
++
++void CSwPostProc::Resume()
++	{
++	Start();
++	}
++
++void CSwPostProc::Pause()
++	{
++	iPos = Now();
++	iPlaying = EFalse;
++	iTimer->Cancel();
++	}
++
++void CSwPostProc::Stop()
++	{
++	Pause();
++	iFirst = ETrue;
++	}
++
++void CSwPostProc::SetPosition(const TTimeIntervalMicroSeconds& aPos)
++	{
++	iPos = aPos.Int64();
++	iPosAt.HomeTime();
++	}
++
++void CSwPostProc::Flushed()
++	{
++	iFirst = ETrue;
++	iInputEnd = EFalse;
++	}
++
++void CSwPostProc::GetPictureCounters(CMMFDevVideoPlay::TPictureCounters& aCounters)
++	{
++	if (iDec)
++		iDec->GetPictureCounters(aCounters);
++	}
++
++void CShowTimer::RunL()
++	{
++	iOwner->Tick();
++	}
++
++void CSwPostProc::Tick()
++	{
++	if (!iDec || !iInited)
++		return;
++	SFrame* f = iDec->First();
++	if (f && iFirst && iGc)				// the first picture after a start or a jump is shown at once
++		{
++		iFirst = EFalse;
++		Show(*f);
++		++iDec->iShown;
++		iDec->Drop();
++		f = iDec->First();
++		}
++	if (!iPlaying)
++		return;
++	TInt64 now = Now();
++	while (f && f->iTime <= now)
++		{
++		SFrame* next = f->iNext;
++		if (next && next->iTime <= now)	// late: the next one's time has come as well
++			++iDec->iSkipped;
++		else
++			{
++			Show(*f);
++			++iDec->iShown;
++			}
++		iDec->Drop();
++		f = next;
++		now = Now();
++		}
++	if (f)
++		{
++		TInt64 wait = f->iTime - now;
++		iTimer->After(wait < 1000 ? 1000 : wait > KIdlePoll ? KIdlePoll : (TInt)wait);
++		}
++	else if (iInputEnd)
++		{
++		iInputEnd = EFalse;
++		LOG(_L("N95VID: end of the clip"));
++		iProxy->MdvppStreamEnd();
++		}
++	}
++
++void CSwPostProc::Redraw()
++	{
++	iRepaint = EFalse;
++	SFrame* f = iDec ? iDec->Latest() : NULL;
++	if (f && iGc)
++		Show(*f);
++	}
++
++TBool CSwPostProc::Prepare(const TSize& aSize)
++	{
++	if (iBitmap && iBitmap->SizeInPixels() == aSize)
++		return ETrue;
++	delete iBitmap;
++	iBitmap = new CFbsBitmap;
++	User::Free(iMap);
++	iMap = (TInt*)User::Alloc((aSize.iWidth + aSize.iHeight) * 4);
++	if (!iMap || !iBitmap || iBitmap->Create(aSize, EColor16MU) != KErrNone)
++		{
++		delete iBitmap;
++		iBitmap = NULL;
++		return EFalse;
++		}
++	return ETrue;
++	}
++
++static inline TUint32 Clip8(TInt32 aV) { aV >>= 16; return aV < 0 ? 0 : aV > 255 ? 255 : aV; }
++
++// Crops, turns, scales and converts a picture into iBitmap. With pictures at least twice as large as their place on the
++// screen each pixel is the mean of four; the rest is the nearest pixel.
++void CSwPostProc::Convert(const SFrame& aFrame, const TRect& aCrop)
++	{
++	TSize out = iBitmap->SizeInPixels();
++	TBool turned = iRotate == ERotate90Clockwise || iRotate == ERotate90Anticlockwise;
++	TInt cw = aCrop.Width(), ch = aCrop.Height();
++	TInt acrossSrc = turned ? ch : cw, downSrc = turned ? cw : ch;
++	TInt* mapX = iMap;
++	TInt* mapY = iMap + out.iWidth;
++	TBool flipX = iRotate == ERotate90Clockwise || iRotate == ERotate180;
++	TBool flipY = iRotate == ERotate90Anticlockwise || iRotate == ERotate180;
++	TInt x, y;
++	TInt offX = turned ? aCrop.iTl.iY : aCrop.iTl.iX, offY = turned ? aCrop.iTl.iX : aCrop.iTl.iY;
++	for (x = 0; x < out.iWidth; ++x)
++		{
++		TInt s = x * acrossSrc / out.iWidth;
++		mapX[x] = offX + (flipX ? acrossSrc - 1 - s : s);
++		}
++	for (y = 0; y < out.iHeight; ++y)
++		{
++		TInt s = y * downSrc / out.iHeight;
++		mapY[y] = offY + (flipY ? downSrc - 1 - s : s);
++		}
++	TInt pitch = aFrame.iPitch;
++	const TUint8* yp = aFrame.iYuv;
++	const TUint8* up = yp + pitch * aFrame.iRows;
++	const TUint8* vp = up + (pitch * aFrame.iRows >> 2);
++	const TInt32* tab = iTab;
++	TBool mean = acrossSrc >= 2 * out.iWidth - 1 && downSrc >= 2 * out.iHeight - 1;
++	iBitmap->LockHeap();
++	TUint8* line = (TUint8*)iBitmap->DataAddress();
++	TInt stride = CFbsBitmap::ScanLineLength(out.iWidth, EColor16MU);
++	for (y = 0; y < out.iHeight; ++y, line += stride)
++		{
++		TUint32* d = (TUint32*)line;
++		TInt fixed = mapY[y];
++		for (x = 0; x < out.iWidth; ++x)
++			{
++			TInt sx = turned ? fixed : mapX[x], sy = turned ? mapX[x] : fixed;
++			const TUint8* s = yp + sy * pitch + sx;
++			TInt l;
++			if (mean)
++				{
++				s = yp + (sy & ~1) * pitch + (sx & ~1);
++				l = (s[0] + s[1] + s[pitch] + s[pitch + 1] + 2) >> 2;
++				}
++			else
++				l = *s;
++			TInt c = (sy >> 1) * (pitch >> 1) + (sx >> 1);
++			TInt u = up[c], v = vp[c];
++			TInt32 yy = tab[l];
++			d[x] = 0xff000000 | (Clip8(yy + tab[256 + v]) << 16) | (Clip8(yy + tab[512 + v] + tab[768 + u]) << 8) | Clip8(yy + tab[1024 + u]);
++			}
++		}
++	iBitmap->UnlockHeap();
++	}
++
++void CSwPostProc::Show(const SFrame& aFrame)
++	{
++	if (!iGc || !iScreen || iRect.IsEmpty())
++		return;
++	TRect crop(0, 0, aFrame.iW, aFrame.iH);
++	if (!iCrop.IsEmpty())
++		{
++		TRect c(iCrop);
++		c.Intersection(crop);
++		if (!c.IsEmpty())
++			crop = c;
++		}
++	TSize size = iTarget;
++	if (size.iWidth <= 0 || size.iHeight <= 0)
++		{
++		// no size given: as large as fits, in the picture's own shape
++		TInt w = crop.Width(), h = crop.Height();
++		if (iRotate == ERotate90Clockwise || iRotate == ERotate90Anticlockwise)
++			{ TInt t = w; w = h; h = t; }
++		size = iRect.Size();
++		if (w * size.iHeight > h * size.iWidth)
++			size.iHeight = Max(1, h * size.iWidth / w);
++		else
++			size.iWidth = Max(1, w * size.iHeight / h);
++		}
++	TPoint at(iRect.iTl.iX + (iRect.Width() - size.iWidth) / 2, iRect.iTl.iY + (iRect.Height() - size.iHeight) / 2);
++	if (size.iWidth > 1024 || size.iHeight > 1024 || !Prepare(size))
++		return;
++	Convert(aFrame, crop);
++	iGc->BitBlt(at, iBitmap);
++	iScreen->Update();
++	if (++iShown <= 2)
++		LOG(_L("N95VID: picture %d (time %d, clock %d, 1/1024 s): %dx%d of %dx%d at (%d,%d) as %dx%d"), iShown, (TInt)(aFrame.iTime >> 10),
++			(TInt)(Now() >> 10), crop.Width(), crop.Height(), aFrame.iW, aFrame.iH, at.iX, at.iY, size.iWidth, size.iHeight);
++	}
+diff --git a/src/qemu-syborg/hw/arm/syborg_audio.c b/src/qemu-syborg/hw/arm/syborg_audio.c
+index 710e91a..195422a 100644
+--- a/src/qemu-syborg/hw/arm/syborg_audio.c
++++ b/src/qemu-syborg/hw/arm/syborg_audio.c
+@@ -838,6 +838,13 @@ bool syborg_snd_ring_written(int k, uint32_t pos, uint64_t *target)
+     Slot *sl = &s->slot[k];
+     uint32_t size = sl->ring_size;
+     uint32_t d = ((pos % size) + size - (uint32_t)(sl->wpos % size)) % size;
++    if (d == 0) {
++        /* "data written" with the position where it was: one whole ring. The S60 3.1 phones (E71, 6121 classic)
++           always write that way, position 0 every time. Taken as nothing written, the answer came at once and the
++           phone's mixer thread ran thousands of rounds a second and starved everything below it: a video recording
++           started 8 s late. Phones that write part of the ring never repeat a position. */
++        d = size;
++    }
+     uint32_t room = size - snd_queued(sl);
+     if (d > room) {                 /* the engine lapped the player: drop the oldest whole units */
+         uint32_t unit = snd_unit(sl), drop = d - room;
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem.c b/src/qemu-syborg/hw/arm/syborg_modem.c
+index aaeb345..45aaff6 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem.c
+@@ -708,7 +708,7 @@ static char *modem_get_vibra(Object *obj, Error **errp)
+ }
+ 
+ /* QOM property "call": write "incoming NUMBER" | "answer" | "hangup" (the network's side of the voice call,
+-   sybmodem_call); read: "idle" or "<state> <number>" */
++   sybmodem_call); read: "idle" or "<state> <number>"; "waiting NUMBER": held until the phone has started */
+ static void modem_set_call(Object *obj, const char *value, Error **errp)
+ {
+     const char *err = sybmodem_call(&SYBORG_MODEM(obj)->core, value);
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.c b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+index 9eebb79..66bac71 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.c
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.c
+@@ -71,7 +71,8 @@ static int modem_scan_uints(const char *p, char sep, unsigned *out, int n)
+ static bool modem_sms_pp(SyborgModemState *s);
+ static bool modem_sms_submit(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint32_t len, uint8_t tid);
+ static void modem_sms_flush(SyborgModemState *s);
+-static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n);
++static void modem_sms_report(SyborgModemState *s, uint8_t cause_type, uint8_t cause);
++static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n, uint8_t tries);
+ 
+ /* ---- board config ("key=value;...", as the guest's BoardConfig) */
+ 
+@@ -451,13 +452,26 @@ static void sim_plmn(SyborgModemState *s, uint8_t out[3])
+  * "IsiMessage OFFSET Invalid -9") [V reads, I the meaning of those fields, left 0].
+  * common8: NET_REG_INFO_COMMON in the BB5 (N95) modem's 8-byte form `00 08 st mode nnames 00 00 00` (PN_NETWORK 0x0A,
+  * builder 0xF01EEAA6 [V] docs/research/n95-isi-encoders.md 4.1); otherwise the 4-byte form the N8 (PN_MODEM_NETWORK
+- * 0xC8) path has always sent. d holds NET_REG_PAYLOAD_MAX bytes. */
+-#define NET_REG_PAYLOAD_MAX 34
++ * 0xC8) path has always sent. d holds NET_REG_PAYLOAD_MAX bytes.
++ * The BB5 form carries the network's name (--sim NAME, sim.spn) after the 6 fixed bytes as the real modem's does:
++ * {01, nchars, UCS-2 BE} and nnames 1, the sub-block padded to 4 bytes. The TSY's operator-name request (0A 00 -> 01) reads
++ * nchars at [7] and the text at [8] (N86 nokiatsy 0x78361b9e) [V]; without it the home screen had no operator name.
++ * The E71 (nokiatsy 0x8022d904) ranks that name below its own "MCC MNC" text and wants a sub-block 0x0A
++ * {0A, len, type 3, 0, 0, nchars, UCS-2 BE}, the first choice of the N86's reader too [V reads, I the name's kind]. The first S60 3rd edition phones (N73 nokiatsy
++ * 0xf82e78d4, E61) take such a sub-block only with type 0 (short name) or 1 (long name), so it goes out as 3 and as 1. */
++#define NET_NAME_MAX 20
++#define NET_REG_PAYLOAD_MAX (52 + 6 * NET_NAME_MAX)
+ static int net_reg_payload(SyborgModemState *s, uint8_t *d, bool common8)
+ {
+     int lac = modem_config_int(s, "sim.lac", 1), ci = modem_config_int(s, "sim.ci", 1);
+-    int c = common8 ? 8 : 4;
++    int c = common8 ? 8 : 4, nn = 0;
++    char name[NET_NAME_MAX + 1];
+     uint8_t p[3];
++    if (common8) {
++        nn = modem_config(s, "sim.spn", name, sizeof(name));
++        nn = nn < 0 ? 0 : nn > NET_NAME_MAX ? NET_NAME_MAX : nn;
++        c = (8 + 2 * nn + 3) & ~3;
++    }
+     sim_plmn(s, p);
+     memset(d, 0, NET_REG_PAYLOAD_MAX);
+     /* NET_REG_INFO_COMMON {status 0 HOME, selection mode 2 AUTOMATIC} (0 showed "Operator selection: Manual");
+@@ -466,6 +480,27 @@ static int net_reg_payload(SyborgModemState *s, uint8_t *d, bool common8)
+        reads, I meanings]; [0x0e] is a mapped value 01..03 in the real modem, so 1 is legal [V 4.1] */
+     const uint8_t hdr[6] = { 0x00, 0x02, 0x00, (uint8_t)c, 0x00, 0x02 };
+     memcpy(d, hdr, sizeof(hdr));
++    if (nn > 0) {
++        d[6] = 0x01;
++        d[8] = 0x01;
++        d[9] = (uint8_t)nn;
++        for (int i = 0; i < nn; i++) {
++            d[11 + 2 * i] = (uint8_t)name[i];
++        }
++        int ol = (6 + 2 * nn + 3) & ~3;
++        d[1] = 0x04;
++        for (int type = 3; type >= 1; type -= 2) {
++            uint8_t *o = d + 2 + c;
++            o[0] = 0x0a;
++            o[1] = (uint8_t)ol;
++            o[2] = (uint8_t)type;
++            o[5] = (uint8_t)nn;
++            for (int i = 0; i < nn; i++) {
++                o[7 + 2 * i] = (uint8_t)name[i];
++            }
++            c += ol;
++        }
++    }
+     uint8_t *b = d + 2 + c;
+     const uint8_t gsm[9] = { 0x09, 0x18, (uint8_t)(lac >> 8), (uint8_t)lac, (uint8_t)(ci >> 24), (uint8_t)(ci >> 16),
+                              (uint8_t)(ci >> 8), (uint8_t)ci, p[0] };
+@@ -536,6 +571,30 @@ static bool sim_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uint
+         modem_reply(s, ch, RES_SIM, tid, 0x1a, d, 6);
+         return true;
+     }
++    case 0x21: {                    /* provider name (ETel GetServiceProviderName, asked by the home screen), two steps
++                                       [V N86 nokiatsy 0x7834932c]: {2C 00} -> 22 {2C, 01 OK, EF_SPN as 17 UCS-2 BE
++                                       characters, [0x22] 00 = the provider name is shown, [0x23] 01 = the network's
++                                       name need not be shown (00: the 6124 shows "Vodafone - Vodafone")}; then the TSY
++                                       asks {01 00} for the networks that count as home -> 22 {01, 24 not available}
++                                       (0x78349570: name complete). */
++        char name[17];
++        int n = modem_config(s, "sim.spn", name, sizeof(name));
++        if (svc == 0x2c && n > 0) {
++            uint8_t d[38] = { svc, 0x01 };
++            for (int i = 0; i < n; i++) {
++                d[3 + 2 * i] = (uint8_t)name[i];
++            }
++            d[2 + 0x23] = 0x01;
++            modem_reply(s, ch, RES_SIM, tid, 0x22, d, sizeof(d));
++            return true;
++        }
++        if (svc == 0x01 && n > 0) {
++            const uint8_t d[6] = { svc, 0x24 };
++            modem_reply(s, ch, RES_SIM, tid, 0x22, d, sizeof(d));
++            return true;
++        }
++        return false;
++    }
+     case 0x33: {                    /* {3E 00} at start-up -> 34 {3E, 01 OK, 50-byte name (UCS-2?), empty}: nokiatsy
+                                        0x80e85720 reads [11] == 1, then 0x32 bytes from [12] [V reads, I meaning].
+                                        Unanswered, the TSY waited 60 s and start-up with it (161 s instead of ~100) */
+@@ -1784,6 +1843,20 @@ static int call_cause_sb(SyborgModemState *s, uint8_t *d)
+     return 4;
+ }
+ 
++/* the phone's telephony software listens for incoming calls (CALL_COMING_IND) */
++static bool call_subscribed(SyborgModemState *s)
++{
++    for (unsigned p = 0; p < MODEM_PORTS; p++) {
++        for (unsigned c = 0; c < MODEM_CHANNELS; c++) {
++            uint32_t key = s->chan_key[p][c];
++            if (key && modem_subscribed(modem_chan(s, key), 0x01, 0x03)) {
++                return true;
++            }
++        }
++    }
++    return false;
++}
++
+ static void call_status(SyborgModemState *s, uint8_t st)
+ {
+     static const char *const name[16] = { "idle", "create", "coming", "proceeding", "MO alerting", "MT alerting",
+@@ -1812,11 +1885,115 @@ static void call_later(SyborgModemState *s, int ms)
+     }
+ }
+ 
++static void call_incoming(SyborgModemState *s);
++
++/* A call must not reach the phone before its home screen and phone application are up. The TSY subscribes to PN_CALL
++ * and PN_SMS early in the start; a call let through before the call engine listens, or while the home screen still
++ * starts, never shows, blocks the home screen (N86: "Standby Panic ViewSrv 11") and leaves every later call silent
++ * until a restart (N79, N86 [V] serial logs and gdb 2026-12-22). What the phone asks the modem tells when it is there:
++ *   15 01 {01}             the start-up software wants NORMAL
++ *   09 21 {2C}             the home screen asks for the provider name (N86: with its "idle ready" property)
++ *   08 07, 08 01 {01 06}   the key lock looks at the security code
++ * All three seen: reachable AIR_SETTLE s later. Otherwise the time from reset to NORMAL, which measures how fast the phone
++ * runs on this PC, tells how long to wait:
++ *   only the home screen's question (the 6210's key lock asks nothing): half of it, and 20 s after the question
++ *   S60 3.0 (N73, E61; their TSY's transaction id C3 in the first SMS_PP_ROUTING 02 06, C5 on all later ones) asks
++ *   neither: half of it
++ *   else: all of it */
++#define AIR_SPN 1
++#define AIR_SEC 2
++#define AIR_S60_30 4
++#define AIR_SETTLE 6
++static bool modem_air_ready(SyborgModemState *s)
++{
++    int ms = modem_config_int(s, "modem.air_ms", -1), boot = s->air_boot, t = ++s->air_secs;
++    int half = boot < 40 ? 20 : boot > 240 ? 120 : boot / 2;
++    if (ms >= 0) {
++        return t * 1000 >= ms;
++    }
++    if (s->aired) {                 /* back from offline: everything runs already */
++        return t >= 3;
++    }
++    if (s->air_seen & AIR_SPN) {
++        s->air_settled++;
++        if (s->air_seen & AIR_SEC) {
++            return ++s->air_both >= AIR_SETTLE;
++        }
++        return t >= half && s->air_settled >= 20;
++    }
++    if (s->air_seen & AIR_S60_30) {
++        return t >= half;
++    }
++    return t >= (boot < 60 ? 60 : boot > 240 ? 240 : boot);
++}
++
++/* a request of the phone that shows how far its start is */
++static void modem_air_watch(SyborgModemState *s, uint8_t res, uint8_t tid, uint8_t id, const uint8_t *q, uint32_t ql)
++{
++    if (res == RES_SIM && id == 0x21 && ql > 0 && q[0] == 0x2c) {
++        s->air_seen |= AIR_SPN;
++    } else if (res == 0x08 && (id == 0x07 || (id == 0x01 && ql > 1 && q[1] == 0x06))) {
++        s->air_seen |= AIR_SEC;
++    } else if (res == 0x02 && id == 0x06 && tid == 0xc3) {
++        s->air_seen |= AIR_S60_30;
++    }
++}
++
++static void modem_on_air(SyborgModemState *s)
++{
++    s->air_pending = false;
++    s->on_air = s->aired = true;
++    modem_log(s, 0, "the phone is on the network, %d s after NORMAL (start %d s, seen %d)%s%s", s->air_secs, s->air_boot,
++              s->air_seen, s->call_waiting ? ", a call is waiting: " : "", s->call_waiting ? s->call_wait : "");
++    if (s->sms_held && s->sms_key) {
++        modem_timer_mod(s, s->sms_timer, 2000);
++    }
++}
++
++/* the phone asked for an MTC state (15 01) */
++static void modem_air_state(SyborgModemState *s, uint8_t st)
++{
++    if (st != 0x01) {               /* offline, or going down: nobody can reach it */
++        s->on_air = s->air_pending = s->call_waiting = false;
++        return;
++    }
++    if (s->on_air || s->air_pending) {
++        return;
++    }
++    if (!s->call_timer) {           /* the hosted board has none */
++        modem_on_air(s);
++        return;
++    }
++    int64_t up = s->host->wall_seconds && s->reset_wall ? s->host->wall_seconds(s->host_ctx) - s->reset_wall : 0;
++    s->air_pending = true;
++    s->air_boot = up < 0 || up > 3600 ? 0 : (int)up;
++    s->air_secs = s->air_settled = s->air_both = 0;
++    if (!s->call_id) {              /* during a call its next step does it */
++        call_later(s, 1000);
++    }
++}
++
+ void sybmodem_call_fire(void *opaque)
+ {
+     SyborgModemState *s = opaque;
+     uint8_t d[8];
++    if (s->air_pending) {
++        if (!s->call_id && !modem_air_ready(s)) {
++            call_later(s, 1000);
++            return;
++        }
++        modem_on_air(s);            /* also when the phone itself makes a call: it is in use */
++    }
+     if (!s->call_id) {
++        if (s->call_waiting && s->on_air) {
++            if (call_subscribed(s)) {
++                s->call_waiting = false;
++                strcpy(s->call_number, s->call_wait);
++                call_incoming(s);
++            } else {
++                call_later(s, 1000);
++            }
++        }
+         return;
+     }
+     d[0] = s->call_id; d[1] = 0;
+@@ -1871,6 +2048,9 @@ void sybmodem_call_fire(void *opaque)
+         call_status(s, CS_IDLE);
+         s->call_id = 0;
+         s->call_number[0] = 0;
++        if (s->call_waiting) {
++            call_later(s, 2000);
++        }
+         break;
+     }
+ }
+@@ -1996,6 +2176,23 @@ static bool call_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, uin
+     return false;                   /* the reply table (emergency number check 28, CCP AA, ..) */
+ }
+ 
++/* a call for s->call_number arrives at the phone */
++static void call_incoming(SyborgModemState *s)
++{
++    s->call_id = 1; s->call_mt = 1; s->call_held = 0;
++    s->call_cause_type = 0x03; s->call_cause = 0x10;
++    uint8_t d[64];
++    int o = 0;
++    d[o++] = s->call_id; d[o++] = 1;
++    d[o++] = 0x07; d[o++] = 0x04; d[o++] = 0x01; d[o++] = 0x00;                   /* CALL_MODE speech */
++    if (s->call_number[0]) {
++        o += call_addr_sb(d + o, 0x01, s->call_number); d[1]++;
++    }
++    call_ind(s, 0x03, d, o);                        /* CALL_COMING_IND */
++    call_status(s, CS_COMING);
++    call_later(s, 300);
++}
++
+ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+ {
+     while (*cmd == ' ') {
+@@ -2015,32 +2212,26 @@ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+                 return "number: digits, * and #, with an optional leading +";
+             }
+         }
+-        if (s->call_id) {
++        if (s->call_id || s->call_waiting) {
+             return "a call is already in progress";
+         }
+-        bool ready = false;
+-        for (unsigned p = 0; p < MODEM_PORTS; p++) {
+-            for (unsigned c = 0; c < MODEM_CHANNELS; c++) {
+-                uint32_t key = s->chan_key[p][c];
+-                ready |= key && modem_subscribed(modem_chan(s, key), 0x01, 0x03);
+-            }
++        if (!sim_present(s)) {
++            return "the phone has no SIM";
++        }
++        if (s->mtc_asked && s->mtc_state != 0x01) {
++            return "the phone is offline";
+         }
+-        if (!ready || !sim_present(s)) {
+-            return "the phone is not ready for calls (still starting, or no SIM)";
++        if (!s->on_air || !call_subscribed(s)) {    /* still starting: it rings when the phone can take it */
++            memcpy(s->call_wait, num, n + 1);
++            s->call_waiting = true;
++            modem_log(s, 0, "call from %s waits for the phone to be ready", s->call_wait);
++            if (s->on_air) {
++                call_later(s, 1000);
++            }
++            return NULL;
+         }
+         memcpy(s->call_number, num, n + 1);
+-        s->call_id = 1; s->call_mt = 1; s->call_held = 0;
+-        s->call_cause_type = 0x03; s->call_cause = 0x10;
+-        uint8_t d[64];
+-        int o = 0;
+-        d[o++] = s->call_id; d[o++] = 1;
+-        d[o++] = 0x07; d[o++] = 0x04; d[o++] = 0x01; d[o++] = 0x00;               /* CALL_MODE speech */
+-        if (n) {
+-            o += call_addr_sb(d + o, 0x01, s->call_number); d[1]++;
+-        }
+-        call_ind(s, 0x03, d, o);                    /* CALL_COMING_IND */
+-        call_status(s, CS_COMING);
+-        call_later(s, 300);
++        call_incoming(s);
+         return NULL;
+     }
+     if (!strcmp(cmd, "answer")) {
+@@ -2074,6 +2265,10 @@ const char *sybmodem_call(SyborgModemState *s, const char *cmd)
+         return NULL;
+     }
+     if (!strcmp(cmd, "hangup")) {
++        if (!s->call_id && s->call_waiting) {
++            s->call_waiting = false;                /* the caller gave up before the phone was ready */
++            return NULL;
++        }
+         if (!s->call_id || s->call_status == CS_MO_RELEASE || s->call_status == CS_MT_RELEASE) {
+             return "no call";
+         }
+@@ -2105,6 +2300,10 @@ void sybmodem_call_state(SyborgModemState *s, char *out, int max)
+         snprintf(out, max, "%s %s", st, s->call_number);
+         return;
+     }
++    if (s->call_waiting) {
++        snprintf(out, max, "waiting %s", s->call_wait);
++        return;
++    }
+     snprintf(out, max, "%s", st);
+ }
+ 
+@@ -2143,6 +2342,8 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+     uint8_t res = m[3], tid = m[8], id = m[9];
+     static const uint8_t z[6];
+ 
++    modem_air_watch(s, res, tid, id, m + 10, len > 10 ? len - 10 : 0);
++
+     if (res == 0x0b && id == 0x14) {
+         modem_audio_params(s, m, len);      /* side effect only: the reply comes from the table */
+     }
+@@ -2164,6 +2365,7 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+             if (len > 10) {
+                 s->mtc_state = m[10];
+                 s->mtc_asked = true;
++                modem_air_state(s, m[10]);
+                 if ((m[10] == 0x0a || m[10] == 0x01) && s->host->radio_request) {
+                     /* offline / online in Symbian -> the host's radio (ModemManager) follows, H-modemstate */
+                     s->host->radio_request(s->host_ctx, m[10] == 0x0a);
+@@ -2430,6 +2632,9 @@ static void modem_request(SyborgModemState *s, uint32_t ch, const uint8_t *m, ui
+         }
+         const uint8_t d[6] = { 0 };
+         modem_reply(s, ch, res, tid, id + 1, d, 6);
++        if (id == 0x09 && len > 11) {
++            modem_sms_report(s, m[10], m[11]);
++        }
+         if (id == 0x06 && s->sms_held) {
+             modem_timer_mod(s, s->sms_timer, 2000);   /* held SMS, shortly */
+         }
+@@ -3206,11 +3411,63 @@ void sybmodem_sms_sent(SyborgModemState *s, char *out, int max)
+     }
+ }
+ 
++static void modem_sms_fly_drop(SyborgModemState *s)
++{
++    s->sms_flying--;
++    memmove(s->sms_fly[0], s->sms_fly[1], s->sms_flying * sizeof(s->sms_fly[0]));
++    memmove(s->sms_fly_len, s->sms_fly_len + 1, s->sms_flying);
++    memmove(s->sms_fly_try, s->sms_fly_try + 1, s->sms_flying);
++}
++
++/* The phone's report of a delivered SMS (02 09 {cause type, cause, ..}; 00 = taken). Cause 6F (protocol error): the
++ * phone's messaging does not run yet though its TSY took the message (N73 and E61, 7 s after they asked for reception)
++ * [V serial logs 2026-12-22]; delivered again SMS_AGAIN_MS later, as a network does, SMS_TRIES times at most. */
++#define SMS_AGAIN_MS 10000
++#define SMS_TRIES 9
++static void modem_sms_report(SyborgModemState *s, uint8_t cause_type, uint8_t cause)
++{
++    if (!s->sms_flying) {
++        return;
++    }
++    if (cause_type != 0 && cause == 0x6f && s->sms_fly_try[0] < SMS_TRIES && s->sms_held < MODEM_SMS_HELD) {
++        memcpy(s->sms_hold[s->sms_held], s->sms_fly[0], s->sms_fly_len[0]);
++        s->sms_hold_len[s->sms_held] = s->sms_fly_len[0];
++        s->sms_hold_try[s->sms_held++] = s->sms_fly_try[0] + 1;
++        modem_timer_mod(s, s->sms_timer, SMS_AGAIN_MS);
++        modem_log(s, s->sms_key, "the phone could not take the SMS yet: again in %d s", SMS_AGAIN_MS / 1000);
++    }
++    modem_sms_fly_drop(s);
++}
++
++/* an incoming call rings and is not answered yet: the answer key would open the "new message" note of an SMS that
++ * arrives now (N82, N73 and E61 went to the Inbox [V 2026-12-22]), so the network's SMS wait until it
++ * is over, and a moment longer: one that came 0.1 s after the answer was still opened (N73, E61) */
++#define SMS_RING_MS 1000
++#define SMS_AFTER_RING_MS 8000
++static bool modem_ringing(SyborgModemState *s)
++{
++    return s->call_id && s->call_mt &&
++           (s->call_status == CS_COMING || s->call_status == CS_MT_ALERTING || s->call_status == CS_WAITING);
++}
++
+ /* SMS kept while reception was off: delivered once the phone switches it on */
+ static void modem_sms_flush(SyborgModemState *s)
+ {
+-    for (uint32_t i = 0; i < s->sms_held && s->sms_key; i++) {
+-        modem_deliver_sms(s, s->sms_hold[i], s->sms_hold_len[i]);
++    if (s->sms_held && modem_ringing(s)) {
++        s->sms_after_ring = true;
++        modem_timer_mod(s, s->sms_timer, SMS_RING_MS);
++        return;
++    }
++    if (s->sms_after_ring) {
++        s->sms_after_ring = false;
++        modem_timer_mod(s, s->sms_timer, SMS_AFTER_RING_MS);
++        return;
++    }
++    if (!s->sms_key || !s->on_air) {
++        return;                     /* not reachable yet: modem_on_air or the reception request tries again */
++    }
++    for (uint32_t i = 0; i < s->sms_held; i++) {
++        modem_deliver_sms(s, s->sms_hold[i], s->sms_hold_len[i], s->sms_hold_try[i]);
+     }
+     s->sms_held = 0;
+ }
+@@ -3220,7 +3477,7 @@ void sybmodem_sms_fire(void *opaque)
+     modem_sms_flush(opaque);
+ }
+ 
+-static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n)
++static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n, uint8_t tries)
+ {
+     if (modem_sms_pp(s)) {
+         /* 02 08 PP_ROUTING_NTF {00 01, sb 11 container, sb 82 SMSC (04.11 form), sb 80 {N, 0, TPDU}}: 8-bit sub-block
+@@ -3241,6 +3498,12 @@ static void modem_deliver_sms(SyborgModemState *s, const uint8_t *tpdu, int n)
+         o += l2 - 4;
+         modem_reply(s, s->sms_key, 0x02, 0x00, 0x08, d, o);
+         modem_log(s, s->sms_key, "ch %u SIM: incoming SMS (pp-routing), %d-byte TPDU", CH_NUM(s->sms_key), n);
++        if (s->sms_flying == MODEM_SMS_HELD) {
++            modem_sms_fly_drop(s);
++        }
++        memcpy(s->sms_fly[s->sms_flying], tpdu, n);
++        s->sms_fly_len[s->sms_flying] = (uint8_t)n;
++        s->sms_fly_try[s->sms_flying++] = tries;
+         return;
+     }
+     uint8_t d[8 + 16 + 8 + 200];
+@@ -3419,10 +3682,14 @@ void sybmodem_reset(SyborgModemState *s)
+     memset(s->pipe_pep_ch, 0, sizeof(s->pipe_pep_ch));
+     memset(s->pipe_direct, 0, sizeof(s->pipe_direct));
+     s->sms_key = 0;
+-    s->sms_held = 0;
++    s->sms_held = s->sms_flying = 0;
++    s->sms_after_ring = false;
+     modem_timer_del(s, s->sms_timer);
+     s->call_id = s->call_status = s->call_mt = s->call_held = 0;
+     s->call_number[0] = 0;
++    s->on_air = s->aired = s->air_pending = s->call_waiting = false;
++    s->air_seen = 0;
++    s->reset_wall = s->host->wall_seconds ? s->host->wall_seconds(s->host_ctx) : 0;
+     if (s->call_timer) {
+         modem_timer_del(s, s->call_timer);
+     }
+@@ -3469,6 +3736,8 @@ int sybmodem_post_load(SyborgModemState *s)
+             return -1;
+         }
+     }
++    /* not migrated: a phone that was running can be called at once */
++    s->on_air = s->aired = s->mtc_state == 0x01 && call_subscribed(s);
+     return 0;
+ }
+ 
+@@ -3497,16 +3766,25 @@ const char *sybmodem_sms(SyborgModemState *s, const char *value)
+     if (!sim_present(s) || n < 2 || (tpdu[0] & 3) != 0) {
+         return "no SIM, or not an SMS-DELIVER";
+     }
+-    if (!s->sms_key) {
++    if (!s->sms_key || !s->on_air) {
+         /* the phone has not switched SMS reception on yet (the 808's messaging stack does that ~60 s after
+            boot): kept, delivered when it does (as a network holds a message for a phone that is not ready) */
+         if (s->sms_held >= MODEM_SMS_HELD) {
+             return "reception not active yet and 8 messages already waiting";
+         }
+         memcpy(s->sms_hold[s->sms_held], tpdu, n);
++        s->sms_hold_try[s->sms_held] = 0;
++        s->sms_hold_len[s->sms_held++] = n;
++        return NULL;
++    }
++    if ((modem_ringing(s) || s->sms_after_ring) && s->sms_held < MODEM_SMS_HELD) {
++        memcpy(s->sms_hold[s->sms_held], tpdu, n);
++        s->sms_hold_try[s->sms_held] = 0;
+         s->sms_hold_len[s->sms_held++] = n;
++        s->sms_after_ring = true;
++        modem_timer_mod(s, s->sms_timer, SMS_RING_MS);
+         return NULL;
+     }
+-    modem_deliver_sms(s, tpdu, n);
++    modem_deliver_sms(s, tpdu, n, 0);
+     return NULL;
+ }
+diff --git a/src/qemu-syborg/hw/arm/syborg_modem_core.h b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+index e3531fb..7e229e1 100644
+--- a/src/qemu-syborg/hw/arm/syborg_modem_core.h
++++ b/src/qemu-syborg/hw/arm/syborg_modem_core.h
+@@ -195,7 +195,12 @@ typedef struct SyborgModemState {
+     uint32_t sms_key;               /* the channel that activated SMS reception (02 41), 0 = none yet */
+     uint8_t sms_hold[MODEM_SMS_HELD][200];   /* incoming SMS kept until reception is on (not migrated) */
+     uint8_t sms_hold_len[MODEM_SMS_HELD];
++    uint8_t sms_hold_try[MODEM_SMS_HELD];    /* how often the phone has refused it so far */
+     uint32_t sms_held;
++    bool sms_after_ring;                        /* the held SMS wait for a ringing call, and a moment longer */
++    uint8_t sms_fly[MODEM_SMS_HELD][200];    /* delivered (pp-routing), the phone's report 02 09 not seen yet; oldest first */
++    uint8_t sms_fly_len[MODEM_SMS_HELD], sms_fly_try[MODEM_SMS_HELD];
++    uint32_t sms_flying;
+     SybModemTimer *sms_timer;
+     /* PN_CALL (01): the one voice call (not migrated). call_id 0 = none */
+     SybModemTimer *call_timer;
+@@ -207,6 +212,14 @@ typedef struct SyborgModemState {
+     uint8_t call_id, call_status, call_mt, call_held;
+     uint8_t call_cause_type, call_cause;
+     char call_number[24];
++    /* reachable from the network (not migrated): the phone asked for MTC state NORMAL (15 01 {01}) and had a moment to
++       take calls (modem_on_air). Before that an incoming call waits in call_wait ("waiting NUMBER"), an SMS in sms_hold */
++    bool on_air, aired, air_pending, call_waiting;    /* aired: on_air was reached once since reset */
++    int64_t reset_wall;             /* host time of the reset, for air_boot */
++    int air_boot, air_secs;         /* s from reset to NORMAL, s since NORMAL */
++    int air_settled, air_both;      /* s since NORMAL and the home screen's question, ... and the key lock's */
++    uint8_t air_seen;               /* AIR_*: what the phone asked so far (modem_air_ready) */
++    char call_wait[24];
+     uint8_t data_ch, data_port;     /* the active context's data channel (DATAPORT) and port, 0 = none */
+     uint32_t data_tx, data_rx;      /* packets each way (log the first few) */
+     uint32_t df_drops;
+@@ -289,7 +302,8 @@ const char *sybmodem_sms(SyborgModemState *s, const char *hex);
+ void sybmodem_sms_sent(SyborgModemState *s, char *out, int max);
+ /* the voice call from the network's side: "incoming NUMBER" (a call arrives), "answer" (the other party picks
+    up the phone's outgoing call), "hangup" (the other party ends or rejects the call); NULL, or why not.
+-   sybmodem_call_state: "idle", or "<state> <number>" with state dialing, alerting, incoming, active, held, ending */
++   sybmodem_call_state: "idle", or "<state> <number>" with state waiting (an incoming call for a phone that is still
++   starting: it rings as soon as the phone can take it), dialing, alerting, incoming, active, held, ending */
+ const char *sybmodem_call(SyborgModemState *s, const char *cmd);
+ void sybmodem_call_state(SyborgModemState *s, char *out, int max);
+ /* a raw ISI message to the phone ("CH RR ID DATA.." in hex: channel number, resource, message id): experiments */
+diff --git a/src/standins/_shared/tablestub.h b/src/standins/_shared/tablestub.h
+index 549b536..f755727 100644
+--- a/src/standins/_shared/tablestub.h
++++ b/src/standins/_shared/tablestub.h
+@@ -38,7 +38,7 @@ public:
+ 	DTableStubFactory(const TDesC& aName, const SStubCtl* aCtl, TInt aCount, TBool aChannels, TBool aCompleteRequests,
+ 					  TStubRequestHook aHook = NULL, TStubControlHook aCtlHook = NULL)
+ 		: iName(aName), iCtl(aCtl), iCount(aCount), iChannels(aChannels), iCompleteRequests(aCompleteRequests), iHook(aHook),
+-		  iCtlHook(aCtlHook), iCancelByNumber(EFalse)
++		  iCtlHook(aCtlHook), iCancelByNumber(EFalse), iQuietCtls(0)
+ 		{
+ 		iVersion = TVersion(255, 255, 0xffff);	// accept any client version
+ 		iParseMask = KDeviceAllowUnit | KDeviceAllowInfo;
+@@ -64,6 +64,7 @@ public:
+ 	// (SE P1i MPEG4DECDRV: the start-up animation player calls DoCancel(0..4); bug 2026-11-17: nothing was
+ 	// completed, its CActive::Cancel waited forever and APS's start-up waited for the player's exit)
+ 	TBool iCancelByNumber;
++	TUint32 iQuietCtls;			// bit n: DoControl(n) is polled many times a second, its success is not logged
+ 	};
+ 
+ class DTableStubChannel : public DLogicalChannelBase
+@@ -137,7 +138,7 @@ public:
+ 				{
+ 				// our private controls (0x7f00..0x7fff: host GL transport, vsync) run every frame:
+ 				// logging them costs emulated serial output per call; errors are still logged
+-				if (aFn < 0x7f00 || aFn > 0x7fff || hr < 0)
++				if (hr < 0 || !((aFn >= 0x7f00 && aFn <= 0x7fff) || (aFn >= 0 && aFn < 32 && (iF->iQuietCtls >> aFn) & 1)))
+ 					Kern::Printf("SYBSTUB: %S u%d ctl %d a1=%08x a2=%08x [%08x %08x %08x %08x] hook %d",
+ 								 &iF->iName, iUnit, aFn, a1, a2, w[0], w[1], w[2], w[3], hr);
+ 				return hr;
+diff --git a/src/standins/aamdaifdriver/aamdaifdriver.cpp b/src/standins/aamdaifdriver/aamdaifdriver.cpp
+index 8c307d4..a7e8709 100644
+--- a/src/standins/aamdaifdriver/aamdaifdriver.cpp
++++ b/src/standins/aamdaifdriver/aamdaifdriver.cpp
+@@ -128,6 +128,61 @@ static TBool StreamFormat(TInt aType, TInt& aRate, TInt& aCh, TInt& aFmt, TInt&
+ 	return aRate > 0;			// not declared for this phone: the ring stays unbound (silent)
+ 	}
+ 
++// The DSP's running time in ms (table id 2, read through ctl 10 and 12). The audio server takes it at a stream's first
++// write and then reports "written - (time - time at the first write)" as not yet played, so a time that stands still
++// keeps CMMFDevSound::SamplesPlayed at 0 and a player that follows the sound (Helix: every clip with a sound track)
++// stops [V: 6210 Navigator 2026-12-22]. It follows what syborg-snd has played of stream type 0; while that slot plays
++// nothing (no sound, ring empty, or no format declared) it runs on with the kernel's ticks, as a real DSP's time does.
++const TUint KDspIdleMs = 100;			// longer than syborg-snd's block: no progress for this long = nothing is playing
++static NFastMutex DspLock;
++static TUint32 DspMs, DspRest;			// the time; bytes played that are less than 1 ms
++const TUint KDspAheadMs = 300;			// the read position moves in blocks, so it may lead the ticks by this much, no more:
++static TUint32 DspCredit, DspCall;		// syborg-snd also moves it when it throws queued sound away, which is not time
++static TUint32 DspReadPos, DspTick;		// slot 0's read position, and the tick up to which the time is counted
++static TUint32 TickMs()
++	{
++	return (TUint32)((TUint64)NKern::TickCount() * NKern::TickPeriod() / 1000);
++	}
++static TUint32 DspTime(TBool aRestarted = EFalse)	// aRestarted: slot 0 counts from 0 again
++	{
++	using namespace SybSnd;
++	NKern::FMWait(&DspLock);
++	TUint32 now = TickMs();
++	TUint32 bytes = 0;
++	DspCredit = Min(DspCredit + (now - DspCall), KDspAheadMs);
++	DspCall = now;
++	if (aRestarted)
++		DspReadPos = 0;
++	else if (Present())
++		{
++		TUint32 pos = S(0, SReadPos);
++		bytes = pos - DspReadPos;
++		DspReadPos = pos;
++		}
++	if (bytes)
++		{
++		TUint32 fmt = S(0, SFormat) & 0xff;
++		TUint32 perMs = S(0, SRate) * S(0, SChannels) * (fmt == FS24in32 || fmt == FS32 ? 4 : 2) / 1000;
++		if (perMs)
++			{
++			DspRest += bytes;
++			TUint32 ms = Min(DspRest / perMs, DspCredit);
++			DspMs += ms;
++			DspCredit -= ms;
++			DspRest %= perMs;
++			}
++		DspTick = now;
++		}
++	else if (now - DspTick > KDspIdleMs)
++		{
++		DspMs += now - DspTick - KDspIdleMs;
++		DspTick = now - KDspIdleMs;
++		}
++	TUint32 t = DspMs;
++	NKern::FMSignal(&DspLock);
++	return t;
++	}
++
+ // what each stream type's slot was last bound to: a repeated ring query does not restart a playing stream
+ static TUint32 BoundOffset[3], BoundSize[3];
+ 
+@@ -145,6 +200,8 @@ static void BindSlot(TInt aType, TUint32 aOffset, TUint32 aSize)
+ 		return;							// already playing this ring
+ 	BoundSize[aType] = aSize;
+ 	BoundOffset[aType] = aOffset;
++	if (aType == 0)
++		DspTime();						// count what was played before the slot starts again
+ 	S(aType, SCtrl) = CStop;
+ 	S(aType, SFormat) = fmt;
+ 	S(aType, SRate) = rate;
+@@ -156,6 +213,8 @@ static void BindSlot(TInt aType, TUint32 aOffset, TUint32 aSize)
+ 	S(aType, SClass) = 4;
+ 	S(aType, SPlanar) = planar;
+ 	S(aType, SCtrl) = CStart;
++	if (aType == 0)
++		DspTime(ETrue);
+ 	Kern::Printf("SYBSTUB: MdaifDriver stream %d -> syborg-snd slot %d: %d Hz %d ch format %d planar %d, ring %d bytes at +%x",
+ 				 aType, aType, rate, ch, fmt, planar, aSize, aOffset);
+ 	}
+@@ -196,7 +255,7 @@ static TInt MapCtl(TInt aFn)
+ 	return aFn >= 0 && aFn < 16 && CtlMap[aFn] >= 0 ? CtlMap[aFn] : aFn;
+ 	}
+ 
+-static TInt MdaifCtl(DThread* aClient, TInt aFn, TAny* a1, TAny*, const TUint32* w)
++static TInt MdaifCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32* w)
+ 	{
+ 	aFn = MapCtl(aFn);
+ 	switch (aFn)
+@@ -228,12 +287,22 @@ static TInt MdaifCtl(DThread* aClient, TInt aFn, TAny* a1, TAny*, const TUint32*
+ 		}
+ 	case 10:	// a1 = a value (0 or 1 on 011.012, Anna and Belle [V: boot and game logs]), not an out
+ 		{		// word: writing through it faulted in the audio server and returned -38. Accepted;
+-				// the old "TInt out: 0" reading (ord 5 then skips ctl 12) is kept for a real pointer.
++				// A real pointer is AAMdaifApi ord 3's "is the DSP time running?" (5730/5800/6210/N79/N86):
++				// 1 = yes, and ord 5(id 2) then asks ctl 12. With 0 it reads id 2 from the table: always 0.
+ 		if ((TUint32)a1 < 0x10000)
+ 			return KErrNone;
+-		TInt v = 0;
++		TInt v = 1;
+ 		return Kern::ThreadRawWrite(aClient, a1, &v, sizeof(v));
+ 		}
++	case 12:	// {TUint* DSP time in ms, TUint* NTickCount at that time}: ord 5 returns time + ticks since then
++		{
++		if ((TUint32)a1 < 0x10000 || (TUint32)a2 < 0x10000)
++			return KErrNone;
++		TUint32 t = DspTime();
++		TUint32 tick = NKern::TickCount();
++		TInt r = Kern::ThreadRawWrite(aClient, a1, &t, sizeof(t));
++		return r == KErrNone ? Kern::ThreadRawWrite(aClient, a2, &tick, sizeof(tick)) : r;
++		}
+ 	case 8:		// {stream type, TUint* size, TUint* offset, TUint* x}: the DSP ring for one stream
+ 		{		// (docs/devices/nokia-n8-rm596/rapido-audio.md). aamdaif.dll maps {window + offset, size}
+ 				// with ctl 2 dir 1 and wraps its write position at size; cdspcontrolserver sends
+@@ -268,4 +337,11 @@ static TInt MdaifCtl(DThread* aClient, TInt aFn, TAny* a1, TAny*, const TUint32*
+ 	}
+ 
+ NO_CONTROLS
+-TABLE_STUB_LDD_CTLHOOK("MdaifDriver", KCtl, ETrue, MdaifCtl)
++_LIT(KStubName, "MdaifDriver");
++DECLARE_STANDARD_LDD()
++	{
++	DTableStubFactory* f = new DTableStubFactory(KStubName, KCtl, sizeof(KCtl) / sizeof(KCtl[0]), ETrue, ETrue, NULL, MdaifCtl);
++	if (f)
++		f->iQuietCtls = 1 << 10 | 1 << 12;		// the DSP time: a player asks for it about 100 times a second
++	return f;
++	}
+diff --git a/src/standins/d_display/d_display.cpp b/src/standins/d_display/d_display.cpp
+index cb82b8e..8f36724 100644
+--- a/src/standins/d_display/d_display.cpp
++++ b/src/standins/d_display/d_display.cpp
+@@ -612,6 +612,7 @@ static TBool PanelSetUp()
+ 	}
+ 
+ // copy the posted rect (picture coordinates, clamped) from the video RAM to the panel
++static void PostRecompose(TInt aX, TInt aY, TInt aW, TInt aH);
+ static TInt PanelUpdate(TInt aX, TInt aY, TInt aW, TInt aH)
+ 	{
+ 	if (!PanelSetUp())
+@@ -635,6 +636,7 @@ static TInt PanelUpdate(TInt aX, TInt aY, TInt aW, TInt aH)
+ 		memcpy(PanelKern + off, VideoKern + off, aW * KBpp);
+ 	++PanelUpdates;
+ 	NKern::FMSignal(&PanelLock);
++	PostRecompose(aX, aY, aW, aH);		// a video overlay stays over what the window server repainted
+ 	return KErrNone;
+ 	}
+ 
+@@ -960,6 +962,13 @@ static TInt PostCheckDstNow(const TUint32* aSrc, const TUint32* aDst)
+ 	return r;
+ 	}
+ 
++// bytes of a source line, as ctl 17 tells the client
++static TInt PostStride()
++	{
++	TInt bpp = PostBpp(Post.iSrc[4]);
++	return Post.iDst[6] == 0 && (Post.iSrc[0] & 0x2000) == 0 ? (TInt)Post.iSrc[2] * bpp : bpp << 11;
++	}
++
+ static TInt PostAllocBuffers()
+ 	{
+ 	if (Post.iChunk)
+@@ -997,10 +1006,83 @@ static TBool PostTryComplete(DThread*& aT, TRequestStatus*& aS)
+ 	return ETrue;
+ 	}
+ 
++// Video frames (S60's video post-processor ARMPOSTPROCHWDEVICE.DLL, seen on the 6210 Navigator: 176x144, format
++// 0x01000210, H-nokia-video-overlay): the source is packed YUV 4:2:2, two pixels in four bytes. Format bits: 0x01000000
++// = Cb Y Cr Y in memory (seen), 0x02000000 = Y Cb Y Cr [I]; 0x100 = BT.601, 0x200 = BT.709; 0x10 = 16..235, 0x20 = full range
++// [I from the names in the public TPostingFormat; order and colours checked with a colour bar clip].
++static TBool PostIsYuv()
++	{
++	TUint32 f = Post.iSrc[4];
++	return (f & 0x300) != 0 && (f & 0x30) != 0;
++	}
++
++static inline TUint32 PostClamp(TInt a)
++	{
++	return a < 0 ? 0 : a > 255 ? 255 : (TUint32)a;
++	}
++
++// Draw the part of the overlay that lies in the rect (picture coordinates) into the panel. The window server's video
++// RAM is left alone, as with a real overlay plane. aKeyed: only where the window server has its key colour (the
++// player paints its window (2,0,2) [V]; any near-black counts), so menus and notes drawn over the picture stay.
++static void PostDrawYuv(TInt aIdx, TInt aX, TInt aY, TInt aW, TInt aH, TBool aKeyed)
++	{
++	const TUint32* d = Post.iDst;
++	TInt dx = PostShort(d, 4), dw = PostShort(d, 6), dy = PostShort(d, 8), dh = PostShort(d, 10);
++	TInt cx = PostShort(d, 0xc), cw = PostShort(d, 0xe), cy = PostShort(d, 0x10), ch = PostShort(d, 0x12);
++	TInt pitch = CurPitch(), cols = pitch / KBpp, rows = PanelBytes / pitch;
++	if (dw <= 0 || dh <= 0 || cw <= 0 || ch <= 0)
++		return;
++	TInt x0 = Max(Max(aX, dx), 0), x1 = Min(Min(aX + aW, dx + dw), cols);
++	TInt y0 = Max(Max(aY, dy), 0), y1 = Min(Min(aY + aH, dy + dh), rows);
++	if (x0 >= x1 || y0 >= y1)
++		return;
++	TUint32 f = Post.iSrc[4];
++	TInt lum = (f & 0x02000000) ? 0 : 1, chr = 1 - lum;
++	TBool bt709 = (f & 0x200) != 0, full = (f & 0x20) != 0;
++	TInt ky = full ? 256 : 298, off = full ? 0 : 16;
++	TInt rv = bt709 ? 459 : 409, gu = bt709 ? 55 : 100, gv = bt709 ? 136 : 208, bu = bt709 ? 541 : 516;
++	if (full)
++		{
++		rv = rv * 225 / 256; gu = gu * 225 / 256; gv = gv * 225 / 256; bu = bu * 225 / 256;
++		}
++	TInt stride = PostStride();
++	const TUint8* base = (const TUint8*)(Post.iLin + aIdx * KPostBufSize);
++	TInt step = (cw << 16) / dw;
++	for (TInt y = y0; y < y1; ++y)
++		{
++		const TUint8* row = base + (cy + (y - dy) * ch / dh) * stride;
++		const TUint32* key = (const TUint32*)(VideoKern + y * pitch);
++		TUint32* out = (TUint32*)(PanelKern + y * pitch);
++		TInt sf = (cx << 16) + (x0 - dx) * step;
++		for (TInt x = x0; x < x1; ++x, sf += step)
++			{
++			if (aKeyed && (key[x] & 0xf8f8f8) != 0)
++				continue;
++			TInt sx = sf >> 16;
++			const TUint8* p = row + (sx & ~1) * 2;
++			TInt c = (p[lum + (sx & 1) * 2] - off) * ky + 128, u = p[chr] - 128, v = p[chr + 2] - 128;
++			out[x] = 0xff000000u | PostClamp((c + rv * v) >> 8) << 16 | PostClamp((c - gu * u - gv * v) >> 8) << 8
++					 | PostClamp((c + bu * u) >> 8);
++			}
++		}
++	}
++
++static void PostRecompose(TInt aX, TInt aY, TInt aW, TInt aH)
++	{
++	if (Post.iCreated && Post.iShown != KPostNone && PanelState > 0 && PostIsYuv())
++		PostDrawYuv(Post.iShown, aX, aY, aW, aH, ETrue);
++	}
++
+ // show buffer aIdx: its crop scaled into the destination rect of the panel (native landscape memory layout).
+ // [I] 0x01000004 is taken as RGB565 laid out contiguously (what N-Gage's back buffer copies: 2 bytes a pixel)
+ static void PostPresent(TInt aIdx)
+ 	{
++	if (PostIsYuv())
++		{
++		if (PanelSetUp())
++			PostDrawYuv(aIdx, 0, 0, KMaxTInt16, KMaxTInt16, EFalse);
++		return;
++		}
+ 	if (!FbChunk)
+ 		{
+ 		NKern::ThreadEnterCS();
+@@ -1086,9 +1168,8 @@ static TInt PostGetBuffer(DThread* aClient, TAny* a1)
+ 		}
+ 	Post.iReady = EFalse;
+ 	++Post.iGets;
+-	TInt bpp = PostBpp(Post.iSrc[4]);
+ 	w[0] = Post.iLin + Post.iNext * KPostBufSize;
+-	w[1] = Post.iDst[6] == 0 && (Post.iSrc[0] & 0x2000) == 0 ? Post.iSrc[2] * bpp : bpp << 11;
++	w[1] = PostStride();
+ 	w[2] = 0;
+ 	NKern::FMSignal(&PostLock);
+ 	return Kern::ThreadRawWrite(aClient, a1, w, sizeof(w));
+@@ -1180,6 +1261,9 @@ static TInt PostStop(TAny* aChannel)
+ 	Post.iCreated = EFalse;
+ 	Post.iReady = EFalse;
+ 	NKern::FMSignal(&PostLock);
++	if (PostIsYuv() && PanelState > 0)			// the window server's picture comes back where the video was
++		PanelUpdate(Max(PostShort(Post.iDst, 4), 0), Max(PostShort(Post.iDst, 8), 0), PostShort(Post.iDst, 6),
++					PostShort(Post.iDst, 10));
+ 	Kern::Printf("SYBPOST: stopped after %d frames", Post.iPosts);
+ 	return KErrNone;
+ 	}
+diff --git a/src/standins/ehwa/ehwa.cpp b/src/standins/ehwa/ehwa.cpp
+index 79da502..f09582a 100644
+--- a/src/standins/ehwa/ehwa.cpp
++++ b/src/standins/ehwa/ehwa.cpp
+@@ -78,7 +78,7 @@ struct SNode
+ 	TUint32 iWpos;				// bytes written to the slot (monotonic)
+ 	TBool iRunning;				// slot started for the current stream
+ 	TBool iEosWait;				// EOS given to the device: send the "stopped" message when it is reached
+-	TBool iCancel, iStopMsg;	// cancel pending blocks / then answer the stop command
++	TBool iStopMsg;				// answer the stop command
+ 	};
+ // codec nodes by DSP node UUID (docs/devices/nokia-n95-8gb-rm320/nokia-dsp-playback.md sections 1 and 6)
+ enum { ENodeOther, ENodeRaw, ENodeMp3, ENodeAac, ENodeEaac };
+@@ -163,6 +163,13 @@ static void ReqComplete(SPcmReq& r, TInt aErr)
+ 	NKern::ThreadLeaveCS();
+ 	r.iClient = NULL;
+ 	}
++// Held while a node's stream or listener changes: by the pump DFC (thread priority 27) and by the clients' controls.
++// The audio server's threads can run at the DFC thread's priority or above it, so queueing the pump is not enough
++// to have something done by the time a control returns.
++static DMutex* StreamMutex;				// made with the first node
++static void StreamLock() { NKern::ThreadEnterCS(); Kern::MutexWait(*StreamMutex); }
++static void StreamUnlock() { Kern::MutexSignal(*StreamMutex); NKern::ThreadLeaveCS(); }
++
+ static TBool SndInit;					// device checked, IRQ bound
+ static TBool SndPresent;
+ static TDfc* PumpDfc;
+@@ -239,25 +246,32 @@ static void DspMessage(SNode* aNode, TUint32 aCmd)
+ 		aNode->iReplyQueued = ETrue;
+ 	}
+ 
++// Stop node i's slot and complete its pending blocks with KErrCancel (stream lock held).
++// This has to be done when control 0x800000f returns: gwc.dll's DoCancel (S60 3.0, E61 0xf8426a4e) looks at the
++// block's status right after it and, if that is still KRequestPending, completes it itself. A second completion from
++// the pump is then a stray signal: E32USER-CBase 46 in MmfAudioServer, and with it no more sound, calls or keys.
++static void CancelBlocks(TInt i)
++	{
++	SNode* n = &Nodes[i];
++	SNodeQueue& q = Queues[i];
++	SybSnd::S(NodeSlot(i), SybSnd::SCtrl) = SybSnd::CStop;
++	n->iRunning = EFalse;
++	n->iEosWait = EFalse;
++	while (q.iCount)
++		{
++		ReqComplete(q.iReq[q.iHead], KErrCancel);
++		QueuePop(q);
++		}
++	}
++
+ // copy the head block(s) of node i into its ring; complete what is in and played down to half a ring
++// (stream lock held)
+ static void PumpNode(TInt i)
+ 	{
+ 	using namespace SybSnd;
+ 	SNode* n = &Nodes[i];
+ 	SNodeQueue& q = Queues[i];
+ 	TInt k = NodeSlot(i);
+-	if (n->iCancel)
+-		{
+-		n->iCancel = EFalse;
+-		S(k, SCtrl) = CStop;
+-		n->iRunning = EFalse;
+-		n->iEosWait = EFalse;
+-		while (q.iCount)
+-			{
+-			ReqComplete(q.iReq[q.iHead], KErrCancel);
+-			QueuePop(q);
+-			}
+-		}
+ 	if (n->iStopMsg)
+ 		{
+ 		n->iStopMsg = EFalse;
+@@ -330,11 +344,13 @@ static void Pump(TAny*)
+ 	IrqPending = 0;
+ 	NKern::RestoreInterrupts(irq);
+ 	TBool busy = EFalse;
++	StreamLock();
+ 	for (TInt i = 0; i < NodeCount; ++i)
+ 		{
+ 		PumpNode(i);
+ 		busy |= Queues[i].iCount || Nodes[i].iEosWait;
+ 		}
++	StreamUnlock();
+ 	if (busy)
+ 		PumpTimer->OneShot(NKern::TimerTicks(50), *PumpDfc);	// safety net; interrupts drive the pump
+ 	}
+@@ -459,6 +475,49 @@ static TInt NewChunk(DThread* aClient, TInt aSize, DChunk*& aChunk, TLinAddr& aU
+ 	return r;
+ 	}
+ 
++// Shared buffers a client holds. bridgeapi.dll gives one back with {TPtr8} at a1: 0x400000b on the OMAP1710 (where
++// 0x400000a allocates), 0x400000c on the OMAP2420. Every tone allocates one, and a process of the moving memory
++// model (E61, N73) can have 16 chunks: kept, the audio server got KErrOverflow after some tones and stayed silent.
++struct SShared { DThread* iClient; TInt iHandle; TLinAddr iBase; DChunk* iChunk; };
++const TInt KMaxShared = 16;
++static SShared Shared[KMaxShared];
++
++static void SharedAdd(DThread* aClient, TInt aHandle, TLinAddr aBase, DChunk* aChunk)
++	{
++	for (TInt i = 0; i < KMaxShared; ++i)
++		if (!Shared[i].iBase)
++			{
++			Shared[i].iClient = aClient;
++			Shared[i].iHandle = aHandle;
++			Shared[i].iBase = aBase;
++			Shared[i].iChunk = aChunk;
++			return;
++			}
++	Kern::Printf("SYBSTUB: Hwa shared buffer %08x: no room to remember it", aBase);
++	}
++
++// a1's TPtr8 points at aBase; always KErrNone to the client, as the control always answered
++static TInt SharedFree(DThread* aClient, TLinAddr aBase)
++	{
++	TInt r = KErrNotFound;
++	for (TInt i = 0; aBase && i < KMaxShared; ++i)
++		if (Shared[i].iBase == aBase && Shared[i].iClient == aClient)	// the handle is the allocating thread's
++			{
++			Shared[i].iBase = 0;
++			NKern::ThreadEnterCS();
++			if (BufChunk == Shared[i].iChunk)
++				{
++				Kern::ChunkClose(BufChunk);
++				BufChunk = NULL;
++				}
++			r = Kern::CloseHandle(aClient, Shared[i].iHandle);
++			NKern::ThreadLeaveCS();
++			break;
++			}
++	Kern::Printf("SYBSTUB: Hwa shared buffer at %08x freed: %d", aBase, r);
++	return KErrNone;
++	}
++
+ static TInt DcdRegister(DThread* aClient, TAny* a1)
+ 	{
+ 	NKern::ThreadEnterCS();
+@@ -566,6 +625,8 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 	case 0x400000b:	// PROC shared buffer: a1 = TPtr8 out, a2 = TBuf8<4>{size}
+ 	case 0x4000016:
+ 		{
++		if (Bridge1710() && aFn == 0x400000b && !a2)
++			return SharedFree(aClient, w[2]);
+ 		TInt size = 0;
+ 		TLinAddr base = 0;
+ 		Kern::ThreadRawRead(aClient, (TUint8*)a2 + 8, &size, 4);	// TBuf8<4>: {typelen, maxlen, data}
+@@ -573,11 +634,23 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 		Kern::Printf("SYBSTUB: Hwa shared buffer %d bytes at %08x -> %d", size, base, h);
+ 		if (h < 0)
+ 			return h;
++		SharedAdd(aClient, h, base, BufChunk);
+ 		TUint32 ptr[3] = { 0x20000000u | (TUint32)size, (TUint32)size, (TUint32)base };	// TPtr8
+ 		return Kern::ThreadRawWrite(aClient, a1, ptr, sizeof(ptr));
+ 		}
++	case 0x400000c:	// KFreeShared, OMAP2420 variant (bridgeapi_ord29); on the OMAP1710 it is something else
++		return Bridge1710() ? KStubNotHandled : SharedFree(aClient, w[2]);
+ 	case 4:			// Bal node create: *a2 = node token
+ 		{
++		if (!StreamMutex)
++			{
++			_LIT(KStreamMutex, "HwaStream");
++			NKern::ThreadEnterCS();
++			TInt mr = Kern::MutexCreate(StreamMutex, KStreamMutex, KMutexOrdGeneral0);
++			NKern::ThreadLeaveCS();
++			if (mr != KErrNone)
++				return mr;
++			}
+ 		// a new node, else an idle one (no stream, no queued blocks, no listener): never one that is playing
+ 		TInt i = -1;
+ 		if (NodeCount < KMaxNodes)
+@@ -601,7 +674,7 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 		Nodes[i].iListen = NULL;
+ 		Nodes[i].iReplyQueued = EFalse;
+ 		Nodes[i].iRaw = EFalse;
+-		Nodes[i].iEosWait = Nodes[i].iCancel = Nodes[i].iStopMsg = EFalse;
++		Nodes[i].iEosWait = Nodes[i].iStopMsg = EFalse;
+ 		if (Nodes[i].iRunning && SndPresent)
+ 			SybSnd::S(NodeSlot(i), SybSnd::SCtrl) = SybSnd::CStop;
+ 		Nodes[i].iRunning = EFalse;	// (a reused node keeps its ring)
+@@ -643,6 +716,7 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 		SNode* n = Node(a1);
+ 		if (!n)
+ 			return KErrArgument;
++		StreamLock();
+ 		n->iListen = (TRequestStatus*)l[0];
+ 		n->iClient = aClient;
+ 		if (n->iReplyQueued && n->iListen)
+@@ -650,6 +724,7 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 			n->iReplyQueued = EFalse;
+ 			Kern::RequestComplete(aClient, n->iListen, KErrCompletion);	// "message waiting"
+ 			}
++		StreamUnlock();
+ 		return KErrNone;
+ 		}
+ 	case 0x8000014:	// Bal send: a2 -> { TRequestStatus* send, TBuf8<12>* msg {cmd, arg1, arg2} }
+@@ -700,8 +775,10 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 				Kern::RequestComplete(aClient, send, KErrNone);
+ 			if (m[2] == KindStopCmd(n->iKind) && SndPresent)
+ 				{
+-				n->iCancel = ETrue;		// this node only: other nodes keep playing
++				StreamLock();
++				CancelBlocks(n - Nodes);	// this node only: other nodes keep playing
+ 				n->iStopMsg = ETrue;
++				StreamUnlock();
+ 				Kick();
+ 				}
+ 			return KErrNone;
+@@ -723,9 +800,11 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 		SNode* n = Node(a1);
+ 		if (n)
+ 			{
++			StreamLock();
+ 			if (n->iListen)
+ 				Kern::RequestComplete(aClient, n->iListen, KErrCancel);
+ 			n->iReplyQueued = EFalse;
++			StreamUnlock();
+ 			}
+ 		}
+ 		return KErrNone;
+@@ -785,10 +864,13 @@ static TInt HwaCtl(DThread* aClient, TInt aFn, TAny* a1, TAny* a2, const TUint32
+ 	case 0x800000f:	// cancel PCM issue: the node's pending blocks complete KErrCancel, its slot stops
+ 		{
+ 		SNode* n = Node(a1);
+-		for (TInt i = 0; SndPresent && i < NodeCount; ++i)
++		if (!SndPresent || !StreamMutex)
++			return KErrNone;
++		StreamLock();
++		for (TInt i = 0; i < NodeCount; ++i)
+ 			if (!n || n == &Nodes[i])
+-				Nodes[i].iCancel = ETrue;
+-		Kick();
++				CancelBlocks(i);			// now, not in the pump: see there
++		StreamUnlock();
+ 		return KErrNone;
+ 		}
+ 	case 0x8000015:	// Bal receive: a2 -> { TRequestStatus* rx, TBuf8<12>* out }
+diff --git a/src/standins/slidehal/slidehal.cpp b/src/standins/slidehal/slidehal.cpp
+index 3c83fa0..8ec7c74 100644
+--- a/src/standins/slidehal/slidehal.cpp
++++ b/src/standins/slidehal/slidehal.cpp
+@@ -14,8 +14,14 @@
+ // the phone's own rules (private/10282BC4/Rules/AthlonDeviceMode.rul, AthlonCameraReveal.rul) published on the
+ // last key: P&S 0x10205047/0x101 (1 = keypad open, 2 closed), 0x10205047/0x100 (2 = media open, 1 closed),
+ // 0x1020736A/0 (2 = lens cover open, 1 closed). The kickstand has no property: 0.
++//
++// N79 [V 30.019 switch.dll 0x80169200]: the same group with one switch, the lens cover (3); any other number gets -1.
++// Its Camera (CamMojave.exe, UserSvr::HalFunction(29, 3)) starts on the front camera when the cover is closed or the
++// question fails. The profile names the switches a phone has: [[standins]] config = { switches = 8 }, one bit a
++// switch number (8 = number 3 only); without it all four of the N86's answer.
+ #include <kernel/kern_priv.h>
+ #include <kernel/sproperty.h>
++#include "boardconfig.h"
+ 
+ const TInt KSlideHalGroup = 29;		// EHalGroupPlatformSpecific1
+ 
+@@ -27,9 +33,12 @@ static const TSlide KSlides[] =
+ 	{ 3, 0x1020736A, 0, 2 },
+ 	};
+ const TInt KNumSlides = sizeof(KSlides) / sizeof(KSlides[0]);
++const TInt KAllSwitches = 1 << 0 | 1 << 2 | 1 << 3 | 1 << 14;
+ 
+ static TInt SlideHal(TAny* aProps, TInt aFunction, TAny* a1, TAny*)
+ 	{
++	if ((TUint)aFunction < 15 && !(BoardConfigInt("slidehal.switches", KAllSwitches) & 1 << aFunction))
++		return KErrNotFound;
+ 	TInt open = 0;
+ 	if (aFunction != 14)
+ 		{
+diff --git a/src/standins/slidehal/slidehal.mmp b/src/standins/slidehal/slidehal.mmp
+index 083fe87..bb29e37 100644
+--- a/src/standins/slidehal/slidehal.mmp
++++ b/src/standins/slidehal/slidehal.mmp
+@@ -6,6 +6,7 @@ targettype		kext
+ linkas			slidehal.dll
+ OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+ userinclude		../../specific
++userinclude		../_shared			// boardconfig.h: slidehal.switches
+ sourcepath		.
+ source			slidehal.cpp
+ noexportlibrary
+diff --git a/tests/modem_unit_test.py b/tests/modem_unit_test.py
+index 3ae67d6..a0a1123 100644
+--- a/tests/modem_unit_test.py
++++ b/tests/modem_unit_test.py
+@@ -374,6 +374,24 @@ class ModemCoreReplies(unittest.TestCase):
+             self.assertEqual(sb[0x0d:0x10], [1, 1, 1])                   # packet capability
+             self.assertEqual(len(sb), 0x18)
+ 
++    # 2026-12-22: the network's name (--sim NAME): in sub-block 00 (S60 3.2/5.0) and as sub-block 0A type 3 (E71) and 1 (N73)
++    def test_reg_status_carries_the_network_name(self):
++        d = self.ask('0A,00,00', config='sim.present=1;sim.spn=Abc')[0][3]
++        name = [0x00, 0x41, 0x00, 0x62, 0x00, 0x63]
++        self.assertEqual(d[:18], [0x00, 0x04, 0x00, 0x10, 0x00, 0x02, 0x01, 0x00, 0x01, 0x03] + name + [0, 0])
++        self.assertEqual(d[18:30], [0x0A, 0x0C, 0x03, 0x00, 0x00, 0x03] + name)
++        self.assertEqual(d[30:42], [0x0A, 0x0C, 0x01, 0x00, 0x00, 0x03] + name)
++        self.assertEqual(d[42:44], [0x09, 0x18])
++        self.assertEqual(len(d), 42 + 0x18)
++
++    def test_provider_name(self):
++        f = self.one('09,21,2C,00', config='sim.present=1;sim.spn=Abc')
++        self.assertEqual(f[:2], (0x09, 0x22))
++        self.assertEqual(f[3][:9], [0x2C, 0x01, 0x00, 0x41, 0x00, 0x62, 0x00, 0x63, 0x00])
++        self.assertEqual(f[3][36:], [0x00, 0x01])
++        self.assertEqual(self.one('09,21,01,00', config='sim.present=1;sim.spn=Abc')[3][:2], [0x01, 0x24])
++        self.assertEqual(self.ask('09,21,2C,00', config='sim.present=1'), [])
++
+     def test_reg_status_on_pn_modem_network_unchanged(self):
+         d = self.one('C8,00,00', config='sim.present=1')[3]
+         self.assertEqual(d[:6], [0x00, 0x02, 0x00, 0x04, 0x00, 0x02])
+diff --git a/tools/hostbridge/services/_btfake.py b/tools/hostbridge/services/_btfake.py
+index 3c42554..a48e231 100644
+--- a/tools/hostbridge/services/_btfake.py
++++ b/tools/hostbridge/services/_btfake.py
+@@ -92,6 +92,7 @@ class FakeController:
+         self.devices = list(DEFAULT_DEVICES if devices is None else devices)
+         self.addr = addr_bytes(addr)
+         self.skipped = set()                        # outbox files the phone did not take
++        self.too_early = {}                         # outbox file -> how often the phone had no file service yet
+         self.reset()
+ 
+     def reset(self):
+@@ -239,6 +240,12 @@ class FakeController:
+ 
+         def done(ok, why):
+             if not ok:
++                # A phone answers searches a few seconds before it announces its file service (5800: a file that lay
++                # ready when Bluetooth was switched on was refused, and never offered again): ask a few times more.
++                if why == _btpeer.NO_FILE_SERVICE and self.too_early.get(key, 0) < 5:
++                    self.too_early[key] = self.too_early.get(key, 0) + 1
++                    self.log('fake device: "%s" has to wait: %s' % (name, why))
++                    return
+                 self.skipped.add(key)
+                 self.log('fake device: "%s" was not sent: %s' % (name, why))
+                 return
+diff --git a/tools/hostbridge/services/_btpeer.py b/tools/hostbridge/services/_btpeer.py
+index 22854be..a24cab3 100755
+--- a/tools/hostbridge/services/_btpeer.py
++++ b/tools/hostbridge/services/_btpeer.py
+@@ -22,6 +22,7 @@ L2CAP_MTU = 672                                     # the default: what we accep
+ RFCOMM_MAX_FRAME = L2CAP_MTU - 5                    # address, control, 2 length bytes... and the FCS
+ OBEX_MAX_PACKET = 0x4000
+ MAX_FILE = 512 * 1024 * 1024
++NO_FILE_SERVICE = 'the phone does not take files over Bluetooth now'
+ 
+ 
+ # ---------------------------------------------------------------- SDP data elements
+@@ -534,7 +535,7 @@ class Peer:
+             channel = None
+         self.close_channel(job['sdp'])
+         if channel is None:
+-            self.finish(False, 'the phone does not take files over Bluetooth now')
++            self.finish(False, NO_FILE_SERVICE)
+             return
+         job['stage'], job['dlci'] = 'rfcomm', channel << 1
+         self.open_channel(PSM_RFCOMM)
