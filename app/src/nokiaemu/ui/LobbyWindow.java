@@ -438,6 +438,7 @@ public final class LobbyWindow extends JFrame {
 
     private static JScrollPane scroll(JComponent c, int w, int h) {
         JScrollPane s = new JScrollPane(c);
+        Theme.style(s);
         s.setBorder(BorderFactory.createLineBorder(Theme.LINE));
         s.setPreferredSize(new Dimension(w, h));
         s.setAlignmentX(Component.LEFT_ALIGNMENT);

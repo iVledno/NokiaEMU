@@ -92,6 +92,7 @@ public final class Launcher extends JFrame {
         Rectangle desk = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         JScrollPane scroll = new JScrollPane(rows(all, desk.width - 120), JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
+        Theme.style(scroll);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         scroll.getVerticalScrollBar().setUnitIncrement(40);
@@ -186,6 +187,7 @@ public final class Launcher extends JFrame {
             for (PhoneProfile s : skins) skin.addItem(s.skin);
             skin.setSelectedIndex(skins.indexOf(chosen[0]));
             skin.setFont(Theme.SMALL);
+            Theme.style(skin);
             skin.setMaximumSize(new Dimension(170, 28));
             skin.setAlignmentX(Component.CENTER_ALIGNMENT);
             skin.setFocusable(false);

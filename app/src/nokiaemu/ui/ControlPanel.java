@@ -60,7 +60,7 @@ final class ControlPanel extends JDialog {
         title.setForeground(Theme.TEXT);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
         root.add(title);
-        JLabel sub = Theme.muted("What is around the phone. Changes marked ↻ need the phone to restart.");
+        JLabel sub = Theme.muted("What is around the phone. Parts marked * need the phone to restart.");
         sub.setAlignmentX(Component.LEFT_ALIGNMENT);
         root.add(sub);
         root.add(Box.createVerticalStrut(12));
@@ -123,6 +123,7 @@ final class ControlPanel extends JDialog {
 
         JScrollPane scroll = new JScrollPane(root, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
+        Theme.style(scroll);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.getViewport().setBackground(Theme.BG);
         setContentPane(scroll);
@@ -198,7 +199,7 @@ final class ControlPanel extends JDialog {
 
     private JPanel sim() {
         JPanel p = column();
-        p.add(Theme.heading("SIM card  ↻"), wide(0));
+        p.add(Theme.heading("SIM card  *"), wide(0));
         JCheckBox in = Theme.check("SIM card inserted");
         in.setSelected(settings.getBool("sim", true));
         JTextField operator = Theme.field(settings.get("operator", "Nokia"), 14);
@@ -453,6 +454,7 @@ final class ControlPanel extends JDialog {
         live.setSelected(settings.getBool("webcam", false));
         javax.swing.JComboBox<String> which = new javax.swing.JComboBox<>();
         which.setFont(Theme.SMALL);
+        Theme.style(which);
         which.setFocusable(false);
         String saved = settings.get("webcamName", "");
         if (!saved.isBlank()) which.addItem(saved);
@@ -517,7 +519,7 @@ final class ControlPanel extends JDialog {
 
     private JPanel gps() {
         JPanel p = column();
-        p.add(Theme.heading("GPS position  ↻"), wide(0));
+        p.add(Theme.heading("GPS position  *"), wide(0));
         JCheckBox sky = Theme.check("The phone can see GPS satellites");
         sky.setSelected(settings.getBool("gps", true));
         JTextField where = Theme.field(GpsPosition.show(settings.get("gpsPosition", GpsPosition.DEFAULT)), 14);
@@ -615,7 +617,7 @@ final class ControlPanel extends JDialog {
 
     private JPanel soundAndClock() {
         JPanel p = column();
-        p.add(Theme.heading("Sound and clock  ↻"), wide(0));
+        p.add(Theme.heading("Sound and clock  *"), wide(0));
         JCheckBox sound = Theme.check("Play the phone's sound on this PC");
         sound.setSelected(settings.getBool("sound", true));
         sound.addActionListener(e -> {

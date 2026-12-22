@@ -141,6 +141,7 @@ final class InstallWindow extends JDialog {
         root.setTransferHandler(new Drop());
         JScrollPane scroll = new JScrollPane(root, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
+        Theme.style(scroll);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.getViewport().setBackground(Theme.BG);
         JPanel all = new JPanel(new BorderLayout());

@@ -61,6 +61,7 @@ const profile = {
     // the music keys behind the upper edge are not on the picture: the closed phone, turned to the left (its top is
     // at the right of the upright screen, engine model top_right = 1)
     { name: 'landscape', label: 'Landscape (media slide)', image: 'art/closed.png', view: closed, rotation: 270, enterKey: 'f13', leaveKey: 'f14', accel: '1000,0,0' },
+    { name: 'turned', label: 'Turned on its side (Camera)', image: 'art/closed.png', view: closed, rotation: 270, accel: '1000,0,0' },
   ],
   switches: [{ name: 'cover', label: 'Lens cover open (starts Camera)', on: 'f23', off: 'f24', opensWith: 'camera' }],
   keys,

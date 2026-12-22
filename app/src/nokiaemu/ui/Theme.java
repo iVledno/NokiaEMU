@@ -2,20 +2,29 @@ package nokiaemu.ui;
 
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.border.Border;
+import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 /** The app's look: one dark palette and a few ready-made controls, so every window matches. */
 final class Theme {
@@ -142,6 +151,78 @@ final class Theme {
         b.setBorder(pad(8, 16, 8, 16));
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
+    }
+
+    /** A slim dark scroll bar without arrow buttons. */
+    static void style(JScrollPane s) {
+        for (JScrollBar bar : new JScrollBar[] {s.getVerticalScrollBar(), s.getHorizontalScrollBar()}) {
+            bar.setUI(new BasicScrollBarUI() {
+                @Override protected void configureScrollBarColors() { trackColor = BG; }
+                @Override protected JButton createDecreaseButton(int o) { return none(); }
+                @Override protected JButton createIncreaseButton(int o) { return none(); }
+                private JButton none() {
+                    JButton b = new JButton();
+                    b.setPreferredSize(new Dimension(0, 0));
+                    return b;
+                }
+                @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
+                    g.setColor(BG);
+                    g.fillRect(r.x, r.y, r.width, r.height);
+                }
+                @Override protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(isDragging || isThumbRollover() ? MUTED : LINE);
+                    g2.fillRoundRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6, 6, 6);
+                    g2.dispose();
+                }
+            });
+            bar.setPreferredSize(bar.getOrientation() == JScrollBar.VERTICAL ? new Dimension(12, 0) : new Dimension(0, 12));
+            bar.setBackground(BG);
+            bar.setBorder(null);
+        }
+    }
+
+    /** A drop-down list in the look of the text fields. */
+    static void style(JComboBox<?> c) {
+        Color field = new Color(0x14161a);
+        c.setUI(new BasicComboBoxUI() {
+            @Override protected JButton createArrowButton() {
+                JButton b = new JButton() {
+                    @Override protected void paintComponent(Graphics g) {
+                        g.setColor(field);
+                        g.fillRect(0, 0, getWidth(), getHeight());
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setStroke(new java.awt.BasicStroke(1.4f));
+                        g2.setColor(MUTED);
+                        int x = getWidth() / 2, y = getHeight() / 2;
+                        g2.drawPolyline(new int[] {x - 4, x, x + 4}, new int[] {y - 2, y + 2, y - 2}, 3);
+                        g2.dispose();
+                    }
+                };
+                b.setBorder(null);
+                return b;
+            }
+            @Override public void paintCurrentValueBackground(Graphics g, Rectangle r, boolean focus) {
+                g.setColor(field);
+                g.fillRect(r.x, r.y, r.width, r.height);
+            }
+        });
+        c.setRenderer(new DefaultListCellRenderer() {
+            @Override public java.awt.Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean on, boolean focus) {
+                super.getListCellRendererComponent(l, v, i, on, false);
+                putClientProperty("html.disable", Boolean.TRUE);        // a camera's name is only ever text
+                setBackground(on && i >= 0 ? ACCENT : field);
+                setForeground(TEXT);
+                setBorder(BorderFactory.createEmptyBorder(4, 7, 4, 7));
+                return this;
+            }
+        });
+        c.setForeground(TEXT);
+        c.setBackground(field);
+        c.setBorder(BorderFactory.createLineBorder(LINE));
+        c.setPreferredSize(new Dimension(Math.max(120, c.getPreferredSize().width), 28));      // also while it is empty
     }
 
     static void opaqueBackground(JComponent c) {
