@@ -190,6 +190,17 @@ final class PhoneProfileTest {
         check(p.key(p.switches.get(0).opensWith()) != null, "the key that opens the cover is one of the phone's");
     }
 
+    /** A phone whose accelerometer is told about one position has to be told about all of them, or it stays turned. */
+    static void testEveryPositionTellsTheAccelerometer() throws Exception {
+        try (var dirs = java.nio.file.Files.list(Path.of("phones"))) {
+            for (Path d : dirs.filter(x -> java.nio.file.Files.exists(x.resolve("phone.json"))).toList()) {
+                PhoneProfile p = PhoneProfile.load(d);
+                long told = p.states.stream().filter(x -> x.accel() != null).count();
+                check(told == 0 || told == p.states.size(), p.id + ": " + told + " of " + p.states.size() + " positions have an accel value");
+            }
+        }
+    }
+
     /** The N86 8MP: the number keys only with the phone slid open, and two slides that report themselves separately. */
     static void testShippedN86Profile() {
         PhoneProfile p = PhoneProfile.load(Path.of("phones", "n86-photo"));

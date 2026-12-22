@@ -53,7 +53,7 @@ const profile = {
   screen: { x: 38, y: 114, w: 240, h: 320 },
   features: ['sms', 'camera', 'gps', 'bluetooth', 'radio', 'install', 'typing'],
   states: [
-    { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
+    { name: 'upright', label: 'Held upright', image: 'art/phone.png', accel: '0,1000,0' },
     // the Camera turns the picture: its top is then at the left of the upright screen
     { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90, accel: '1000,0,0' },
   ],
