@@ -233,7 +233,7 @@ test engine on 21 Dec 2026.
 | SIM card | with the SIM in, the phone starts in its normal profile with *3G* shown; the network is shown as `001 01`, not by the name given in Controls |
 | Calls | an incoming call rings with the caller's number and Call answers it. Dialling a number and Call starts an outgoing call, which connects; End ends it. The other side's voice was not checked on this phone |
 | Text messages | an incoming text arrives: the envelope and *1 new message* appear on the home screen (engine patch 0026) and it opens with its sender and text; a text written on the phone is sent |
-| Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message with the engine's key commands, not through the app window |
+| Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message, also through the app window |
 | Battery | the bars beside the battery sign follow the slider (1 bar at 15 %, 4 at 55 %, 7 at 100 %; checked with the engine of patch 0035) and run while *Charger connected* is on |
 | Clock, sound, files, phone state | not checked on this phone |
 | Camera | the Camera app shows the viewfinder with the test picture and takes a photo, which is saved on the memory card (*Images*). Video clips are recorded and play on the phone, without sound (engine patch 0043). The front camera was not tried on this phone (engine patch 0027) |
@@ -614,7 +614,8 @@ date and the time. You can just confirm them: from the second start on, the phon
   key and at once the right soft key (N95 8GB, N86, 6210) or `*` (N73, N79, N82, 6124) – or pick *Unlock keys*
   in the menu, which knows each phone's keys. A factory-new phone locks its keys
   after an idle minute; Menu > Tools > Settings > General > Security > Phone and SIM card >
-  Keypad autolock period > None switches that off.
+  Keypad autolock period > None switches that off. On the E71 the same two keys lock a phone
+  that is not locked, as on the real one: use it only while the key sign is on the screen.
 
 ### PC keyboard
 

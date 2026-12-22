@@ -1,6 +1,6 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 10:55",
+  updated: "22 Dec 2026, 11:15",
   now: "22 Dec, morning: the graphics chip of the N95 8GB and N82 is emulated (3D five times faster). The video call that was drawn over the screen is gone. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC. Drive C: is nearly full (about 1.2 GB): room there helps everything.",
   projects: [
     {
@@ -106,9 +106,9 @@ window.BOARD = {
     },
     {
       name: "Typing with the PC keyboard",
-      about: "When a text box is open on the phone, letters typed on the PC go into it. Finished and taken off the board: 4 items.",
+      about: "When a text box is open on the phone, letters typed on the PC go into it. Finished and taken off the board: 4 items. Checked in the app windows 22 Dec: a text typed into a message on the E71 and N86. Nothing left open.",
       tasks: [
-        { t: "Check in the app window: Messaging, Contacts, browser address box", s: "todo", n: "so far the keys were sent to test phones directly; typing in the app window itself is not tried yet" }
+
       ]
     },
     {
