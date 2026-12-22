@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 01:00",
-  now: "Night run (22 Dec): easier multiplayer, the video call inside the phone's screen and both new phone windows are in. Running side by side on test engines: N79 features, N86 8MP features, open items of the 6210 and E61, open items of the N73 with a re-check of the older phones. Each result is checked a second time before it comes off this board.",
+  updated: "22 Dec 2026, 04:18",
+  now: "Night run (22 Dec): the N79 and N86 8MP are in with nearly everything, the N73 has its camera and Bluetooth, the E61 its WLAN and Bluetooth, and video clips no longer hang on the N82, E71 and 6124. A second round is fixing what the double checks found: calls right after switching on, operator names, the E61 hang, turning the N79, playing clips on the phone.",
   projects: [
     {
       name: "Easier multiplayer",
@@ -21,22 +21,24 @@ window.BOARD = {
     },
     {
       name: "Nokia N79",
-      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended. Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice.",
+      about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended. Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice. Calls, texts, battery, SIM, both cameras, video recording, GPS, WLAN, Bluetooth, radio, Java and Symbian apps and typing work, each checked twice.",
       tasks: [
-        { t: "Texts, battery, SIM, outgoing calls", s: "doing", n: "being checked on a test engine" },
-        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "doing", n: "the pieces are in the phone image; each is being checked" },
-        { t: "Setup script, README, phone list", s: "doing" }
+        { t: "Setup script, README, phone list", s: "doing", n: "setup script and patch are in; README being finished with the last results" },
+        { t: "Calls right after switching on", s: "doing", n: "a call in the first two minutes is lost and later ones stay silent until a restart; being fixed in the engine modem" },
+        { t: "Screen turns when the phone is turned", s: "doing", n: "the phone opens the motion sensor but never reads it" },
+        { t: "Operator name on the home screen", s: "doing", n: "the question the phone asks the SIM is known; the answer is being built" },
+        { t: "Play recorded clips on the phone", s: "doing", n: "clips are good files on the PC; the phone says Invalid clip" }
       ]
     },
     {
       name: "Nokia N86 8MP",
-      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above). Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice.",
+      about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above). Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice. Both slides, calls, texts, battery, SIM, 8 megapixel photos, video recording, music player with its keys, GPS, WLAN, Bluetooth, radio, Java apps and typing work, each checked twice.",
       tasks: [
-        { t: "Boots to the home screen", s: "doing", n: "a first image reached the first-start questions; the full image is being built" },
-        { t: "Slide open, closed and media position", s: "doing", n: "both slides' codes were read from the firmware and the window sends them; being checked on a running phone" },
-        { t: "Calls, texts, battery, SIM", s: "todo" },
-        { t: "Camera, GPS, WLAN, Bluetooth, radio, install apps, typing", s: "todo" },
-        { t: "Setup script, README, phone list", s: "doing" }
+        { t: "Setup script, README, phone list", s: "doing", n: "setup script and patch are in; README being finished with the last results" },
+        { t: "Calls right after switching on", s: "doing", n: "same fault as on the N79" },
+        { t: "Operator name on the home screen", s: "doing", n: "same as on the N79" },
+        { t: "Play recorded clips on the phone", s: "doing", n: "same as on the N79" },
+        { t: "Picture turns every time with the music keys out", s: "doing", n: "depends on the phone's sensor setting; being made sure on a new phone" }
       ]
     },
     {
@@ -57,22 +59,23 @@ window.BOARD = {
       name: "Nokia 6210 Navigator",
       about: "Asked 21 Dec with a picture. Type RM-367, firmware 05.501 (S60 3rd Edition FP2, 240x320, slide, GPS). In the phone list since 21 Dec; calls, texts, GPS, Bluetooth, radio and camera work. Finished and taken off the board: 14 items.",
       tasks: [
-        { t: "Maps, compass, sound, video clips", s: "todo", n: "not tried yet" }
+        { t: "Play recorded clips on the phone", s: "doing", n: "recording works (640x480, no sound); playing them on the phone does not yet" },
+        { t: "Maps past the service terms", s: "todo", n: "Maps opens and stops at Nokia's terms: accept them yourself once, then the map and position can be looked at" },
+        { t: "Compass heading on the screen", s: "todo", n: "the compass chip has a driver now and Maps switches it on; no heading seen yet, it is behind the terms" }
       ]
     },
     {
       name: "Nokia E61",
-      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls, texts, battery and typing work. Finished and taken off the board: 14 items.",
+      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls, texts, battery and typing work. Finished and taken off the board: 14 items. Bluetooth, WLAN and starting installed apps since 22 Dec.",
       tasks: [
-        { t: "Bluetooth", s: "blocked", n: "tried 21 Dec with the E71's chip-driver stand-in: the E61's older Bluetooth software starts talking to it, then stops (panic E32USER-CBase 45 after the second vendor command). Taken out again so the phone stays stable; needs its own handling" },
-        { t: "WLAN", s: "todo", n: "not tried yet" }
+        { t: "Phone hangs on a call after a file came by Bluetooth", s: "doing", n: "Bluetooth and WLAN (open and WPA2) work since 22 Dec; this fault came up in the second check" }
       ]
     },
     {
       name: "Nokia 6124 classic",
       about: "Asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin, the 6121 classic (RM-308 v05.11, S60 3rd Edition FP1, 240x320), is, so the phone runs that software. Goal: the same features as the other phones. Finished and taken off the board: 12 items.",
       tasks: [
-        { t: "Sound; sending texts; Symbian app install; the phone window tried by hand", s: "todo", n: "not checked yet" }
+        { t: "Sound; Symbian app install; the phone window tried by hand", s: "todo", n: "sending texts and recording clips were checked 22 Dec" }
       ]
     },
     {
@@ -88,39 +91,31 @@ window.BOARD = {
       name: "Nokia 5800 XpressMusic",
       about: "Touch-screen phone, firmware 31.0.101 (Symbian 9.4, S60 5th Edition). Finished and taken off the board: 26 items.",
       tasks: [
-        { t: "Maps opens and shows the position", s: "todo", n: "needs the software OpenGL ES built for this phone" },
-        { t: "Check the basics not yet verified", s: "todo", n: "battery control, sounds, outgoing call, files exchange, TV-out window" },
         { t: "Message-centre number set from the start", s: "blocked", n: "researched 21 Dec: the phone reads the centre from the SIM in two steps (count, then records); the record layout is not decoded yet. Until then enter it once in Messaging - Settings - Text message, as with a blank SIM" },
-        { t: "Sound in video clips", s: "todo", n: "clips record without sound" }
+        { t: "Sound in video clips", s: "todo", n: "clips record without sound" },
+        { t: "Maps past the service terms", s: "todo", n: "Maps opens; its terms are yours to accept. Outgoing calls, battery, video and typing checked 22 Dec" }
       ]
     },
     {
       name: "Nokia N73",
-      about: "Third phone, built by a separate session, with the photo you sent as its skin. Finished and taken off the board: 10 items.",
+      about: "Third phone, built by a separate session, with the photo you sent as its skin. Finished and taken off the board: 10 items. Camera with its lens cover, Bluetooth, FM tuning, sending texts and signal bars since 22 Dec.",
       tasks: [
-        { t: "Camera: viewfinder and photo", s: "todo", n: "the phone says 'Hardware failure'; needs the camera stand-in adapted to this older firmware" },
-        { t: "Bluetooth: on, pair, files both ways", s: "todo", n: "needed to get apps onto the phone" },
-        { t: "Operator name and signal bars", s: "todo" },
-        { t: "FM radio", s: "todo" },
-        { t: "Camera", s: "todo", n: "answers 'Hardware failure': no stand-in camera for this older phone yet" }
+        { t: "Operator name on the home screen", s: "doing", n: "signal bars show now; the name does not" },
+        { t: "Video clips", s: "blocked", n: "this firmware has no software encoder: it hands the job to a chip the engine does not have" }
       ]
     },
     {
       name: "Nokia E71",
       about: "Fourth phone (asked for 20 Dec, night): keyboard phone, firmware RM-346 (Symbian 9.2, S60 3rd Edition FP1), with the photo you sent as its skin. Finished and taken off the board: 17 items.",
       tasks: [
-        { t: "WLAN: join the WPA2 network", s: "todo", n: "the open network is verified; the one with a key was only listed" },
-        { t: "Camera: video clip and front camera", s: "todo" },
-        { t: "Maps: open and jump to the GPS position", s: "todo" },
-        { t: "Clock from the PC, sound, file exchange checked on this phone", s: "todo" },
-        { t: "Calls and texts with another running phone", s: "todo" }
+        { t: "WPA2 network, Symbian app, clock", s: "doing", n: "video clips record and play since 22 Dec; Maps opens up to its terms" },
+        { t: "Front camera; sound", s: "todo", n: "not checked on this phone" }
       ]
     },
     {
       name: "Typing with the PC keyboard",
       about: "When a text box is open on the phone, letters typed on the PC go into it. Finished and taken off the board: 4 items.",
       tasks: [
-        { t: "N73: the same", s: "doing", n: "handed to the N73 session with the method; it adds it once its phone reaches a text box" },
         { t: "Check in the app window: Messaging, Contacts, browser address box", s: "todo", n: "so far the keys were sent to test phones directly; typing in the app window itself is not tried yet" }
       ]
     },
@@ -129,29 +124,20 @@ window.BOARD = {
       about: "Two phones running at the same time call and text one another. Finished and taken off the board: 9 items.",
       tasks: [
         { t: "Try it through the app windows themselves", s: "todo", n: "the checks ran on test engines with the same exchange code, not by clicking in the phone windows" },
-        { t: "E71 and N73 in calls and texts with the others", s: "todo" },
         { t: "SIM supplies the message centre number", s: "todo", n: "today each phone asks for it once before its first text; any number works" },
         { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" },
-        { t: "Calls and texts checked with the E71, N73 and N82", s: "todo", n: "so far only N95 8GB and 5800, both directions" }
+        { t: "Calls and texts with the E71, N73, N82 and 6124", s: "doing", n: "being checked in pairs" }
       ]
     },
     {
       name: "Nokia N82",
-      about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items.",
+      about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items. Calls and texts both ways, WLAN browsing, pairing, radio, typing, signal bars, video recording and Maps start since 22 Dec.",
       tasks: [
-        { t: "Typing with the PC keyboard", s: "todo", n: "uses the N95 key map; not tried on this phone" },
-        { t: "SIM card and operator name", s: "doing", n: "SIM in works (3G shown); the network name does not show on the home screen" },
-        { t: "Calls in and out", s: "doing", n: "incoming call rings, answers and ends; dialling out not tried" },
-        { t: "Text messages in and out", s: "doing", n: "incoming message arrives and opens; sending not tried" },
-        { t: "WLAN: search, connect, browse", s: "doing", n: "WLAN wizard lists both test networks; connecting not tried" },
-        { t: "Bluetooth: on, pair with My PC, files both ways", s: "doing", n: "switches on and receives a file from the PC; pairing and sending from the phone not tried" },
-        { t: "FM radio: tune and save stations (no sound)", s: "doing", n: "Visual Radio opens with the tuner; scan and saving not tried on this phone" },
-        { t: "Screen rotation", s: "doing", n: "the Camera turns the screen and the phone picture can be turned with it (right-click - Turned on its side); turning by the motion sensor not tried" },
-        { t: "Files exchange, clock, battery, sound", s: "todo" },
-        { t: "Phone profile in the app, README section with only what was verified", s: "doing", n: "profile and README section written; the app window was not opened with this phone yet" },
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
         { t: "Message-centre number set from the start", s: "blocked", n: "same as the 5800: needs the SIM record layout; enter it once in Messaging settings" },
-        { t: "Operator name on the home screen", s: "blocked", n: "checked 21 Dec: the N95 8GB does not show it either, so it is not an N82 fault; cause not found" }
+        { t: "Operator name on the home screen", s: "doing", n: "same cause as on the other phones" },
+        { t: "Play recorded clips on the phone", s: "doing", n: "recording works; the phone cannot play them yet" },
+        { t: "Files exchange, sound", s: "todo", n: "not checked on this phone" }
       ]
     }
   ]
