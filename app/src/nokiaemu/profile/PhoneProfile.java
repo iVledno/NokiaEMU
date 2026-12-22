@@ -35,6 +35,13 @@ public final class PhoneProfile {
         }
     }
 
+    /**
+     * Something on the phone that stays where it is put and does not change its picture, such as a lens cover: the
+     * code that says it is open, and the one that says it is shut. opensWith names a key that is of no use while it
+     * is shut (the camera key): pressed then, it opens the switch instead. May be null.
+     */
+    public record Switch(String name, String label, String on, String off, String opensWith) { }
+
     /** The most copies of one phone that can be on at once (each has its own engine ports). */
     public static final int MAX_COPIES = 9;
 
@@ -57,6 +64,7 @@ public final class PhoneProfile {
     public final int artHeight;
     public final Rectangle screen;
     public final List<State> states;
+    public final List<Switch> switches;
     public final List<KeyDef> keys;
     /** True for a phone with a touch screen: the mouse on the screen is a finger. */
     public final boolean touch;
@@ -115,6 +123,13 @@ public final class PhoneProfile {
         }
         if (st.isEmpty()) throw bad("states", "needs at least one state");
         states = List.copyOf(st);
+
+        List<Switch> sw = new ArrayList<>();
+        if (m.containsKey("switches")) for (Object o : list(m, "switches")) {
+            Map<String, Object> s = asObj(o, "switches[]");
+            sw.add(new Switch(str(s, "name"), str(s, "label"), str(s, "on"), str(s, "off"), s.get("opensWith") instanceof String k ? k : null));
+        }
+        switches = List.copyOf(sw);
 
         List<KeyDef> ks = new ArrayList<>();
         for (Object o : list(m, "keys")) {

@@ -259,6 +259,9 @@ final class InstallWindow extends JDialog {
 
     private String fileManager() {
         if (profile.id.startsWith("5800")) return "Menu – Applications – File mgr. – E: Memory card";
+        if (profile.id.equals("n79")) return "Menu – Tools – File mgr. – Memory card";
+        if (profile.id.equals("n86")) return "Menu – Applications – Office – File mgr. – Memory card";
+        if (List.of("6210n", "e61", "e71").contains(profile.id)) return "Menu – Office – File mgr. – Memory card";
         if (profile.id.startsWith("n73")) return "Menu – Tools – File mgr. and press right for the memory card tab";
         return "Menu – Tools – File mgr. and press right for the mass memory tab";
     }

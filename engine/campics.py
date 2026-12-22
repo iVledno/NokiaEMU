@@ -15,6 +15,7 @@ added to a drive the phone is using, so they are there from the start):
     ls<width>.jpg         the photo of each size; the JPEG, zeros, and in the last four bytes the JPEG's length
 """
 import io
+import os
 import struct
 import sys
 import time
@@ -23,6 +24,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 SIZES = [(2592, 1944), (2048, 1536), (1600, 1200), (1024, 768), (640, 480), (320, 240)]
+BIG_SIZES = [(3264, 2448)]              # only made when NOKIAEMU_CAM_8MP is set (launch.sh: the N86 8MP)
 VIEW = (640, 480)
 FRONT_SIZES = [(640, 480), (320, 240)]
 LIVE = (320, 240)                       # the live picture: small, the phone reads it several times a second
@@ -155,11 +157,12 @@ def main():
     r, g, b = view.split()
     bgrx = Image.merge("RGBX", (b, g, r, Image.new("L", VIEW, 255))).tobytes()
     (out / "view.raw").write_bytes(b"NCAM" + struct.pack("<II", *VIEW) + bgrx)
-    for size in SIZES:
+    sizes = (BIG_SIZES if os.environ.get("NOKIAEMU_CAM_8MP") else []) + SIZES
+    for size in sizes:
         (out / f"still-{size[0]}x{size[1]}.jpg").write_bytes(camera_jpeg(img, size))
-    print(f"campics: wrote view.raw and {len(SIZES)} stills to {out}")
+    print(f"campics: wrote view.raw and {len(sizes)} stills to {out}")
     (out / "live.raw").write_bytes(b"NCAL" + struct.pack("<III", LIVE[0], LIVE[1], 0) + bytes(LIVE[0] * LIVE[1] * 4))
-    for size in SIZES:
+    for size in sizes:
         (out / f"ls{size[0]}.jpg").write_bytes(bytes(live_still_room(size)))
     if len(sys.argv) > 3 and sys.argv[3]:
         try:

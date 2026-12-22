@@ -41,6 +41,11 @@ ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}
 [ -f "$ROMDIR/core-flat.img" ] || python3 tools/device.py build "$DEVICE" --kernel < /dev/null > /dev/null 2>&1 || true
 CONTAINER=modern scripts/in-container.sh src/adaptation/n95camera/build.sh --device "$DEVICE" < /dev/null \
     || die "the camera library could not be built"
+# Maps needs OpenGL ES: the engine's software one (as on the N95), when the engine's N82 model asks for it
+if grep -q '^impl = "sygl"' models/nokia-n82-rm313/model.toml; then
+    CONTAINER=modern scripts/in-container.sh src/sygl/build.sh --device "$DEVICE" < /dev/null \
+        || die "the 3D library could not be built"
+fi
 python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
 [ -f "$ROMDIR/hybrid.img" ] || die "the build finished but $ROMDIR/hybrid.img is missing"
 say "Nokia N82 ready ($DEVICE)"

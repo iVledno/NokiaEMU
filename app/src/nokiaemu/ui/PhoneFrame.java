@@ -78,6 +78,9 @@ public final class PhoneFrame extends JFrame {
     private final ExecutorService lifecycle = Executors.newSingleThreadExecutor(r -> daemon(r, "phone-lifecycle"));
     private final Map<Integer, KeyDef> heldPcKeys = new HashMap<>();
     private final Map<String, JRadioButtonMenuItem> stateItems = new HashMap<>();
+    private final Map<PhoneProfile.Switch, JCheckBoxMenuItem> switchItems = new HashMap<>();
+    /** A key that opened a switch instead of being sent: its release is not sent either. */
+    private KeyDef swallowedKey;
     private final JPopupMenu menu = new JPopupMenu();
     private final KeyEventDispatcher keyDispatcher = this::onPcKey;
     private ControlPanel controls;
@@ -312,6 +315,12 @@ public final class PhoneFrame extends JFrame {
             stateItems.put(s.name(), it);
         }
         menu.add(slide);
+        for (PhoneProfile.Switch s : profile.switches) {
+            JCheckBoxMenuItem it = new JCheckBoxMenuItem(s.label());
+            it.addActionListener(e -> tap(it.isSelected() ? s.on() : s.off()));
+            switchItems.put(s, it);
+            menu.add(it);
+        }
 
         JMenu zoom = new JMenu("Size");
         ButtonGroup zg = new ButtonGroup();
@@ -633,6 +642,15 @@ public final class PhoneFrame extends JFrame {
     private static final int HALF_PRESS_MS = 500;
 
     private void sendKey(KeyDef key, boolean down) {
+        if (!down && key == swallowedKey) { swallowedKey = null; return; }
+        if (down && qmp != null) for (PhoneProfile.Switch s : profile.switches) {
+            JCheckBoxMenuItem it = switchItems.get(s);
+            if (!key.name().equals(s.opensWith()) || it.isSelected()) continue;
+            it.setSelected(true);
+            swallowedKey = key;
+            tap(s.on());
+            return;
+        }
         keyQueue.execute(() -> {
             QmpClient q = qmp;
             if (q == null) return;
@@ -744,6 +762,15 @@ public final class PhoneFrame extends JFrame {
         int pct = Math.max(0, Math.min(100, percent));
         String state = charger ? (pct >= 100 ? "full" : "charging") : "discharging";
         return modemSet("battery", pct + "," + (charger ? 1 : 0) + "," + state);
+    }
+
+    /**
+     * Full signal bars, for the phones that show none by themselves (profile feature "signal"): the engine's
+     * modem never reports a strength. NET_RSSI_IND of the network service (0x0A 0x1E): 100 percent, -60 dBm,
+     * to the telephony module's channel 7.
+     */
+    private void sendSignal() {
+        if (profile.has("signal")) modemSet("isi", "07 0A 1E 64 3C");
     }
 
     /** Hands the phone an incoming text message (an SMS-DELIVER as hex). Returns null, or why it could not. */
@@ -1014,6 +1041,7 @@ public final class PhoneFrame extends JFrame {
             SwingUtilities.invokeLater(() -> {
                 if (my != session) return;
                 view.setShowScreen(true);
+                for (JCheckBoxMenuItem it : switchItems.values()) it.setSelected(false);     // as the phone's software starts out
             });
             if (profile.has("camera") && settings.getBool("webcam", false)) {
                 String why = startWebcam();
@@ -1022,11 +1050,13 @@ public final class PhoneFrame extends JFrame {
             // the battery the user last chose, once the phone's software is up far enough to listen
             sleep(30_000);
             if (my == session && !shuttingDown) setBattery(settings.getInt("battery", 80), settings.getBool("charger", false));
+            if (my == session && !shuttingDown) sendSignal();
             // The phone starts in the first state's position; a slide signal sent while it is still
             // starting is lost, so the window's position is sent now that the phone is up.
             // The phone only acts on a change, so the first position is sent before the wanted one.
             sleep(15_000);
             if (my == session && !shuttingDown) sendAccel(view.state());
+            if (my == session && !shuttingDown) sendSignal();   // again, for a phone that was slow to start
             PhoneProfile.State now = view.state(), start = profile.states.get(0);
             String first = now.leaveKey() != null ? now.leaveKey() : start.enterKey(), enter = now.enterKey();
             if (my == session && !shuttingDown && enter != null && first != null && !enter.equals(first)) {

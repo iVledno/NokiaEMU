@@ -59,6 +59,7 @@ const profile = {
     // the Camera turns the picture: its top is then at the left of the upright screen
     { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90 },
   ],
+  switches: [{ name: 'cover', label: 'Lens cover open (starts Camera)', on: 'f23', off: 'f24', opensWith: 'camera' }],
   keys,
 };
 const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }')
@@ -67,7 +68,7 @@ const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
   ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
-  ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`,
+  ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`, ` "switches": [`, profile.switches.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);
 fs.writeFileSync(path.join(__dirname, 'phone.json'), out);

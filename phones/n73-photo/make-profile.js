@@ -51,8 +51,15 @@ const profile = {
   engine: { device: 'nokia-n73-rm133', wslDistro: 'Ubuntu', vncDisplay: 6, qmpPort: 4446 },
   art: { width: 334, height: 730 },
   screen: { x: 46, y: 84, w: 240, h: 320 },
-  features: ['sms', 'install', 'typing'],
-  states: [{ name: 'upright', label: 'Held upright', image: 'art/phone.png' }],
+  features: ['sms', 'camera', 'bluetooth', 'radio', 'install', 'typing', 'signal'],
+  // The N73's camera has a sliding lens cover: opening it (f13) starts Camera with the main camera, which is used
+  // lying on its side; closing it (f14) ends Camera. With the cover closed, Camera from the menu uses the front one.
+  // The Gallery shows pictures lying on the side too, with the cover closed.
+  states: [
+    { name: 'upright', label: 'Held upright, lens cover closed', image: 'art/phone.png', enterKey: 'f14' },
+    { name: 'camera', label: 'Lens cover open (camera)', image: 'art/phone.png', rotation: 90, enterKey: 'f13' },
+    { name: 'landscape', label: 'Turned on its side, lens cover closed', image: 'art/phone.png', rotation: 90, enterKey: 'f14' },
+  ],
   keys,
 };
 const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/^\{/, '{ ').replace(/\}$/, ' }')

@@ -9,7 +9,7 @@
  "features": ["sms","camera","gps","bluetooth","radio","install","typing"],
  "states": [
   { "name": "upright", "label": "Held upright", "image": "art/phone.png" },
-  { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 90 }
+  { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 90, "accel": "1000,0,0" }
  ],
  "keys": [
   { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 22.38, "y": 482.75, "w": 75.89, "h": 42.41, "pc": ["F5", "OPEN_BRACKET"] },
@@ -36,6 +36,8 @@
   { "name": "0", "label": "0", "qcode": "0", "x": 105.86, "y": 791.68, "w": 107.14, "h": 42.86, "pc": ["0", "NUMPAD0"] },
   { "name": "hash", "label": "#", "qcode": "f10", "x": 213, "y": 791.68, "w": 90.62, "h": 42.86, "pc": ["F10", "BACK_SLASH"] },
   { "name": "power", "label": "Power", "qcode": "f4", "pc": ["F4"] },
+  { "name": "navigator", "label": "Navigator (Maps)", "qcode": "f20", "x": 140.68, "y": 611.32, "w": 37.95, "h": 35.71, "pc": ["M"] },
+  { "name": "camera", "label": "Camera", "qcode": "f16", "half": "f15", "pc": ["C"] },
   { "name": "volup", "label": "Volume up", "qcode": "f11", "pc": ["F11", "ADD"] },
   { "name": "voldown", "label": "Volume down", "qcode": "f12", "pc": ["F12", "SUBTRACT"] }
  ]

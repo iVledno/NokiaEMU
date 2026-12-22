@@ -1,0 +1,486 @@
+diff --git a/models/nokia-n79-rm348/code-patches.txt b/models/nokia-n79-rm348/code-patches.txt
+new file mode 100644
+index 0000000..9020379
+--- /dev/null
++++ b/models/nokia-n79-rm348/code-patches.txt
+@@ -0,0 +1,7 @@
++# Code patches for the Nokia N79 (RM-348 V 30.019): FILE+OFFSET  OLD  NEW   # what  [hack]
++# Offsets are from the start of the file's code (after its ROM image header), bytes in hex.
++
++# H-n79-video-noaudio: video clips are recorded without sound: the audio encoder's first buffer never comes here (no
++# DSP) and the recorder would wait for it. CAMCCONTROLLER's MvrcSetAudioEnabledL passes EFalse on whatever the Camera
++# asks: movs r1,r5 -> movs r1,#0. The same patch as the 5800's (+0xee2 there) and the N95's.
++CAMCCONTROLLER.DLL+0xdb0  2900  0021   # MvrcSetAudioEnabledL: always off  [H-n79-video-noaudio]
+diff --git a/models/nokia-n79-rm348/keymap.toml b/models/nokia-n79-rm348/keymap.toml
+index 4df6caa..1acd35d 100644
+--- a/models/nokia-n79-rm348/keymap.toml
++++ b/models/nokia-n79-rm348/keymap.toml
+@@ -1,8 +1,8 @@
+ # Nokia N79 (RM-348) keys -> EStdKey scan codes -> host keys.
+ # Scan codes: the N79's keypad_exp.dll 32-bit matrix table at 0x8010b710 (RM-348 30.019) [V]; matrix
+-# indexes in the comments. Power is not in the matrix (power-key path, as on the N95/5730) [I].
++# indexes in the comments. Power is not in the matrix: EStdKeyDevice2 opens the power menu [V run 2026-12-22].
+ # Entries and host keys follow the N95 keymap (same ITU-T keypad layout); the N79 has no Edit, Gallery
+-# or media keys. EStdKeyDeviceF (matrix 89) is a key the N95 does not have [I: which one].
++# or media keys. EStdKeyDeviceF (matrix 89) is the key lock switch.
+ schema = 1
+ device = "nokia-n79-rm348"
+ 
+@@ -298,8 +298,247 @@ row = 1
+ col = 2   # matrix 82
+ 
+ [[keys]]
+-key = "devicef"
+-label = "DevF"
++key = "lock"
++label = "Key lock"
+ scancode = "EStdKeyDeviceF"
+-host = []
+-group = "hidden"   # matrix 89 [I: which physical key]
++host = ["f13"]
++group = "side"   # matrix 89: the key lock switch on the top edge
++
++# The lens cover is not in the matrix: a GPIO switch of switch.dll (table at 0x8016c480: pin 0x37, code 0xE0 when
++# open, 0xE1 when closed [V]). The firmware's own rules (private/10282BC4/Rules/VivienCameraReveal.rul) start the
++# Camera when it opens and switch the capture key off (nothing on the home screen) while it is closed [V run].
++[[switches]]
++name = "lens-cover"
++positions = ["closed", "open"]
++open  = { scancode = "EStdKeyApplication17", host = ["f23"] }
++close = { scancode = "EStdKeyApplication18", host = ["f24"] }
++
++# PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
++
++[[keys]]
++key = "letter-a"
++label = "A"
++scancode = "'A'"
++host = ["a"]
++
++[[keys]]
++key = "letter-b"
++label = "B"
++scancode = "'B'"
++host = ["b"]
++
++[[keys]]
++key = "letter-c"
++label = "C"
++scancode = "'C'"
++host = ["c"]
++
++[[keys]]
++key = "letter-d"
++label = "D"
++scancode = "'D'"
++host = ["d"]
++
++[[keys]]
++key = "letter-e"
++label = "E"
++scancode = "'E'"
++host = ["e"]
++
++[[keys]]
++key = "letter-f"
++label = "F"
++scancode = "'F'"
++host = ["f"]
++
++[[keys]]
++key = "letter-g"
++label = "G"
++scancode = "'G'"
++host = ["g"]
++
++[[keys]]
++key = "letter-h"
++label = "H"
++scancode = "'H'"
++host = ["h"]
++
++[[keys]]
++key = "letter-i"
++label = "I"
++scancode = "'I'"
++host = ["i"]
++
++[[keys]]
++key = "letter-j"
++label = "J"
++scancode = "'J'"
++host = ["j"]
++
++[[keys]]
++key = "letter-k"
++label = "K"
++scancode = "'K'"
++host = ["k"]
++
++[[keys]]
++key = "letter-l"
++label = "L"
++scancode = "'L'"
++host = ["l"]
++
++[[keys]]
++key = "letter-m"
++label = "M"
++scancode = "'M'"
++host = ["m"]
++
++[[keys]]
++key = "letter-n"
++label = "N"
++scancode = "'N'"
++host = ["n"]
++
++[[keys]]
++key = "letter-o"
++label = "O"
++scancode = "'O'"
++host = ["o"]
++
++[[keys]]
++key = "letter-p"
++label = "P"
++scancode = "'P'"
++host = ["p"]
++
++[[keys]]
++key = "letter-q"
++label = "Q"
++scancode = "'Q'"
++host = ["q"]
++
++[[keys]]
++key = "letter-r"
++label = "R"
++scancode = "'R'"
++host = ["r"]
++
++[[keys]]
++key = "letter-s"
++label = "S"
++scancode = "'S'"
++host = ["s"]
++
++[[keys]]
++key = "letter-t"
++label = "T"
++scancode = "'T'"
++host = ["t"]
++
++[[keys]]
++key = "letter-u"
++label = "U"
++scancode = "'U'"
++host = ["u"]
++
++[[keys]]
++key = "letter-v"
++label = "V"
++scancode = "'V'"
++host = ["v"]
++
++[[keys]]
++key = "letter-w"
++label = "W"
++scancode = "'W'"
++host = ["w"]
++
++[[keys]]
++key = "letter-x"
++label = "X"
++scancode = "'X'"
++host = ["x"]
++
++[[keys]]
++key = "letter-y"
++label = "Y"
++scancode = "'Y'"
++host = ["y"]
++
++[[keys]]
++key = "letter-z"
++label = "Z"
++scancode = "'Z'"
++host = ["z"]
++
++[[keys]]
++key = "pc-space"
++label = "space"
++scancode = "EStdKeySpace"
++host = ["spc"]
++
++[[keys]]
++key = "pc-shift"
++label = "shift"
++scancode = "EStdKeyLeftShift"
++host = ["shift"]
++
++[[keys]]
++key = "pc-rshift"
++label = "rshift"
++scancode = "EStdKeyRightShift"
++host = ["shift_r"]
++
++[[keys]]
++key = "pc-caps"
++label = "caps"
++scancode = "EStdKeyCapsLock"
++host = ["caps_lock"]
++
++[[keys]]
++key = "pc-period"
++label = "period"
++scancode = "EStdKeyFullStop"
++host = ["dot"]
++
++[[keys]]
++key = "pc-comma"
++label = "comma"
++scancode = "EStdKeyComma"
++host = ["comma"]
++
++[[keys]]
++key = "pc-slash"
++label = "slash"
++scancode = "EStdKeyForwardSlash"
++host = ["slash"]
++
++[[keys]]
++key = "pc-semicolon"
++label = "semicolon"
++scancode = "EStdKeySemiColon"
++host = ["semicolon"]
++
++[[keys]]
++key = "pc-apostrophe"
++label = "apostrophe"
++scancode = "EStdKeySingleQuote"
++host = ["apostrophe"]
++
++[[keys]]
++key = "pc-minus"
++label = "minus"
++scancode = "EStdKeyMinus"
++host = ["minus"]
++
++[[keys]]
++key = "pc-equals"
++label = "equals"
++scancode = "EStdKeyEquals"
++host = ["equal"]
++
++[[keys]]
++key = "pc-enter"
++label = "enter"
++scancode = "EStdKeyEnter"
++host = ["kp_enter"]
+diff --git a/models/nokia-n79-rm348/model.toml b/models/nokia-n79-rm348/model.toml
+index 4597d96..5a5feed 100644
+--- a/models/nokia-n79-rm348/model.toml
++++ b/models/nokia-n79-rm348/model.toml
+@@ -42,6 +42,7 @@ height = 320
+ native_orientation = "portrait"            # 240x320 at 0; 320x240 at 90/270 on the slide states [V wsini]
+ line_pitch = 960
+ panel_rows = 320
++line_pitch_turned = 1280                   # the 320x240 mode the Camera uses, as on the 6210 Navigator
+ caps_words = 27                            # r_display: CDisplayDriver 0x84 bytes, caps at +0x18, 0x6C bytes [V]
+ touch = false
+ 
+@@ -72,7 +73,7 @@ letter = "E"
+ local_drive = 2
+ kind = "nvmem2"
+ image = "nvmemory2.img"
+-size = "1G"
++size = "1900M"
+ removable = true
+ flags = "FS_FORMAT_CORRUPT,FS_SCANDRIVE"
+ 
+@@ -115,9 +116,9 @@ gpu = "none"
+ baseport = "syborg"
+ place = "after-firmware"                   # our kernel side (to 0x8031xxxx) does not fit below the user side (0x80274B50)
+ patchsets = ["platform", "sym92", "policy"]
+-missing_drivers = ["karap.dll", "keypad_exp.dll", "minkda.ldd", "esound.ldd", "accelerometerldd.ldd",
+-                   "accelerometerpdd.pdd", "naviscrollldd.ldd", "naviscrollpdd.pdd", "camldd.ldd", "campdd.pdd",
+-                   "camsecondarypdd.pdd", "wlanldd.ldd", "wlanpdd.pdd", "pltwlanpdd.pdd", "bc02.ldd", "bc02_uart1.pdd",
++missing_drivers = ["karap.dll", "keypad_exp.dll", "minkda.ldd", "esound.ldd",
++                   "naviscrollldd.ldd", "naviscrollpdd.pdd", "camldd.ldd", "campdd.pdd",
++                   "camsecondarypdd.pdd", "pltwlanpdd.pdd",
+                    "medsd.pdd", "mobilecrashdriver.ldd", "tcldd.ldd", "tracecoreostldd.ldd", "rebootdriver.ldd"]
+ 
+ [kernel.lcd]
+@@ -196,20 +197,147 @@ kind = "extension"
+ family = "common"
+ role = "second NVMemory (E:) on local drive 2"
+ 
++# WLAN: wlanldd.ldd / wlanpdd.pdd of the core replaced as on the 5800 (WlmServerSrv.dll, WlanPkt.drv are the phone's own).
++[[standins]]
++name = "wlanldd"
++kind = "ldd"
++family = "common"
++hack = "H-wlan-hostbridge"
++config = { protocol = "s60v31mid" }        # the 5800's buffers and commands with the E71's indication numbers: WlmServerSrv.dll is the E71 200.21.118 build, its indication table (0x81f1a252) has 17 = scan complete, 1 = media disconnect [V]
++role = "WLAN logical device \"wlan\" (wlanldd.ldd) over the host bridge's `wlan` service, for the phone's own WlmServerSrv.dll and WlanPkt.drv"
++
++[[standins]]
++name = "wlanpdd"
++kind = "pdd"
++family = "common"
++hack = "H-wlan-hostbridge"
++role = "wlanpdd.pdd: empty physical device \"wlan.phys\" the engine loads before the LDD"
++
++# Acceleration sensor: accssy.dll of the core opens accelerometerldd.ldd, as on the 5800.
++[[standins]]
++name = "accelerometer"
++rom_name = "accelerometerldd"
++kind = "ldd"
++family = "common"
++config = { protocol = "pns" }              # accssy: control 5/6, samples on P&S (docs/research/5800-accssy.md)
++role = "accelerometerldd.ldd for accssy.dll: the host's syborg-sensor vector"
++
++[[standins]]
++name = "accelerometerpdd"
++file = "accelerometer"
++rom_name = "accelerometerpdd"
++kind = "pdd"
++family = "common"
++role = "accelerometerpdd.pdd: empty physical device the channel names"
++
++# Bluetooth as on the E71 and 6121 classic (BC02.LDD, bc02_uart1.PDD in the core [V 30.019]).
++[[standins]]
++name = "hostbridge"
++kind = "ldd"
++family = "common"
++role = "host bridge (ours, not a phone driver): our Bluetooth chip driver's channel to hostbridged (docs/hosted-eka2/host-bridge.md)"
++
++[[standins]]
++name = "bc02"
++kind = "ldd"
++family = "nokia-bb5"
++role = "BC02.LDD, the serial channel to the Bluetooth chip, for Nokia's Hci.dll: H4 packets to and from the host bridge's bt service (H-n95-bt)"
++
++[[standins]]
++name = "bc02pdd"
++file = "bc02"
++rom_name = "bc02_uart1"
++kind = "pdd"
++family = "nokia-bb5"
++role = "bc02_uart1.pdd (BC02.Helen_2): empty physical device Hci.dll loads and names"
++
+ # ---------------------------------------------------------------------------------------------
+ [modem]
++# 2026-12-21: the 6121 classic's block (the 5800's modem settings (SIM present and ready, home network, "PP routing" SMS, an empty SIM service
++# table), taken over as they are: with them an incoming text message reaches the Inbox). Before it the phone started in Offline.
+ # SIM_IND 09 EF {05 06} for SAStartupService: SAServer asks SIM_STATUS (C0, gets 06 = no SIM) at system
+ # state 103 and then waits: send it after that reply, on channel 35 only; the TSY (channel 7) panics on this short layout
+ # (docs/devices/nokia-5730-rm465/sim-state.md)
+-indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0" }]
++# With a SIM ([sim] present) the status is 01 = present and ready: the phone then starts in its normal profile
++# with the network shown, not in Offline (2026-12-19).
++indications = [{ res = 0x09, msg = 0xEF, data = "05 06", channel = 35, after = "09 C0", sim = false },
++               { res = 0x09, msg = 0xEF, data = "05 01", channel = 35, after = "09 C0", sim = true },
++               { res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, after = "09 C0", sim = true }]
++# The TSY (channel 7) is told the SIM is ready in the N95's layout and speaks the same "PP routing" SMS protocol
++# (it subscribes to 02 08): with these it switches SMS reception on (02 06) and acknowledges an incoming message
++# (02 09 tid 08). The message reaches the Inbox once the SIM's service table can be read (sim_service_table
++# below): the SMS watcher looks the sender up in every contact store before it stores a message, the SIM
++# contact stores wait for VPbkSimServer, and that waited for ETel GetServiceTable for ever (2026-12-19).
++sim_home_plmn = true
++sms_protocol = "pp-routing"
++sim_service_table = 0x50                   # SIM 13 {service} -> 14 {service, 50 = not available}: GetServiceTable completes (empty table) [V nokiatsy 0x80991554]
+ # SIM_STATUS service 01 = SIM lock / autolock: SAStartupService 0x80955ea6 maps 8/9/10/1 to its results
+ # 108..111 and leaves anything else (06) unanswered; 01 = OK (no lock) [V branch table, I meaning]
+ sim_service_status = { "0x01" = 0x01 }
+ 
+ [rom]
+-code_patches = []
++code_patches = ["code-patches.txt", "camera-patches.txt"]   # H-n79-video-noaudio; H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
+ files = [{ rom = "Sys/Data/ESTARTCOMP.TXT", local = "ESTARTCOMP.TXT" }]
+ 
++# H-n79-video-swenc: the video recorder takes the first video encoder that lists the wanted format: "IVE Video Encode"
++# (ivevideoencodehwdevice.2.dll), the video accelerator, which has nothing to talk to here. Its entry in the plug-in
++# registry (ROFS1's ecom-0-0.spi) gets an interface UID nobody asks for (0x101FB4C0 = video encoder -> 0x1F1FB4C0), so
++# the recorder finds the phone's own software encoders (CAMCH263EHWDARM_11.DLL). As on the 5800 (H-5800-video-swenc).
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "c0 b4 1f 10 02 00 ff 4b 20 10"
++new = "c0 b4 1f 1f 02 00 ff 4b 20 10"
++encoding = "hex"
++hack = "H-n79-video-swenc"
++
++# H-n79-video-swdec: the same for playing: "IVE Video Decode" (ivevideodecodehwdevice.2.dll) goes out of the way of the
++# phone's own software decoders and post-processor (ARMMP4H263DECHWDEVICE, H264Decoder_11, ARMPOSTPROCHWDEVICE).
++# 0x101FB4BE = video decoder. This does NOT make clips play: with and without it the player says "Invalid clip. Operation
++# cancelled." [V run]. The Helix player loads mp4fformat.dll and stops before mdfvidrender.dll, no DevVideo.dll function is
++# called [V trace], also for a plain H.263 3gp from the PC. So the effect of this patch is untested [I].
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "be b4 1f 10 04 00 fb 4b 20 10"
++new = "be b4 1f 1f 04 00 fb 4b 20 10"
++encoding = "hex"
++hack = "H-n79-video-swdec"
++
++# H-n79-naviscroll-ssy: the touch ring's two sensor plug-ins (NaviscrollSsy.dll, NaviKeyEventMapper.dll) have no driver
++# here and panic in the sensor server (!SensorServer::ssy@NaviscrollSsy KERN-EXEC 0; without that one Ssy@3 KERN-EXEC 3
++# at 0x828e7a9c [V run]). Their registry entries get an interface UID nobody asks for (0x10205080 = sensor plug-in ->
++# 0x1F205080), so the server only loads accssy, orientationssy and the others that have their hardware.
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "7e 7a 00 20 01 00 80 50 20 10"
++new = "7e 7a 00 20 01 00 80 50 20 1f"
++encoding = "hex"
++hack = "H-n79-naviscroll-ssy"
++
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "a1 8e 00 20 01 00 80 50 20 10"
++new = "a1 8e 00 20 01 00 80 50 20 1f"
++encoding = "hex"
++hack = "H-n79-naviscroll-ssy"
++
++# H-n95-camera, H-n95-gps, H-n95-fm: our camera, GPS receiver and FM tuner (src/adaptation/n95camera) behind the
++# firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll, in the empty stretch of the core below
++# the kernel (0x800175d0..0x80042cb8 is zero in 30.019 [V]).
++[[rom.blobs]]
++at = 0x80025000
++built = "n95camera/n95camera.bin"
++hack = "H-n95-camera"
++
++# WLAN on, as on the N95 (FeatMgrServer applies this file; 109 = KFeatureIdProtocolWlan).
++[[board.drive_files]]
++letter = "C"
++path = "Private/10205054/runtimefeatures.txt"
++file = "runtimefeatures.txt"
++
+ [gl]
+ impl = "none"
+ 
+@@ -220,7 +348,7 @@ idle = "Startup::startup sets 101f8766/46 = 104"    # [V] UI phase all done: hom
+ startup = { category = 0x101F8766, state = 0x41, ui_phase = 0x46 }
+ 
+ [status]
+-smoke_skip = { switch-off = "power key opens no power menu (power-key path not brought up on this phone)" }
+-level = "L1"                               # home screen and menu (2026-11-07)
+-updated = "2026-11-07"
+-open = ["power key: no power menu", "audio (RAPIDO stand-in is silent)", "NaviScroll (touch ring) has no stand-in", "applications not tried yet"]
++smoke_skip = {}
++level = "L1"                               # home screen, menu, calls, SMS, camera, GPS, Bluetooth, FM radio, Java apps (2026-12-22)
++updated = "2026-12-22"
++open = ["audio (RAPIDO stand-in is silent)", "NaviScroll (touch ring) has no stand-in", "Maps not used past its disclaimer", "video clips do not play (Helix stops before the renderer)"]
+diff --git a/models/nokia-n79-rm348/runtimefeatures.txt b/models/nokia-n79-rm348/runtimefeatures.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ee9af7b9da7d07152f77b37bd760cd1a50f4f64
+GIT binary patch
+literal 14
+VcmXqHFkrA`P+%}*;AP-q000T30RsR4
+
+literal 0
+HcmV?d00001
+

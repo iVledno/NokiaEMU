@@ -153,7 +153,7 @@ def main():
         fat = Fat(fd)
     except ValueError as e:
         sys.exit(f"camlive: {e}")
-    names = ["live.raw"] + [f"ls{s[0]}.jpg" for s in campics.SIZES]
+    names = ["live.raw"] + [f"ls{s[0]}.jpg" for s in campics.BIG_SIZES + campics.SIZES]
 
     def lookup():
         found = {}
@@ -199,7 +199,7 @@ def main():
             seen = serial
             started = time.monotonic()
             full = Image.frombuffer("RGB", (w, h), buf, "raw", "BGRX", 0, 1)
-            for size in campics.SIZES:
+            for size in campics.BIG_SIZES + campics.SIZES:      # (the big ones: phones that have them)
                 e = now_files.get(f"ls{size[0]}.jpg")
                 if not e or state["moved"]:
                     continue

@@ -153,7 +153,9 @@ final class PhoneProfileTest {
         eq(240, p.screen.width);
         eq(320, p.screen.height);
         eq(false, p.touch);
-        check(!p.has("camera") && !p.has("gps") && !p.has("bluetooth") && !p.has("wlan"), "the engine has none of these for the N73");
+        check(p.has("camera") && p.has("bluetooth") && p.has("radio"), "the engine's N73 has these since 2026-12-22");
+        check(!p.has("gps") && !p.has("wlan"), "the real N73 has neither");
+        eq("f14", p.states.get(0).enterKey());   // lens cover: F14 closes it, F13 opens it and starts Camera
         check(p.has("typing") && p.has("sms") && p.has("install"), "the N73 types from the PC keyboard, receives text messages and installs apps");
         for (String other : new String[] {"n95-8gb-photo", "5800-xm-photo"}) {
             PhoneProfile o = PhoneProfile.load(Path.of("phones", other));
@@ -181,6 +183,11 @@ final class PhoneProfileTest {
         eq("nokia-n79-rm348", p.engineDevice);
         checkFront(p, "upright", "multimedia");
         eq("f20", p.key("multimedia").qcode());
+        // the lens cover: the camera key opens it while it is shut
+        eq(1, p.switches.size());
+        eq("f23", p.switches.get(0).on());
+        eq("f24", p.switches.get(0).off());
+        check(p.key(p.switches.get(0).opensWith()) != null, "the key that opens the cover is one of the phone's");
     }
 
     /** The N86 8MP: the number keys only with the phone slid open, and two slides that report themselves separately. */
@@ -201,7 +208,7 @@ final class PhoneProfileTest {
         eq(java.util.List.of(), n95.state("closed").codesTo(n95.state("keypad")));
         eq(java.util.List.of("f13"), n95.state("keypad").codesTo(n95.state("landscape")));
         eq(java.util.List.of("f14"), n95.state("landscape").codesTo(n95.state("closed")));
-        eq(90, p.state("landscape").rotation());
+        eq(270, p.state("landscape").rotation());
         // the menu key lies askew: its ends are at the lower left and the upper right
         double cx = menu.x() + menu.w() / 2, cy = menu.y() + menu.h() / 2;
         eq("menu", p.keyAt("closed", cx + 14, cy - 13).name());

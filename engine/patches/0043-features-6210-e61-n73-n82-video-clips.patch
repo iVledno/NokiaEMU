@@ -1,0 +1,1790 @@
+diff --git a/models/nokia-6121c-rm308/model.toml b/models/nokia-6121c-rm308/model.toml
+index c7a832f..e8c3b2e 100644
+--- a/models/nokia-6121c-rm308/model.toml
++++ b/models/nokia-6121c-rm308/model.toml
+@@ -238,6 +238,14 @@ path = "Sys/Bin/FmRadioTunerControl.dll"
+ built = "n95camera/psy/FmRadioTunerControl.dll"
+ hack = "H-n95-fm"
+ 
++# H-n95-video-noaudio: video clips are recorded without sound (the audio encoders are on the DSP: with sound a clip
++# never ended). A copy of the recorder's controller that never switches the sound on.
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/CAMCCONTROLLER.DLL"
++built = "n95camera/psy/CAMCCONTROLLER.DLL"
++hack = "H-n95-video-noaudio"
++
+ # H-n95-camera: our CCamera behind ECam.dll's entry points, in the gap below the first ROM file, as on the E71.
+ [[rom.blobs]]
+ at = 0x80040000
+diff --git a/models/nokia-6210n-rm367/code-patches.txt b/models/nokia-6210n-rm367/code-patches.txt
+new file mode 100644
+index 0000000..5f08750
+--- /dev/null
++++ b/models/nokia-6210n-rm367/code-patches.txt
+@@ -0,0 +1,8 @@
++# Byte patches to the core firmware (addr or DLL+offset, expected bytes, new bytes). Applied by tools/romcompose.py; it
++# stops if the expected bytes differ.
++#
++# H-6210n-video-noaudio: video clips are recorded without sound. With sound, the recorder waits for the audio
++# encoder, which gets no microphone samples (the microphone is the DSP's), and a clip never ends. The camcorder
++# controller's MvrcSetAudioEnabledL passes EFalse to CCMRMediaRecorder::SetAudioEnabledL whatever the Camera asks:
++# movs r1,r5 -> movs r1,#0. The same patch as the N95's and the 5800's.
++CAMCCONTROLLER.DLL+0xdb0  2900  0021   # MvrcSetAudioEnabledL: always off  [H-6210n-video-noaudio]
+diff --git a/models/nokia-6210n-rm367/keymap.toml b/models/nokia-6210n-rm367/keymap.toml
+index 4df6caa..c4c585c 100644
+--- a/models/nokia-6210n-rm367/keymap.toml
++++ b/models/nokia-6210n-rm367/keymap.toml
+@@ -1,8 +1,9 @@
+-# Nokia N79 (RM-348) keys -> EStdKey scan codes -> host keys.
+-# Scan codes: the N79's keypad_exp.dll 32-bit matrix table at 0x8010b710 (RM-348 30.019) [V]; matrix
+-# indexes in the comments. Power is not in the matrix (power-key path, as on the N95/5730) [I].
+-# Entries and host keys follow the N95 keymap (same ITU-T keypad layout); the N79 has no Edit, Gallery
+-# or media keys. EStdKeyDeviceF (matrix 89) is a key the N95 does not have [I: which one].
++# Nokia 6210 Navigator (RM-367) keys -> EStdKey scan codes -> host keys.
++# Scan codes: the byte matrix table of the phone's own keypad_exp.dll at 0x800dae75 (RM-367 05.501, rows of 13) [V];
++# matrix indexes in the comments of the keys that differ from the N79's map this file was started from. Power is not
++# in the matrix (power-key path, as on the N95/5730) [I].
++# The slide is a GPIO switch of switch.dll (table at 0x800d59d0: pin 0x37, then the bytes A8 A9: open, closed), the
++# same two codes as the keypad slide of the N86.
+ schema = 1
+ device = "nokia-n79-rm348"
+ 
+@@ -282,24 +283,23 @@ group = "side"   # matrix 94
+ [[keys]]
+ key = "camera"
+ label = "Camera"
+-scancode = "EStdKeyApplication1A"
++scancode = "EStdKeyDevice7"
+ host = ["f16"]
+ set1 = 0x55
+ group = "side"   # matrix 107
+ 
+ [[keys]]
+-key = "multimedia"
+-label = "Multimedia"
+-scancode = "EStdKeyApplication6"
++key = "navigator"
++label = "Navigator"
++scancode = "EStdKeyDevice26"
+ host = ["f20"]
+ set1 = 0x5a
+ group = "front"
+ row = 1
+-col = 2   # matrix 82
++col = 2   # row 7, column 2 of the matrix: the only code of the table that no other key explains
+ 
+-[[keys]]
+-key = "devicef"
+-label = "DevF"
+-scancode = "EStdKeyDeviceF"
+-host = []
+-group = "hidden"   # matrix 89 [I: which physical key]
++[[switches]]
++name = "keypad-slide"         # switch.dll: pin 0x37, codes 0xA8 / 0xA9
++positions = ["closed", "open"]
++open  = { scancode = "EStdKeyDevice4", host = ["f21"] }
++close = { scancode = "EStdKeyDevice5", host = ["f22"] }
+diff --git a/models/nokia-6210n-rm367/model.toml b/models/nokia-6210n-rm367/model.toml
+index 88fa1b6..665e89c 100644
+--- a/models/nokia-6210n-rm367/model.toml
++++ b/models/nokia-6210n-rm367/model.toml
+@@ -98,6 +98,9 @@ kind = "composite"
+ flags = "FS_COMPOSITE"
+ 
+ # ---------------------------------------------------------------------------------------------
++[board.accelerometer]                      # QEMU syborg-sensor; control 5 block, as the 5800's accssy.dll reads it
++info = "10=01000000,2c=01000000,78=01000000"   # XYZ, wake-up, double-tap channels present
++
+ [hardware]
+ wlan = false                               # wlanldd/wlanpdd in the core [V]
+ bluetooth = true
+@@ -105,7 +108,7 @@ camera = { main_mp = 3, front = true, key = "two-stage" }   # camldd/campdd/cams
+ fm_radio = true
+ gps = true                                 # [I spec]
+ accelerometer = true                       # accelerometerldd/pdd [V]
+-slides = []                                # candybar
++slides = ["keypad"]                        # slider: the number keys are under the screen half (keymap.toml, keypad-slide)
+ leds = ["keypad-backlight", "display-backlight"]
+ memory_card = true
+ mass_memory_gb = 0
+@@ -187,6 +190,39 @@ kind = "ldd"
+ family = "nokia-rapido"
+ role = "MdaifDriver (RAPIDO audio): start-up controls 5/2/10/7/6, silent (docs/devices/nokia-5730-rm465/rapido-audio.md)"
+ 
++# Acceleration sensor and compass: the sensor server's own plug-ins (accssy.dll as on the 5800, magnetometer_ssy.dll,
++# tiltcompensationssy.dll) over our drivers. The heading: qom-set /machine/sensor switches <degrees << 16>.
++[[standins]]
++name = "accelerometer"
++rom_name = "accelerometerldd"
++kind = "ldd"
++family = "common"
++config = { protocol = "pns" }              # accssy: control 5/6, samples on P&S (docs/research/5800-accssy.md)
++role = "accelerometerldd.ldd for accssy.dll: the host's syborg-sensor vector"
++
++[[standins]]
++name = "accelerometerpdd"
++file = "accelerometer"
++rom_name = "accelerometerpdd"
++kind = "pdd"
++family = "common"
++role = "accelerometerpdd.pdd: empty physical device the channel names"
++
++[[standins]]
++name = "magnetometer"
++rom_name = "magnetometerldd"
++kind = "ldd"
++family = "common"
++role = "magnetometerldd.ldd for magnetometer_ssy.dll: the earth's field made from a heading and the acceleration vector (magnetometer.cpp)"
++
++[[standins]]
++name = "magnetometerpdd"
++file = "magnetometer"
++rom_name = "magnetometerpdd"
++kind = "pdd"
++family = "common"
++role = "magnetometerpdd.pdd: empty physical device the channel names"
++
+ # Bluetooth as on the E71 and 6121 classic (BC02.LDD, bc02_uart1.PDD in the core [V 05.501]).
+ [[standins]]
+ name = "hostbridge"
+@@ -245,9 +281,22 @@ sim_service_table = 0x50                   # SIM 13 {service} -> 14 {service, 50
+ sim_service_status = { "0x01" = 0x01 }
+ 
+ [rom]
+-code_patches = ["camera-patches.txt"]      # H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
++code_patches = ["code-patches.txt", "camera-patches.txt"]   # H-6210n-video-noaudio; H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
+ files = [{ rom = "Sys/Data/ESTARTCOMP.TXT", local = "ESTARTCOMP.TXT" }]
+ 
++# H-6210n-video-swenc: the video recorder takes the first video encoder that lists the wanted format, and that is
++# "IVE Video Encode MPEG4/H263 Hw Device" (ivevideoencodehwdevice.2.dll): the OMAP's video accelerator, which has
++# nothing to talk to here. Its entry in the plug-in registry (ROFS1's ecom-0-0.spi) gets an interface UID nobody asks
++# for (0x101FB4C0 = video encoder -> 0x1F1FB4C0), so the recorder finds the phone's own software encoder
++# (CAMCH263EHWDARM_11.DLL + H263ENCODER_11.DLL). As on the 5800 (H-5800-video-swenc).
++[[rom.rofs_patches]]
++image = 1
++path = "private/10009d8f/ecom-0-0.spi"
++old = "c0 b4 1f 10 02 00 ff 4b 20 10"
++new = "c0 b4 1f 1f 02 00 ff 4b 20 10"
++encoding = "hex"
++hack = "H-6210n-video-swenc"
++
+ # H-n95-camera, H-n95-gps, H-n95-fm: our camera, GPS receiver and FM tuner (src/adaptation/n95camera) behind the
+ # firmware's ECam.dll, the two GPS plug-ins and FmRadioTunerControl.dll, in the empty stretch of the core below
+ # the kernel (0x80024ae0..0x80042cb0 is zero in 05.501 [V]).
+diff --git a/models/nokia-e61-rm89/model.toml b/models/nokia-e61-rm89/model.toml
+index e46d1a4..cad1506 100644
+--- a/models/nokia-e61-rm89/model.toml
++++ b/models/nokia-e61-rm89/model.toml
+@@ -109,7 +109,7 @@ gpu = "none"
+ baseport = "syborgmv"                      # tools/baseport_variant.py: moving memory model, ARM926, no VFP
+ place = "after-firmware"                   # our kernel side after the firmware image (scripts/build-standins.sh pad)
+ patchsets = ["platform", "sym92", "sym91", "policy"]
+-missing_drivers = ["ekeyp.dll", "camldd.ldd", "campdd.pdd", "camparifpdd.pdd", "bc02.ldd", "bc02_uart1.pdd", "usbisa.ldd", "eusbc.ldd", "stildd.ldd", "rebootdriver.ldd", "test.ldd", "ebridgeutil.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
++missing_drivers = ["ekeyp.dll", "camldd.ldd", "campdd.pdd", "camparifpdd.pdd", "usbisa.ldd", "eusbc.ldd", "stildd.ldd", "rebootdriver.ldd", "test.ldd", "ebridgeutil.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
+ 
+ [kernel.lcd]
+ target = "lcd_portrait"                    # src/standins/lcd/lcd_portrait.mmp
+@@ -195,6 +195,43 @@ kind = "pdd"
+ family = "nokia-bb5"
+ role = "backlight PDD: load-only"
+ 
++# Bluetooth: Hci.dll of S60 3.0 opens the same BC02 serial channel as the N95's; the stand-in talks to the host bridge.
++[[standins]]
++name = "hostbridge"
++kind = "ldd"
++family = "common"
++role = "host bridge (ours, not a phone driver): our radio drivers' channel to hostbridged (docs/hosted-eka2/host-bridge.md)"
++
++[[standins]]
++name = "bc02"
++kind = "ldd"
++family = "nokia-bb5"
++role = "BC02.LDD, the serial channel to the Bluetooth chip, for Nokia's Hci.dll: H4 packets to and from the host bridge's bt service (H-n95-bt)"
++
++[[standins]]
++name = "bc02pdd"
++file = "bc02"
++rom_name = "bc02_uart1"
++kind = "pdd"
++family = "nokia-bb5"
++role = "bc02_uart1.pdd (BC02.Helen_2): empty physical device Hci.dll loads and names"
++
++[[standins]]
++name = "wlanldd"
++kind = "ldd"
++family = "common"
++hack = "H-wlan-hostbridge"
++config = { protocol = "s60v30" }
++role = "WLAN logical device wlan (wlanldd.ldd) over the host bridge wlan service, in the S60 3.0 dialect of WlmServerSrv.dll and WlanPkt.drv"
++
++[[standins]]
++name = "wlanpdd"
++rom_name = "wlanpddumac"
++kind = "pdd"
++family = "common"
++hack = "H-wlan-hostbridge"
++role = "wlanpddumac.pdd: empty physical device wlan.phys the engine loads before the LDD"
++
+ [[standins]]
+ name = "medrofs"
+ kind = "extension"
+diff --git a/models/nokia-e71-rm346/model.toml b/models/nokia-e71-rm346/model.toml
+index 676bd0a..c694585 100644
+--- a/models/nokia-e71-rm346/model.toml
++++ b/models/nokia-e71-rm346/model.toml
+@@ -266,6 +266,14 @@ path = "Sys/Bin/FmRadioTunerControl.dll"
+ built = "n95camera/psy/FmRadioTunerControl.dll"
+ hack = "H-n95-fm"
+ 
++# H-n95-video-noaudio: video clips are recorded without sound (the audio encoders are on the DSP: with sound a clip
++# never ended). A copy of the recorder's controller that never switches the sound on.
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/CAMCCONTROLLER.DLL"
++built = "n95camera/psy/CAMCCONTROLLER.DLL"
++hack = "H-n95-video-noaudio"
++
+ [[rom.blobs]]
+ at = 0x80040000
+ built = "n95camera/n95camera.bin"
+diff --git a/models/nokia-n73-rm132/keymap.toml b/models/nokia-n73-rm132/keymap.toml
+index 2bebe2c..a25f8a6 100644
+--- a/models/nokia-n73-rm132/keymap.toml
++++ b/models/nokia-n73-rm132/keymap.toml
+@@ -306,9 +306,23 @@ set1 = 0x74
+ group = "hidden"
+ evidence = "I"
+ 
+-# The camera lens cover (opening it starts the camera) is a switch the matrix does not carry; its
+-# event path is not known yet. wsini.ini's hardware-state keys EKeyApplication9/A select the 320x240
+-# screen mode (SCR_ROTATION2 90).
++# The camera lens cover on the back is a switch the matrix does not carry; its events are two key codes. SysAp takes
++# key code f887 (scan code EStdKeyApplication1E) as "opened" (publishes 101f75b6/a0000694 = 1, which the Camera reads to choose the main camera, and
++# starts the Camera) and f888 (EStdKeyApplication1F) as "closed" [V SysAp.exe 4.0839 0xf93a9034, EKData.dll].
++[[keys]]
++key = "cover-open"
++label = "Lens cover open"
++scancode = "EStdKeyApplication1E"
++host = ["f13"]
++set1 = 0x5d
++group = "hidden"
++[[keys]]
++key = "cover-close"
++label = "Lens cover closed"
++scancode = "EStdKeyApplication1F"
++host = ["f14"]
++set1 = 0x5e
++group = "hidden"
+ 
+ # PC keyboard letters, for typing into text boxes (to the phone: a hardware keyboard).
+ 
+diff --git a/models/nokia-n73-rm132/model.toml b/models/nokia-n73-rm132/model.toml
+index 732768d..3e18e1c 100644
+--- a/models/nokia-n73-rm132/model.toml
++++ b/models/nokia-n73-rm132/model.toml
+@@ -108,7 +108,7 @@ gpu = "none"
+ baseport = "syborgmv"                      # tools/baseport_variant.py: moving memory model, ARM926, no VFP
+ place = "after-firmware"                   # our kernel side after the firmware image (scripts/build-standins.sh pad)
+ patchsets = ["platform", "sym92", "sym91", "policy"]
+-missing_drivers = ["ekeyp.dll", "camldd.ldd", "campdd.pdd", "camparifpdd.pdd", "bc02.ldd", "bc02_uart1.pdd", "usbisa.ldd", "eusbc.ldd", "stildd.ldd", "rebootdriver.ldd", "test.ldd", "ebridgeutil.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
++missing_drivers = ["ekeyp.dll", "camldd.ldd", "campdd.pdd", "camparifpdd.pdd", "usbisa.ldd", "eusbc.ldd", "stildd.ldd", "rebootdriver.ldd", "test.ldd", "ebridgeutil.ldd"]   # firmware kernel-side files with no stand-in (documented gaps)
+ 
+ [kernel.lcd]
+ target = "lcd_portrait"                    # src/standins/lcd/lcd_portrait.mmp
+@@ -206,6 +206,27 @@ kind = "extension"
+ family = "common"
+ role = "second NVMemory (E:) on local drive 2"
+ 
++# Bluetooth: Hci.dll of S60 3.0 opens the same BC02 serial channel as the N95's; the stand-in talks to the host bridge.
++[[standins]]
++name = "hostbridge"
++kind = "ldd"
++family = "common"
++role = "host bridge (ours, not a phone driver): our radio drivers' channel to hostbridged (docs/hosted-eka2/host-bridge.md)"
++
++[[standins]]
++name = "bc02"
++kind = "ldd"
++family = "nokia-bb5"
++role = "BC02.LDD, the serial channel to the Bluetooth chip, for Nokia's Hci.dll: H4 packets to and from the host bridge's bt service (H-n95-bt)"
++
++[[standins]]
++name = "bc02pdd"
++file = "bc02"
++rom_name = "bc02_uart1"
++kind = "pdd"
++family = "nokia-bb5"
++role = "bc02_uart1.pdd (BC02.Helen_2): empty physical device Hci.dll loads and names"
++
+ 
+ # ---------------------------------------------------------------------------------------------
+ [modem]
+diff --git a/models/nokia-n73-rm133/model.toml b/models/nokia-n73-rm133/model.toml
+index ff48cc6..4966b5e 100644
+--- a/models/nokia-n73-rm133/model.toml
++++ b/models/nokia-n73-rm133/model.toml
+@@ -18,6 +18,34 @@ default = "4.0839.42.2.1"                   # models/nokia-n73-rm133/firmware/<n
+ 
+ [firmware.rom]                             # probe.py header [V]: same model as RM-132, size 0x1500000
+ 
++[board.display]
++line_pitch_turned = 1280                   # the Camera turns the screen to 320x240: 1280-byte lines then, as on the N82
++
++[rom]
++code_patches = ["camera-patches.txt"]      # H-n95-camera: generated by src/adaptation/n95camera/build.sh
++
++# H-n95-fm: the FM tuner library is replaced by a copy whose one export leads to our tuner in the blob, as on the E71
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/FmRadioTunerControl.dll"
++built = "n95camera/psy/FmRadioTunerControl.dll"
++hack = "H-n95-fm"
++
++# H-n95-video-noaudio: video clips are recorded without sound (the audio encoders are on the DSP: with sound a clip
++# never ended). A copy of the recorder's controller that never switches the sound on.
++[[rom.rofs_replace]]
++image = 1
++path = "Sys/Bin/CAMCCONTROLLER.DLL"
++built = "n95camera/psy/CAMCCONTROLLER.DLL"
++hack = "H-n95-video-noaudio"
++
++# H-n95-camera: our CCamera behind ECam.dll's entry points, in the free space between our ROM directory and the
++# first firmware file (0xf8003000..0xf8094270)
++[[rom.blobs]]
++at = 0xF8040000
++built = "n95camera/n95camera.bin"
++hack = "H-n95-camera"
++
+ [status]
+ level = "L1"                               # English UI, idle, menu, Switch off (2026-11-10)
+ updated = "2026-11-10"
+diff --git a/models/nokia-n82-rm313/code-patches.txt b/models/nokia-n82-rm313/code-patches.txt
+new file mode 100644
+index 0000000..e980a11
+--- /dev/null
++++ b/models/nokia-n82-rm313/code-patches.txt
+@@ -0,0 +1,5 @@
++# Byte patches applied to the composed ROM (format: models/nokia-n95-8gb-rm320/code-patches.txt).
++
++# H-n95-video-noaudio, as on the N95 8GB (the same CAMCCONTROLLER.DLL): video clips are recorded without sound, the
++# audio encoders are on the DSP and never deliver, so a clip never ended ("Processing video" for ever).
++CAMCCONTROLLER.DLL+0xd50  2900  0021   # MvrcSetAudioEnabledL: always off  [H-n95-video-noaudio]
+diff --git a/models/nokia-n82-rm313/gl/gles-patches.txt b/models/nokia-n82-rm313/gl/gles-patches.txt
+new file mode 100644
+index 0000000..c8c3f04
+--- /dev/null
++++ b/models/nokia-n82-rm313/gl/gles-patches.txt
+@@ -0,0 +1,178 @@
++# Generated by tools/gen-gles-glue.py (do not edit). Hack H-gles-trampolines
++# (docs/hacks.md): every libgles_cm.dll entry point branches to our GLES/EGL blob
++# (src/sygl, entry table at 0x80340000, one 4-byte slot per ordinal).
++804b9248  03c0a0e1  6c1bfaea   # libgles_cm eglChooseConfig (ord 1)
++804b92a4  370100ea  561bfaea   # libgles_cm eglCopyBuffers (ord 2)
++804b927c  570100ea  611bfaea   # libgles_cm eglCreateContext (ord 3)
++804b9270  620100ea  651bfaea   # libgles_cm eglCreatePbufferSurface (ord 4)
++804b926c  650100ea  671bfaea   # libgles_cm eglCreatePixmapSurface (ord 5)
++804b9268  680100ea  691bfaea   # libgles_cm eglCreateWindowSurface (ord 6)
++804b9280  640100ea  641bfaea   # libgles_cm eglDestroyContext (ord 7)
++804b9274  690100ea  681bfaea   # libgles_cm eglDestroySurface (ord 8)
++804b9264  6f0100ea  6d1bfaea   # libgles_cm eglGetConfigAttrib (ord 9)
++804b9244  3b0100ea  761bfaea   # libgles_cm eglGetConfigs (ord 10)
++804b9288  2c0100ea  661bfaea   # libgles_cm eglGetCurrentContext (ord 11)
++804b9290  2c0100ea  651bfaea   # libgles_cm eglGetCurrentDisplay (ord 12)
++804b928c  2f0100ea  671bfaea   # libgles_cm eglGetCurrentSurface (ord 13)
++804b9230  480100ea  7f1bfaea   # libgles_cm eglGetDisplay (ord 14)
++804b922c  4b0100ea  811bfaea   # libgles_cm eglGetError (ord 15)
++804b9240  480100ea  7d1bfaea   # libgles_cm eglGetProcAddress (ord 16)
++804b9234  4d0100ea  811bfaea   # libgles_cm eglInitialize (ord 17)
++804b9284  3b0100ea  6e1bfaea   # libgles_cm eglMakeCurrent (ord 18)
++804b9294  390100ea  6b1bfaea   # libgles_cm eglQueryContext (ord 19)
++804b923c  530100ea  821bfaea   # libgles_cm eglQueryString (ord 20)
++804b9278  460100ea  741bfaea   # libgles_cm eglQuerySurface (ord 21)
++804b92a0  3e0100ea  6b1bfaea   # libgles_cm eglSwapBuffers (ord 22)
++804b9238  5a0100ea  861bfaea   # libgles_cm eglTerminate (ord 23)
++804b9298  440100ea  6f1bfaea   # libgles_cm eglWaitGL (ord 24)
++804b929c  450100ea  6f1bfaea   # libgles_cm eglWaitNative (ord 25)
++804a5540  10402de9  c76afaea   # libgles_cm glActiveTexture (ord 26)
++804a1434  70402de9  0b7bfaea   # libgles_cm glAlphaFunc (ord 27)
++804a14ac  70402de9  ee7afaea   # libgles_cm glAlphaFuncx (ord 28)
++804a583c  70402de9  0b6afaea   # libgles_cm glBindTexture (ord 29)
++804a1530  70402de9  cf7afaea   # libgles_cm glBlendFunc (ord 30)
++80498f34  70402de9  4f9cfaea   # libgles_cm glClear (ord 31)
++80498fc0  ff412de9  2d9cfaea   # libgles_cm glClearColor (ord 32)
++80499040  ff412de9  0e9cfaea   # libgles_cm glClearColorx (ord 33)
++804990f0  70402de9  e39bfaea   # libgles_cm glClearDepthf (ord 34)
++8049911c  70402de9  d99bfaea   # libgles_cm glClearDepthx (ord 35)
++80499154  10402de9  cc9bfaea   # libgles_cm glClearStencil (ord 36)
++804ad308  10402de9  604bfaea   # libgles_cm glClientActiveTexture (ord 37)
++804ad514  f0412de9  de4afaea   # libgles_cm glColor4f (ord 38)
++804ad550  f0412de9  d04afaea   # libgles_cm glColor4x (ord 39)
++80498678  f0412de9  879efaea   # libgles_cm glColorMask (ord 40)
++804ad7b8  f0412de9  384afaea   # libgles_cm glColorPointer (ord 41)
++804a6b00  ff4f2de9  6765faea   # libgles_cm glCompressedTexImage2D (ord 42)
++804a6fd8  ff4f2de9  3264faea   # libgles_cm glCompressedTexSubImage2D (ord 43)
++804a7140  ff4f2de9  d963faea   # libgles_cm glCopyTexImage2D (ord 44)
++804a7540  ff4f2de9  da62faea   # libgles_cm glCopyTexSubImage2D (ord 45)
++804a1674  10402de9  8e7afaea   # libgles_cm glCullFace (ord 46)
++804a7908  f84f2de9  ea61faea   # libgles_cm glDeleteTextures (ord 47)
++804a16c8  10402de9  7b7afaea   # libgles_cm glDepthFunc (ord 48)
++80498634  10402de9  a19efaea   # libgles_cm glDepthMask (ord 49)
++804a3b50  70402de9  5b71faea   # libgles_cm glDepthRangef (ord 50)
++804a3b78  70402de9  5271faea   # libgles_cm glDepthRangex (ord 51)
++804a10cc  f0472de9  fe7bfaea   # libgles_cm glDisable (ord 52)
++804ad428  70402de9  284bfaea   # libgles_cm glDisableClientState (ord 53)
++804ae304  f84f2de9  7247faea   # libgles_cm glDrawArrays (ord 54)
++804ae604  f84f2de9  b346faea   # libgles_cm glDrawElements (ord 55)
++804a0d60  f0412de9  dd7cfaea   # libgles_cm glEnable (ord 56)
++804ad33c  70402de9  674bfaea   # libgles_cm glEnableClientState (ord 57)
++80497160  10402de9  dfa3faea   # libgles_cm glFinish (ord 58)
++80497188  218800ea  d6a3faea   # libgles_cm glFlush (ord 59)
++804966e0  13402de9  81a6faea   # libgles_cm glFogf (ord 60)
++804966b8  70402de9  8ca6faea   # libgles_cm glFogfv (ord 61)
++804967e8  f8402de9  41a6faea   # libgles_cm glFogx (ord 62)
++80496734  7f402de9  6fa6faea   # libgles_cm glFogxv (ord 63)
++804a1714  10402de9  787afaea   # libgles_cm glFrontFace (ord 64)
++804a3e98  fe432de9  9870faea   # libgles_cm glFrustumf (ord 65)
++804a3ed8  fe4f2de9  8970faea   # libgles_cm glFrustumx (ord 66)
++804a7a3c  70402de9  b161faea   # libgles_cm glGenTextures (ord 67)
++8049be30  10402de9  b590faea   # libgles_cm glGetError (ord 68)
++8049be04  70402de9  c190faea   # libgles_cm glGetIntegerv (ord 69)
++8049be50  10402de9  af90faea   # libgles_cm glGetString (ord 70)
++8049719c  70402de9  dda3faea   # libgles_cm glHint (ord 71)
++804a3098  13402de9  1f74faea   # libgles_cm glLightModelf (ord 72)
++804a3004  70402de9  4574faea   # libgles_cm glLightModelfv (ord 73)
++804a319c  13402de9  e073faea   # libgles_cm glLightModelx (ord 74)
++804a30d4  f0412de9  1374faea   # libgles_cm glLightModelxv (ord 75)
++804a33ec  37402de9  4e73faea   # libgles_cm glLightf (ord 76)
++804a3434  70402de9  3d73faea   # libgles_cm glLightfv (ord 77)
++804a3464  38402de9  3273faea   # libgles_cm glLightx (ord 78)
++804a34c0  ff412de9  1c73faea   # libgles_cm glLightxv (ord 79)
++80497238  70402de9  bfa3faea   # libgles_cm glLineWidth (ord 80)
++804972ac  70402de9  a3a3faea   # libgles_cm glLineWidthx (ord 81)
++804a4218  10402de9  c96ffaea   # libgles_cm glLoadIdentity (ord 82)
++804a4234  10402de9  c36ffaea   # libgles_cm glLoadMatrixf (ord 83)
++804a4378  70402de9  736ffaea   # libgles_cm glLoadMatrixx (ord 84)
++804a175c  10402de9  7b7afaea   # libgles_cm glLogicOp (ord 85)
++804a36c8  37402de9  a172faea   # libgles_cm glMaterialf (ord 86)
++804a370c  70402de9  9172faea   # libgles_cm glMaterialfv (ord 87)
++804a373c  38402de9  8672faea   # libgles_cm glMaterialx (ord 88)
++804a3794  ff412de9  7172faea   # libgles_cm glMaterialxv (ord 89)
++804a3bc8  10402de9  6571faea   # libgles_cm glMatrixMode (ord 90)
++804a4584  10402de9  f76efaea   # libgles_cm glMultMatrixf (ord 91)
++804a4638  30402de9  cb6efaea   # libgles_cm glMultMatrixx (ord 92)
++804ad65c  f0412de9  c34afaea   # libgles_cm glMultiTexCoord4f (ord 93)
++804ad6a4  f0472de9  b24afaea   # libgles_cm glMultiTexCoord4x (ord 94)
++804ad738  70402de9  8e4afaea   # libgles_cm glNormal3f (ord 95)
++804ad75c  f0412de9  864afaea   # libgles_cm glNormal3x (ord 96)
++804ad900  70402de9  1e4afaea   # libgles_cm glNormalPointer (ord 97)
++804a4118  fe432de9  1970faea   # libgles_cm glOrthof (ord 98)
++804a4158  fe4f2de9  0a70faea   # libgles_cm glOrthox (ord 99)
++804991e0  70402de9  e99bfaea   # libgles_cm glPixelStorei (ord 100)
++804973fc  10402de9  63a3faea   # libgles_cm glPointSize (ord 101)
++8049741c  70402de9  5ca3faea   # libgles_cm glPointSizex (ord 102)
++804a17a4  f0412de9  7b7afaea   # libgles_cm glPolygonOffset (ord 103)
++804a1828  f0412de9  5b7afaea   # libgles_cm glPolygonOffsetx (ord 104)
++804a4bcc  10402de9  736dfaea   # libgles_cm glPopMatrix (ord 105)
++804a4bb0  10402de9  7b6dfaea   # libgles_cm glPushMatrix (ord 106)
++80497450  f84f2de9  54a3faea   # libgles_cm glQueryMatrixxOES (ord 107)
++8049f97c  ff4f2de9  0a82faea   # libgles_cm glReadPixels (ord 108)
++804a49c4  f8402de9  f96dfaea   # libgles_cm glRotatef (ord 109)
++804a49f8  f8432de9  ed6dfaea   # libgles_cm glRotatex (ord 110)
++8049916c  70402de9  119cfaea   # libgles_cm glSampleCoverage (ord 111)
++804991a0  70402de9  059cfaea   # libgles_cm glSampleCoveragex (ord 112)
++804a4a80  fe402de9  ce6dfaea   # libgles_cm glScalef (ord 113)
++804a4aac  fe402de9  c46dfaea   # libgles_cm glScalex (ord 114)
++80498e4c  f0472de9  dd9cfaea   # libgles_cm glScissor (ord 115)
++804a18b0  10402de9  457afaea   # libgles_cm glShadeModel (ord 116)
++804a1918  70402de9  2c7afaea   # libgles_cm glStencilFunc (ord 117)
++804986c4  10402de9  c29efaea   # libgles_cm glStencilMask (ord 118)
++804a1958  70402de9  1e7afaea   # libgles_cm glStencilOp (ord 119)
++804ada60  f0472de9  dd49faea   # libgles_cm glTexCoordPointer (ord 120)
++804a7ca4  37402de9  4d61faea   # libgles_cm glTexEnvf (ord 121)
++804a7a80  f0412de9  d761faea   # libgles_cm glTexEnvfv (ord 122)
++804a8014  37402de9  7360faea   # libgles_cm glTexEnvx (ord 123)
++804a7d9c  ff412de9  1261faea   # libgles_cm glTexEnvxv (ord 124)
++804a6548  ff4f2de9  2867faea   # libgles_cm glTexImage2D (ord 125)
++804a86ac  f8402de9  d05efaea   # libgles_cm glTexParameterf (ord 126)
++804a86ec  f8402de9  c15efaea   # libgles_cm glTexParameterx (ord 127)
++804a67a0  ff4f2de9  9566faea   # libgles_cm glTexSubImage2D (ord 128)
++804a4b18  fe402de9  b86dfaea   # libgles_cm glTranslatef (ord 129)
++804a4b44  fe402de9  ae6dfaea   # libgles_cm glTranslatex (ord 130)
++804adbec  f0412de9  8549faea   # libgles_cm glVertexPointer (ord 131)
++804a3998  f0472de9  1b72faea   # libgles_cm glViewport (ord 132)
++804b92a8  520100ea  d81bfaea   # libgles_cm eglSwapInterval (ord 133)
++804af058  f0472de9  6d44faea   # libgles_cm glBindBuffer (ord 134)
++804af300  f0412de9  c443faea   # libgles_cm glBufferData (ord 135)
++804af3d8  f0412de9  8f43faea   # libgles_cm glBufferSubData (ord 136)
++804a4c58  70402de9  706dfaea   # libgles_cm glClipPlanef (ord 137)
++804a4c94  7f402de9  626dfaea   # libgles_cm glClipPlanex (ord 138)
++804ad5d4  f0412de9  134bfaea   # libgles_cm glColor4ub (ord 139)
++804af18c  f34f2de9  2644faea   # libgles_cm glDeleteBuffers (ord 140)
++804af2bc  70402de9  db43faea   # libgles_cm glGenBuffers (ord 141)
++8049bd04  70402de9  4a91faea   # libgles_cm glGetBooleanv (ord 142)
++8049b62c  70402de9  0193faea   # libgles_cm glGetBufferParameteriv (ord 143)
++8049ba74  70402de9  f091faea   # libgles_cm glGetClipPlanef (ord 144)
++8049bac8  70402de9  dc91faea   # libgles_cm glGetClipPlanex (ord 145)
++8049bcac  70402de9  6491faea   # libgles_cm glGetFixedv (ord 146)
++8049bcd8  70402de9  5a91faea   # libgles_cm glGetFloatv (ord 147)
++8049b844  70402de9  8092faea   # libgles_cm glGetLightfv (ord 148)
++8049b874  70402de9  7592faea   # libgles_cm glGetLightxv (ord 149)
++8049b6cc  70402de9  e092faea   # libgles_cm glGetMaterialfv (ord 150)
++8049b6fc  70402de9  d592faea   # libgles_cm glGetMaterialxv (ord 151)
++8049bd30  70402de9  4991faea   # libgles_cm glGetPointerv (ord 152)
++8049b92c  70402de9  4b92faea   # libgles_cm glGetTexEnvfv (ord 153)
++8049ba00  70402de9  1792faea   # libgles_cm glGetTexEnviv (ord 154)
++8049b95c  70402de9  4192faea   # libgles_cm glGetTexEnvxv (ord 155)
++8049bba0  7f402de9  b191faea   # libgles_cm glGetTexParameterfv (ord 156)
++8049bb50  70402de9  c691faea   # libgles_cm glGetTexParameteriv (ord 157)
++8049bc28  7f402de9  9191faea   # libgles_cm glGetTexParameterxv (ord 158)
++8049b5d8  70402de9  2693faea   # libgles_cm glIsBuffer (ord 159)
++8049bde0  10402de9  2591faea   # libgles_cm glIsEnabled (ord 160)
++8049b584  70402de9  3d93faea   # libgles_cm glIsTexture (ord 161)
++80497ca8  13402de9  75a1faea   # libgles_cm glPointParameterf (ord 162)
++80497c80  70402de9  80a1faea   # libgles_cm glPointParameterfv (ord 163)
++80497d70  f8402de9  45a1faea   # libgles_cm glPointParameterx (ord 164)
++80497cfc  fe402de9  63a1faea   # libgles_cm glPointParameterxv (ord 165)
++804adf28  70402de9  d948faea   # libgles_cm glPointSizePointerOES (ord 166)
++804a83b8  37402de9  b65ffaea   # libgles_cm glTexEnvi (ord 167)
++804a810c  ff412de9  6260faea   # libgles_cm glTexEnviv (ord 168)
++804a874c  ff412de9  d35efaea   # libgles_cm glTexParameterfv (ord 169)
++804a871c  f8402de9  e05efaea   # libgles_cm glTexParameteri (ord 170)
++804a87cc  7f402de9  b55efaea   # libgles_cm glTexParameteriv (ord 171)
++804a8830  7f402de9  9d5efaea   # libgles_cm glTexParameterxv (ord 172)
++804b92b0  480100ea  fe1bfaea   # libgles_cm eglBindTexImage (ord 173)
++804b92b4  4b0100ea  fe1bfaea   # libgles_cm eglReleaseTexImage (ord 174)
++804b92ac  4f0100ea  011cfaea   # libgles_cm eglSurfaceAttrib (ord 175)
+diff --git a/models/nokia-n82-rm313/gl/libgles_cm.ordinals b/models/nokia-n82-rm313/gl/libgles_cm.ordinals
+new file mode 100644
+index 0000000..b5e0597
+--- /dev/null
++++ b/models/nokia-n82-rm313/gl/libgles_cm.ordinals
+@@ -0,0 +1,175 @@
++1 eglChooseConfig
++2 eglCopyBuffers
++3 eglCreateContext
++4 eglCreatePbufferSurface
++5 eglCreatePixmapSurface
++6 eglCreateWindowSurface
++7 eglDestroyContext
++8 eglDestroySurface
++9 eglGetConfigAttrib
++10 eglGetConfigs
++11 eglGetCurrentContext
++12 eglGetCurrentDisplay
++13 eglGetCurrentSurface
++14 eglGetDisplay
++15 eglGetError
++16 eglGetProcAddress
++17 eglInitialize
++18 eglMakeCurrent
++19 eglQueryContext
++20 eglQueryString
++21 eglQuerySurface
++22 eglSwapBuffers
++23 eglTerminate
++24 eglWaitGL
++25 eglWaitNative
++26 glActiveTexture
++27 glAlphaFunc
++28 glAlphaFuncx
++29 glBindTexture
++30 glBlendFunc
++31 glClear
++32 glClearColor
++33 glClearColorx
++34 glClearDepthf
++35 glClearDepthx
++36 glClearStencil
++37 glClientActiveTexture
++38 glColor4f
++39 glColor4x
++40 glColorMask
++41 glColorPointer
++42 glCompressedTexImage2D
++43 glCompressedTexSubImage2D
++44 glCopyTexImage2D
++45 glCopyTexSubImage2D
++46 glCullFace
++47 glDeleteTextures
++48 glDepthFunc
++49 glDepthMask
++50 glDepthRangef
++51 glDepthRangex
++52 glDisable
++53 glDisableClientState
++54 glDrawArrays
++55 glDrawElements
++56 glEnable
++57 glEnableClientState
++58 glFinish
++59 glFlush
++60 glFogf
++61 glFogfv
++62 glFogx
++63 glFogxv
++64 glFrontFace
++65 glFrustumf
++66 glFrustumx
++67 glGenTextures
++68 glGetError
++69 glGetIntegerv
++70 glGetString
++71 glHint
++72 glLightModelf
++73 glLightModelfv
++74 glLightModelx
++75 glLightModelxv
++76 glLightf
++77 glLightfv
++78 glLightx
++79 glLightxv
++80 glLineWidth
++81 glLineWidthx
++82 glLoadIdentity
++83 glLoadMatrixf
++84 glLoadMatrixx
++85 glLogicOp
++86 glMaterialf
++87 glMaterialfv
++88 glMaterialx
++89 glMaterialxv
++90 glMatrixMode
++91 glMultMatrixf
++92 glMultMatrixx
++93 glMultiTexCoord4f
++94 glMultiTexCoord4x
++95 glNormal3f
++96 glNormal3x
++97 glNormalPointer
++98 glOrthof
++99 glOrthox
++100 glPixelStorei
++101 glPointSize
++102 glPointSizex
++103 glPolygonOffset
++104 glPolygonOffsetx
++105 glPopMatrix
++106 glPushMatrix
++107 glQueryMatrixxOES
++108 glReadPixels
++109 glRotatef
++110 glRotatex
++111 glSampleCoverage
++112 glSampleCoveragex
++113 glScalef
++114 glScalex
++115 glScissor
++116 glShadeModel
++117 glStencilFunc
++118 glStencilMask
++119 glStencilOp
++120 glTexCoordPointer
++121 glTexEnvf
++122 glTexEnvfv
++123 glTexEnvx
++124 glTexEnvxv
++125 glTexImage2D
++126 glTexParameterf
++127 glTexParameterx
++128 glTexSubImage2D
++129 glTranslatef
++130 glTranslatex
++131 glVertexPointer
++132 glViewport
++133 eglSwapInterval
++134 glBindBuffer
++135 glBufferData
++136 glBufferSubData
++137 glClipPlanef
++138 glClipPlanex
++139 glColor4ub
++140 glDeleteBuffers
++141 glGenBuffers
++142 glGetBooleanv
++143 glGetBufferParameteriv
++144 glGetClipPlanef
++145 glGetClipPlanex
++146 glGetFixedv
++147 glGetFloatv
++148 glGetLightfv
++149 glGetLightxv
++150 glGetMaterialfv
++151 glGetMaterialxv
++152 glGetPointerv
++153 glGetTexEnvfv
++154 glGetTexEnviv
++155 glGetTexEnvxv
++156 glGetTexParameterfv
++157 glGetTexParameteriv
++158 glGetTexParameterxv
++159 glIsBuffer
++160 glIsEnabled
++161 glIsTexture
++162 glPointParameterf
++163 glPointParameterfv
++164 glPointParameterx
++165 glPointParameterxv
++166 glPointSizePointerOES
++167 glTexEnvi
++168 glTexEnviv
++169 glTexParameterfv
++170 glTexParameteri
++171 glTexParameteriv
++172 glTexParameterxv
++173 eglBindTexImage
++174 eglReleaseTexImage
++175 eglSurfaceAttrib
+diff --git a/models/nokia-n82-rm313/gl/n95imports.txt b/models/nokia-n82-rm313/gl/n95imports.txt
+new file mode 100644
+index 0000000..e357d0e
+--- /dev/null
++++ b/models/nokia-n82-rm313/gl/n95imports.txt
+@@ -0,0 +1,67 @@
++# N95 exports the sygl blob calls: <macro> <module> <mangled name>. Addresses come from
++# build/n95/symindex.json at build time (tools/gen-gles-glue.py): N95_<macro> in n95imports.h,
++# and a veneer named by the mangled symbol (gen/imports.S) for C++ code built against the SDK headers.
++RDebug_Printf     EUser.dll  _ZN6RDebug6PrintfEPKcz
++UserSvr_DllTls    EUser.dll  _ZN7UserSvr6DllTlsEi
++UserSvr_DllSetTls EUser.dll  _ZN7UserSvr9DllSetTlsEiPv
++User_Alloc        EUser.dll  _ZN4User5AllocEi
++User_AllocZ       EUser.dll  _ZN4User6AllocZEi
++User_Free         EUser.dll  _ZN4User4FreeEPv
++User_NTickCount   EUser.dll  _ZN4User10NTickCountEv
++User_WaitForReq   EUser.dll  _ZN4User14WaitForRequestER14TRequestStatus
++TVersion_ctor     EUser.dll  _ZN8TVersionC1Eiii
++RHandle_Close     EUser.dll  _ZN11RHandleBase5CloseEv
++Chan_DoCreate     EUser.dll  _ZN18RBusLogicalChannel8DoCreateERK7TDesC16RK8TVersioniPS1_PK6TDesC8i
++Chan_DoControl    EUser.dll  _ZN18RBusLogicalChannel9DoControlEiPv
++Chan_DoRequest    EUser.dll  _ZN18RBusLogicalChannel9DoRequestEiR14TRequestStatus
++Chan_DoCancel     EUser.dll  _ZN18RBusLogicalChannel8DoCancelEj
++HAL_Get           Hal.dll    _ZN3HAL3GetEN7HALData10TAttributeERi
++Win_Size          Ws32.dll   _ZNK11RWindowBase4SizeEv
++Win_AbsPosition   Ws32.dll   _ZNK11RWindowBase11AbsPositionEv
++# EABI soft-float helpers: GCC's libgcc for symbianelf has none (Symbian code links DFPAEABI.dll)
++F_add    DFPAEABI.dll  __aeabi_fadd
++F_sub    DFPAEABI.dll  __aeabi_fsub
++F_mul    DFPAEABI.dll  __aeabi_fmul
++F_div    DFPAEABI.dll  __aeabi_fdiv
++F_i2f    DFPAEABI.dll  __aeabi_i2f
++F_ui2f   DFPAEABI.dll  __aeabi_ui2f
++F_f2iz   DFPAEABI.dll  __aeabi_f2iz
++F_f2uiz  DFPAEABI.dll  __aeabi_f2uiz
++F_cmpeq  DFPAEABI.dll  __aeabi_fcmpeq
++F_cmplt  DFPAEABI.dll  __aeabi_fcmplt
++F_cmple  DFPAEABI.dll  __aeabi_fcmple
++F_cmpgt  DFPAEABI.dll  __aeabi_fcmpgt
++F_cmpge  DFPAEABI.dll  __aeabi_fcmpge
++F_cmpun  DFPAEABI.dll  __aeabi_fcmpun
++# direct screen access (plat.cpp CSyDsa) and what CActive/CBase need
++Op_delete         SCPPNWDL.dll _ZdlPv
++Sched_Add         EUser.dll    _ZN16CActiveScheduler3AddEP7CActive
++Sched_Current     EUser.dll    _ZN16CActiveScheduler7CurrentEv
++Act_Ext           EUser.dll    _ZN7CActive10Extension_EjRPvS0_
++Act_Cancel        EUser.dll    _ZN7CActive6CancelEv
++Act_RunError      EUser.dll    _ZN7CActive8RunErrorEi
++Act_SetActive     EUser.dll    _ZN7CActive9SetActiveEv
++Act_ctor          EUser.dll    _ZN7CActiveC2Ei
++Act_dtor          EUser.dll    _ZN7CActiveD2Ev
++Region_Close      EUser.dll    _ZN7RRegion5CloseEv
++Region_RectsW     EUser.dll    _ZN7TRegion14RectangleListWEv
++Rect_Width        EUser.dll    _ZNK5TRect5WidthEv
++Rect_Height       EUser.dll    _ZNK5TRect6HeightEv
++Coe_Static        Cone.dll     _ZN7CCoeEnv6StaticEv
++Dsa_ctor          Ws32.dll     _ZN19RDirectScreenAccessC1ER10RWsSession
++Dsa_Construct     Ws32.dll     _ZN19RDirectScreenAccess9ConstructEv
++Dsa_Request       Ws32.dll     _ZN19RDirectScreenAccess7RequestERP7RRegionR14TRequestStatusRK11RWindowBase
++Dsa_Completed     Ws32.dll     _ZN19RDirectScreenAccess9CompletedEv
++Dsa_Cancel        Ws32.dll     _ZN19RDirectScreenAccess6CancelEv
++Dsa_Close         Ws32.dll     _ZN19RDirectScreenAccess5CloseEv
++Sched_RunIfReady  EUser.dll    _ZN16CActiveScheduler10RunIfReadyERii
++User_WaitAny      EUser.dll    _ZN4User17WaitForAnyRequestEv
++ChunkHeap         EUser.dll    _ZN8UserHeap9ChunkHeapEPK7TDesC16iiiii
++# pixmap surfaces / eglCopyBuffers (CFbsBitmap pixels)
++Bmp_Lock          FbsCli.dll   _ZNK10CFbsBitmap8LockHeapEi
++Bmp_Unlock        FbsCli.dll   _ZNK10CFbsBitmap10UnlockHeapEi
++Bmp_Data          FbsCli.dll   _ZNK10CFbsBitmap11DataAddressEv
++Bmp_Mode          FbsCli.dll   _ZNK10CFbsBitmap11DisplayModeEv
++Bmp_Size          FbsCli.dll   _ZNK10CFbsBitmap12SizeInPixelsEv
++Bmp_Stride        FbsCli.dll   _ZNK10CFbsBitmap10DataStrideEv
++Bmp_Handle        FbsCli.dll   _ZNK10CFbsBitmap6HandleEv
+diff --git a/models/nokia-n82-rm313/model.toml b/models/nokia-n82-rm313/model.toml
+index 950d09e..2966418 100644
+--- a/models/nokia-n82-rm313/model.toml
++++ b/models/nokia-n82-rm313/model.toml
+@@ -278,7 +278,7 @@ indications = [{ res = 0x09, msg = 0xEF, data = "0D 0B 08 00 00", channel = 7, a
+ # ---------------------------------------------------------------------------------------------
+ # ROM composition (tools/romcompose.py; driven today by scripts/hybrid-boot.sh).
+ [rom]
+-code_patches = ["camera-patches.txt"]      # H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
++code_patches = ["code-patches.txt", "camera-patches.txt"]      # H-n95-camera, H-n95-gps, H-n95-fm: generated by src/adaptation/n95camera/build.sh
+ files = [{ rom = "Sys/Data/ESTARTCOMP.TXT", local = "ESTARTCOMP.TXT" }]   # CR LF!
+ 
+ # Named variants of the composed ROM (scripts/compose-exp.sh): same device, different patch set.
+@@ -308,8 +308,18 @@ hack = "H-n95-camera"
+ 
+ # ---------------------------------------------------------------------------------------------
+ # GL: the phone's libgles_cm.dll entry points are redirected to our GLES 1.1/EGL (sygl).
++# Maps (smart2go.exe) needs OpenGL ES: our software one, as on the N95 8GB (the same libgles_cm.dll)
+ [gl]
+-impl = "none"
++impl = "sygl"                              # src/sygl (to become src/sygl), H-gles-blob/-trampolines/-present/-window-fixed
++target_dll = "libgles_cm.dll"
++ordinals = "gl/libgles_cm.ordinals"        # models/nokia-n82-rm313/gl/libgles_cm.ordinals (from the SDK .dso: names only)
++imports = "gl/n95imports.txt"              # models/nokia-n82-rm313/gl/n95imports.txt: ROM exports the blob calls
++blob_addr = 0x80340000                     # SYGL_BASE: in the gap between our kernel-side files (which end near 0x80322000 since the Bluetooth stand-ins) and the camera library at 0x80370000
++entry_patches = "gl/gles-patches.txt"      # generated by tools/gen-gles-glue.py
++surface_model = "wsegl-strict"             # H-gles-window-fixed: size/position fixed at creation like libpvrTechviewWSEGL
++present = "dsa"                            # H-gles-present
++vsync_request = 0x7f01                     # d_display request completing at the next vsync
++cmd_controls = [0x7f10, 0x7f11]            # d_display -> syborg-gl command stream
+ [gl.identity]                              # H-gles-identity: apps pick their render path by these strings
+ vendor = "Nokia"
+ renderer = "1.2.19.1 HW PowerVR MBX with VGP"
+diff --git a/src/adaptation/n95camera/build.sh b/src/adaptation/n95camera/build.sh
+index 27e20e1..383abb9 100755
+--- a/src/adaptation/n95camera/build.sh
++++ b/src/adaptation/n95camera/build.sh
+@@ -37,19 +37,25 @@ case "$DEV" in
+   # exist, they are not bound; the FM tuner library is a file of ROFS, as on the E71
+   nokia-6121c-*) UNITS=(n95camera n95fm); FLAGS=(); KEEP=(-u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL) ;;
++  # the N73 (Symbian 9.1): the same nine-export ECam.dll and Camera application (CamMojave) as the N95's, portrait panel;
++  # no GPS; the FM tuner library is a file of ROFS
++  nokia-n73-*) UNITS=(n95camera n95fm); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Fm_NewL)
++    BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL) ;;
+   # the N82 is the N95 8GB's software on an upright panel: the same bindings, and the screen device is told when the
+   # Camera turns the screen (CAM_TURNED_GC)
+   nokia-n82-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_TURNED_GC); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+   # the 6210 Navigator: ECam.dll has 18 exports as on the 5800 (the newer API's 8, 9, 15 and 17 are bound too); its GPS
+   # plug-ins and FM tuner library are files of the core with the N95's layout, so the N95's bindings apply
+-  nokia-6210n-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_OBS2 -DCAM_TURNED_GC -DFM_ENH)
++  nokia-6210n-*|nokia-n79-*|nokia-n86-*) UNITS=(n95camera n95gps n95fm); FLAGS=(-DCAM_OBS2 -DCAM_TURNED_GC -DFM_ENH)
+     KEEP=(-u N95Cam_New2L -u N95Cam_NewDuplicate2L -u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL 8=N95Cam_NewDuplicate2L 9=N95Cam_New2L 15=N95Cam_NewDuplicate2L 17=N95Cam_New2L nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+   # the N95 also gets the FM tuner (n95fm.cpp) behind FmRadioTunerControl.dll's one export
+   *) UNITS=(n95camera n95gps n95fm); FLAGS=(); KEEP=(-u N95Gps_NewL -u N95Gps_NewAssistedL -u N95Fm_NewL)
+     BINDS=(1=N95Cam_NewDuplicateL 2=N95Cam_CamerasAvailable 3=N95Cam_NewL nlagpspsy.dll+0x3f4=N95Gps_NewL nlaagpspsy.dll+0x3f8=N95Gps_NewAssistedL FmRadioTunerControl.dll:1=N95Fm_NewL) ;;
+ esac
++# the N86 8MP's Camera asks for the 3264x2448 picture its table begins with (campics.py makes the file for this phone only)
++case "$DEV" in nokia-n86-*) FLAGS+=(-DCAM_8MP) ;; esac
+ OBJS=(); for u in "${UNITS[@]}"; do OBJS+=("$GEN/$u.o"); done
+ [ -f "$DEVDIR/imports.json" ] || python3 -I "$ROOT/tools/import_index.py" build --scope xip
+ sed 's#"\.\.\\symcpp\.h"#<symcpp.h>#' "$SDK/include/gcce/gcce.h" > "$GEN/gcce_fixed.h"
+@@ -80,7 +86,11 @@ case "$DEV" in nokia-5800-*|nokia-e71-*)
+   python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/nlagpspsy.dll --uid 0x101fe98a --target "$(sym N95Gps_NewL)" --out "$OUT/psy/nlagpspsy.dll"
+   python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/nlaagpspsy.dll --uid 0x101fe98c --target "$(sym N95Gps_NewAssistedL)" --out "$OUT/psy/nlaagpspsy.dll" ;;
+ esac
+-case "$DEV" in nokia-e71-*|nokia-6121c-*)
++case "$DEV" in nokia-e71-*|nokia-6121c-*|nokia-n73-*)
+   python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/FmRadioTunerControl.dll --export 1 --target "$(sym N95Fm_NewL)" --out "$OUT/psy/FmRadioTunerControl.dll" ;;
+ esac
++# H-n95-video-noaudio for the phones whose recorder controller is a file of ROFS (models/nokia-n95-8gb-rm320/code-patches.txt
++# says why): MvrcSetAudioEnabledL always passes EFalse
++case "$DEV" in nokia-e71-*|nokia-6121c-*) NOAUDIO=0xd50:2900:0021 ;; nokia-n73-*) NOAUDIO=0xd2e:2900:0021 ;; *) NOAUDIO= ;; esac
++[ -z "$NOAUDIO" ] || python3 -I "$HERE/psyhook.py" --rofs "$ROFS1" --path Sys/Bin/CAMCCONTROLLER.DLL --patch "$NOAUDIO" --out "$OUT/psy/CAMCCONTROLLER.DLL"
+ ls -la "$OUT/n95camera.bin"
+diff --git a/src/adaptation/n95camera/glue.py b/src/adaptation/n95camera/glue.py
+index d8c707c..af009ea 100755
+--- a/src/adaptation/n95camera/glue.py
++++ b/src/adaptation/n95camera/glue.py
+@@ -51,6 +51,8 @@ class Rom:
+     def __init__(self):
+         self.dir = devdir()
+         self.img = open(os.path.join(self.dir, 'core-flat.img'), 'rb').read()
++        global B
++        B, = struct.unpack_from('<I', self.img, 0x8c)          # TRomHeader.iRomBase (the N73: 0xf8000000)
+         self.files = {}
+         for ln in open(os.path.join(self.dir, 'core-files.txt')):
+             p = ln.split(None, 2)
+diff --git a/src/adaptation/n95camera/n95camera.cpp b/src/adaptation/n95camera/n95camera.cpp
+index cefe020..22f480a 100755
+--- a/src/adaptation/n95camera/n95camera.cpp
++++ b/src/adaptation/n95camera/n95camera.cpp
+@@ -42,9 +42,15 @@ extern "C" void __cxa_pure_virtual() { User::Invariant(); }
+ extern "C" void* n95cam_ccamera_ctor(void* aThis) __asm__("_ZN7CCameraC2Ev");
+ void* n95cam_ccamera_ctor(void* aThis) { return aThis; }
+ 
++#ifdef CAM_8MP					// the N86 8MP: its Camera application gives up unless 3264x2448 is there
++static const TInt KNumSizes = 7;
++static const TInt KSizes[KNumSizes][2] = { {3264, 2448}, {2592, 1944}, {2048, 1536}, {1600, 1200}, {1024, 768}, {640, 480}, {320, 240} };
++static const TInt KFirstBitmapSize = 5;		// bitmap stills: 640x480 and 320x240 only
++#else
+ static const TInt KNumSizes = 6;
+ static const TInt KSizes[KNumSizes][2] = { {2592, 1944}, {2048, 1536}, {1600, 1200}, {1024, 768}, {640, 480}, {320, 240} };
+ static const TInt KFirstBitmapSize = 4;		// bitmap stills: 640x480 and 320x240 only
++#endif
+ static const TInt KFrameMicros = 66000;		// 15 frames a second
+ // video frames: YUV 4:2:0 planar only (what the phone's own software encoder, CAMCH263EHWDARM, takes)
+ #ifdef CAM_OBS2
+@@ -779,6 +785,7 @@ CFbsBitmap* CN95Cam::MakeBitmap(const TSize& aSize, TDisplayMode aMode)
+ void CN95Cam::Event()
+ 	{
+ 	// one event per run, and nothing of ours is touched after the callback: the observer may delete the camera
++#ifdef CAM_OBS2			// (only these builds keep the list of duplicates)
+ 	if (!(iPending & EEvReserve))
+ 		{
+ 		// A reserve asked of another handle of this camera (a duplicate, or the camera a duplicate was made from) is
+@@ -798,6 +805,7 @@ void CN95Cam::Event()
+ 			return;
+ 			}
+ 		}
++#endif
+ 	if (iPending & EEvReserve)
+ 		{
+ 		iPending &= ~EEvReserve;
+diff --git a/src/adaptation/n95camera/n95camera2.h b/src/adaptation/n95camera/n95camera2.h
+index afd7029..b0cccea 100755
+--- a/src/adaptation/n95camera/n95camera2.h
++++ b/src/adaptation/n95camera/n95camera2.h
+@@ -88,7 +88,11 @@ public:
+ 	TBool IsCameraPresent() const { return ETrue; }
+ 	TBool IsCameraPresent(TInt aCameraIndex) const { return aCameraIndex >= 0 && aCameraIndex < 2; }
+ 	TInt CameraIndex() const;
++#ifdef CAM_8MP					// the N86 8MP: its video mode switches automatic stabilisation on, and gives up if it may not
++	TInt SupportedStabilizationModes() const { return CAS::EStabilizationModeAuto; }
++#else
+ 	TInt SupportedStabilizationModes() const { return 0; }		// only "off" (0)
++#endif
+ 	GETV(CAS::TStabilizationMode, StabilizationMode, EVStabMode)
+ 	SETV(CAS::TStabilizationMode, SetStabilizationMode, EVStabMode, KUidECamEventCameraSettingStabilizationModeUidValue)
+ 	TInt SupportedFocusModes() const { return CAS::EFocusModeAuto | CAS::EFocusModeFixed; }
+@@ -201,7 +205,11 @@ public:
+ 	void GetSupportedContinuousAutoFocusTimeoutsL(RArray<TInt>& aTimeouts, TValueInfo& aInfo) const { One(aTimeouts, aInfo, 0); }
+ 	GETV(TInt, ContinuousAutoFocusTimeout, EVCafTimeout)
+ 	SETV(TInt, SetContinuousAutoFocusTimeout, EVCafTimeout, KUidECamEventCameraSettingsContinuousAutoFocusTimeoutUidValue)
++#ifdef CAM_8MP
++	TInt SupportedStabilizationEffects() const { return CAS::EStabilizationAuto; }
++#else
+ 	TInt SupportedStabilizationEffects() const { return 0; }
++#endif
+ 	GETV(CAS::TStabilizationEffect, StabilizationEffect, EVStabEffect)
+ 	SETV(CAS::TStabilizationEffect, SetStabilizationEffect, EVStabEffect, KUidECamEventCameraSettingsStabilizationEffectUidValue)
+ 	TInt SupportedStabilizationComplexityValues() const { return 0; }
+diff --git a/src/adaptation/n95camera/psyhook.py b/src/adaptation/n95camera/psyhook.py
+index dd1d803..7684627 100644
+--- a/src/adaptation/n95camera/psyhook.py
++++ b/src/adaptation/n95camera/psyhook.py
+@@ -16,6 +16,10 @@ so the blob gets the plug-in's construction parameters in r0 and the table in r1
+ 
+ The same for a library whose export is to be ours (the E71's FM tuner, n95fm.cpp): the exported Thumb function
+ (behind a leading branch, if it is one) becomes "bx pc; nop; ldr pc, [pc, #-4]; .word target", arguments untouched.
++
++  psyhook.py --rofs ROFS1.IMG --path Sys/Bin/CAMCCONTROLLER.DLL --patch 0xd50:2900:0021 --out FILE
++
++An uncompressed copy with bytes of its code changed (offset from the code start: original bytes, new bytes).
+ """
+ import argparse, os, struct, sys
+ HERE = os.path.dirname(os.path.abspath(__file__))
+@@ -33,7 +37,7 @@ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument('--rofs', required=True); ap.add_argument('--path', required=True)
+     ap.add_argument('--uid', type=lambda x: int(x, 0)); ap.add_argument('--export', type=int)
+-    ap.add_argument('--target', required=True, type=lambda x: int(x, 0))
++    ap.add_argument('--target', type=lambda x: int(x, 0)); ap.add_argument('--patch')
+     ap.add_argument('--out', required=True)
+     a = ap.parse_args()
+     data = open(a.rofs, 'rb').read()
+@@ -46,6 +50,17 @@ def main():
+     img = bytearray(img)
+     co, cs, cb = h['codeoff'], h['codesize'], h['codebase']
+     code = lambda off: struct.unpack_from('<I', img, co + off)[0]
++    if a.patch:
++        off, old, new = a.patch.split(':')
++        off, old, new = int(off, 0), bytes.fromhex(old), bytes.fromhex(new)
++        if len(old) != len(new) or bytes(img[co + off:co + off + len(old)]) != old:
++            raise SystemExit('psyhook: %s: the code at +0x%x is not %s' % (a.path, off, old.hex()))
++        img[co + off:co + off + len(new)] = new
++        finish(a, h, img)
++        print('psyhook: %s: +0x%x %s -> %s, %d bytes' % (a.path, off, old.hex(), new.hex(), len(img)))
++        return
++    if a.target is None:
++        raise SystemExit('psyhook: --target is missing')
+     if a.export:
+         return hook_export(a, h, img)
+     # the factory: the word behind the implementation UID
+diff --git a/src/standins/magnetometer/magnetometer.cpp b/src/standins/magnetometer/magnetometer.cpp
+new file mode 100644
+index 0000000..21d4948
+--- /dev/null
++++ b/src/standins/magnetometer/magnetometer.cpp
+@@ -0,0 +1,297 @@
++// Copyright (c) 2026 qembian contributors. Licensed under the Eclipse Public License v1.0.
++//
++// magnetometerldd.ldd stand-in (6210 Navigator, S60 3.2): the compass chip's channel "magnetometer" that the phone's
++// own sensor plug-in magnetometer_ssy.dll (sensorserver.exe) opens [V: static, RM-367 05.501 0x842a1be0; PDD name
++// "magnetometer.pdd", version 1.0.1599, KNullUnit]. Only controls, no requests; the samples travel on a P&S property.
++//   0  -> TPtr8 {TInt smallest, TInt largest} data rate
++//   1  -> TPtr8 {category, key, 0} of the byte-array property with the samples: seven 16-bit words, the calibration
++//      level (0..3), calibrated x y z, raw x y z (the plug-in copies them into TSensrvMagnetometerAxisData)
++//   2  power on (a flag of the slide), 9 the same flag again, 10 power off
++//   3  start (TPtrC8 with the rate), 4 stop
++//   5  automatic calibration on (TPtrC8, 216 bytes), 6 off
++//   7  the result is the calibration level
++//
++// There is no compass device: the field is made from the heading and the acceleration vector, as the host bridge's
++// sensors service does (20 uT north, 45 uT down; device axes: x right, y to the top, z out of the display). The heading
++// is in degrees in bits 16..24 of the syborg-sensor switches (qom-set /machine/sensor switches, 0 = north): the
++// direction the back of an upright phone, or the top of a flat one, points to.
++
++#include <kernel/kern_priv.h>
++#include "syborg.h"
++
++const TUint KPropCategory = 0x1020507E;		// ours, as the accelerometer stand-in; key KPropKey
++const TInt KPropKey = 0x4d61;
++const TInt KSampleMs = 100;
++const TInt KLevel = 3;						// fully calibrated
++const TInt KNorth = 200, KDown = 450;		// 0.1 uT
++const TUint32 KSensorId = 0xc51d0030;
++enum { KRegId = 0, KRegX = 1, KRegY = 2, KRegZ = 3, KRegSwitches = 6 };
++
++static inline TUint32 Reg(TInt aReg) { return ReadReg(KHwBaseSensor, aReg); }
++
++static TInt ISqrt(TInt aV)
++	{
++	TInt r = 0, bit = 1 << 30;
++	while (bit > aV)
++		bit >>= 2;
++	while (bit)
++		{
++		if (aV >= r + bit)
++			{
++			aV -= r + bit;
++			r = (r >> 1) + bit;
++			}
++		else
++			r >>= 1;
++		bit >>= 2;
++		}
++	return r;
++	}
++
++// 1024 * sin of whole degrees (Bhaskara's formula, error under 2)
++static TInt Sin(TInt aDeg)
++	{
++	aDeg = ((aDeg % 360) + 360) % 360;
++	const TInt d = aDeg % 180, p = d * (180 - d);
++	const TInt v = 1024 * 4 * p / (40500 - p);
++	return aDeg < 180 ? v : -v;
++	}
++
++// scales the vector to length 1024; EFalse when it is (nearly) zero
++static TBool Unit(TInt* aV)
++	{
++	const TInt n = ISqrt(aV[0] * aV[0] + aV[1] * aV[1] + aV[2] * aV[2]);
++	if (n < 32)
++		return EFalse;
++	for (TInt i = 0; i < 3; ++i)
++		aV[i] = aV[i] * 1024 / n;
++	return ETrue;
++	}
++
++static void Field(TInt aHeading, const TInt* aAccel, TInt16* aOut)
++	{
++	TInt u[3] = { aAccel[0], aAccel[1], aAccel[2] };
++	if (!Unit(u))
++		{
++		u[0] = u[2] = 0;
++		u[1] = 1024;
++		}
++	TInt f[3];
++	for (TInt t = 0; t < 2; ++t)			// the way the back looks, for a flat phone the way the top points
++		{
++		const TInt dot = t ? u[1] : -u[2];
++		for (TInt i = 0; i < 3; ++i)
++			f[i] = (t ? (i == 1 ? 1024 : 0) : (i == 2 ? -1024 : 0)) - dot * u[i] / 1024;
++		if (f[0] * f[0] + f[1] * f[1] + f[2] * f[2] > 512 * 512 && Unit(f))
++			break;
++		}
++	const TInt r[3] = { (f[1] * u[2] - f[2] * u[1]) / 1024, (f[2] * u[0] - f[0] * u[2]) / 1024, (f[0] * u[1] - f[1] * u[0]) / 1024 };
++	const TInt s = Sin(aHeading), c = Sin(aHeading + 90);
++	for (TInt i = 0; i < 3; ++i)
++		aOut[i] = (TInt16)((KNorth * ((c * f[i] - s * r[i]) / 1024) - KDown * u[i]) / 1024);
++	}
++
++class DMagDevice : public DLogicalDevice
++	{
++public:
++	DMagDevice();
++	virtual TInt Install();
++	virtual void GetCaps(TDes8& aDes) const;
++	virtual TInt Create(DLogicalChannelBase*& aChannel);
++	};
++
++class DMagChannel : public DLogicalChannel
++	{
++public:
++	DMagChannel();
++	virtual ~DMagChannel();
++protected:
++	virtual TInt DoCreate(TInt aUnit, const TDesC8* aInfo, const TVersion& aVer);
++	virtual void HandleMsg(TMessageBase* aMsg);
++private:
++	TInt DoControl(TInt aFn, TAny* a1);
++	static void TimerFn(TAny* aPtr);
++	static void SampleDfcFn(TAny* aPtr);
++	void Sample();
++private:
++	DThread* iClient;
++	NTimer iTimer;
++	TDfc iSampleDfc;
++	TBool iRunning;
++	TBool iDefined;
++	RPropertyRef iProp;
++	};
++
++DMagDevice::DMagDevice()
++	{
++	iVersion = TVersion(1, 0, 0xffff);
++	iParseMask = KDeviceAllowUnit | KDeviceAllowPhysicalDevice;
++	iUnitsMask = 1;
++	}
++
++TInt DMagDevice::Install()
++	{
++	_LIT(KName, "magnetometer");
++	return SetName(&KName);
++	}
++
++void DMagDevice::GetCaps(TDes8& aDes) const
++	{
++	TVersion v = iVersion;
++	Kern::InfoCopy(aDes, (TUint8*)&v, sizeof(v));
++	}
++
++TInt DMagDevice::Create(DLogicalChannelBase*& aChannel)
++	{
++	aChannel = new DMagChannel;
++	return aChannel ? KErrNone : KErrNoMemory;
++	}
++
++DMagChannel::DMagChannel()
++	: iTimer(TimerFn, this), iSampleDfc(SampleDfcFn, this, 1)
++	{
++	iClient = &Kern::CurrentThread();
++	iClient->Open();
++	}
++
++DMagChannel::~DMagChannel()
++	{
++	iTimer.Cancel();
++	iSampleDfc.Cancel();
++	if (iDefined)
++		{
++		iProp.Delete();
++		iProp.Close();
++		}
++	Kern::SafeClose((DObject*&)iClient, NULL);
++	}
++
++TInt DMagChannel::DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer)
++	{
++	Kern::Printf("SYBMAG: open unit %d ver %d.%d.%d by %O%s", aUnit, aVer.iMajor, aVer.iMinor, aVer.iBuild, iClient,
++				 Reg(KRegId) == KSensorId ? "" : " (no sensor device: upright, north)");
++	SetDfcQ(Kern::DfcQue0());
++	iSampleDfc.SetDfcQ(iDfcQ);
++	iMsgQ.Receive();
++	return KErrNone;
++	}
++
++void DMagChannel::HandleMsg(TMessageBase* aMsg)
++	{
++	TThreadMessage& m = *(TThreadMessage*)aMsg;
++	const TInt id = m.iValue;
++	if (id == (TInt)ECloseMsg)
++		{
++		iRunning = EFalse;
++		iTimer.Cancel();
++		iSampleDfc.Cancel();
++		m.Complete(KErrNone, EFalse);
++		return;
++		}
++	if (id == KMaxTInt)
++		{
++		m.Complete(KErrNone, ETrue);
++		return;
++		}
++	if (id < 0)
++		{
++		TRequestStatus* s = (TRequestStatus*)m.Ptr0();
++		Kern::Printf("SYBMAG: request %d not known", ~id);
++		Kern::RequestComplete(iClient, s, KErrNotSupported);
++		m.Complete(KErrNone, ETrue);
++		return;
++		}
++	const TInt r = DoControl(id, m.Ptr0());
++	Kern::Printf("SYBMAG: control %d (%x) -> %d", id, m.Ptr0(), r);
++	m.Complete(r, ETrue);
++	}
++
++TInt DMagChannel::DoControl(TInt aFn, TAny* a1)
++	{
++	switch (aFn)
++		{
++	case 0:
++		{
++		const TInt range[2] = { 1, 10 };
++		return Kern::ThreadDesWrite(iClient, a1, TPtrC8((const TUint8*)range, sizeof(range)), 0, KChunkShiftBy0, iClient);
++		}
++	case 1:
++		{
++		if (!iDefined)
++			{
++			TInt r = iProp.Attach(TUid::Uid(KPropCategory), KPropKey);
++			if (r != KErrNone)
++				return r;
++			_LIT_SECURITY_POLICY_PASS(KPass);
++			r = iProp.Define(RProperty::EByteArray, KPass, KPass, 20);
++			if (r != KErrNone && r != KErrAlreadyExists)
++				{
++				iProp.Close();
++				return r;
++				}
++			iDefined = ETrue;
++			}
++		const TUint32 w[3] = { KPropCategory, (TUint32)KPropKey, 0 };
++		return Kern::ThreadDesWrite(iClient, a1, TPtrC8((const TUint8*)w, sizeof(w)), 0, KChunkShiftBy0, iClient);
++		}
++	case 3:
++		iRunning = ETrue;
++		if (!iTimer.IsPending())
++			iTimer.OneShot(NKern::TimerTicks(KSampleMs));
++		return KErrNone;
++	case 4:
++	case 10:
++		iRunning = EFalse;
++		iTimer.Cancel();
++		return KErrNone;
++	case 7:
++		return KLevel;
++	case 2:
++	case 5:
++	case 6:
++	case 9:
++		return KErrNone;
++	default:
++		return KErrNotSupported;
++		}
++	}
++
++void DMagChannel::TimerFn(TAny* aPtr)
++	{
++	((DMagChannel*)aPtr)->iSampleDfc.Add();
++	}
++
++void DMagChannel::SampleDfcFn(TAny* aPtr)
++	{
++	((DMagChannel*)aPtr)->Sample();
++	}
++
++void DMagChannel::Sample()
++	{
++	if (!iRunning)
++		return;
++	TInt a[3] = { 0, 1000, 0 }, heading = 0;
++	if (Reg(KRegId) == KSensorId)
++		{
++		a[0] = (TInt32)Reg(KRegX);
++		a[1] = (TInt32)Reg(KRegY);
++		a[2] = (TInt32)Reg(KRegZ);
++		heading = Reg(KRegSwitches) >> 16 & 0x1ff;
++		for (TInt i = 0; i < 3; ++i)		// the arithmetic is made for a few g
++			a[i] = Max(-8000, Min(8000, a[i]));
++		}
++	TInt16 w[7];
++	w[0] = KLevel;
++	Field(heading, a, w + 1);
++	w[4] = w[1];
++	w[5] = w[2];
++	w[6] = w[3];
++	if (iDefined)
++		iProp.Set(TPtrC8((const TUint8*)w, sizeof(w)));
++	iTimer.OneShot(NKern::TimerTicks(KSampleMs));
++	}
++
++DECLARE_STANDARD_LDD()
++	{
++	return new DMagDevice;
++	}
+diff --git a/src/standins/magnetometer/magnetometer.mmp b/src/standins/magnetometer/magnetometer.mmp
+new file mode 100644
+index 0000000..05d449b
+--- /dev/null
++++ b/src/standins/magnetometer/magnetometer.mmp
+@@ -0,0 +1,13 @@
++// magnetometerldd.ldd stand-in: the compass chip (see magnetometer.cpp)
++#include "../../variant.mmh"
++#include <kernel/kern_ext.mmh>
++target			VariantTarget(magnetometer,ldd)
++linkas			magnetometer.ldd
++targettype		ldd
++userinclude		../../specific		// syborg.h: KHwBaseSensor, ReadReg
++
++sourcepath		.
++source			magnetometer.cpp
++noexportlibrary
++vendorid		0x70000001
++capability		all
+diff --git a/src/standins/magnetometer/magnetometerpdd.cpp b/src/standins/magnetometer/magnetometerpdd.cpp
+new file mode 100644
+index 0000000..4c72c02
+--- /dev/null
++++ b/src/standins/magnetometer/magnetometerpdd.cpp
+@@ -0,0 +1,27 @@
++// Copyright (c) 2026 qembian contributors. Licensed under the Eclipse Public License v1.0.
++//
++// magnetometerpdd.pdd stand-in: magnetometer_ssy.dll loads it and names "magnetometer.pdd" in the channel's DoCreate,
++// so the kernel needs a physical device of that name (Validate, Create). The work is the LDD's
++// (magnetometer.cpp); the PDD object is empty.
++#include <kernel/kernel.h>
++
++class DMagPddObject : public DBase
++	{
++	};
++
++class DMagPdd : public DPhysicalDevice
++	{
++public:
++	DMagPdd() { iVersion = TVersion(2, 9, 0xffff); }
++	virtual TInt Install() { _LIT(KName, "magnetometer.pdd"); return SetName(&KName); }
++	virtual void GetCaps(TDes8&) const {}
++	virtual TInt Create(DBase*& aChannel, TInt, const TDesC8*, const TVersion&)
++		{ aChannel = new DMagPddObject; return aChannel ? KErrNone : KErrNoMemory; }
++	virtual TInt Validate(TInt aUnit, const TDesC8*, const TVersion& aVer)
++		{ return (aUnit == 0 || aUnit == KNullUnit) && aVer.iMajor >= 1 && aVer.iMajor <= 2 ? KErrNone : KErrNotSupported; }
++	};
++
++DECLARE_STANDARD_PDD()
++	{
++	return new DMagPdd;
++	}
+diff --git a/src/standins/magnetometer/magnetometerpdd.mmp b/src/standins/magnetometer/magnetometerpdd.mmp
+new file mode 100644
+index 0000000..86bd0e4
+--- /dev/null
++++ b/src/standins/magnetometer/magnetometerpdd.mmp
+@@ -0,0 +1,11 @@
++// magnetometer.pdd stand-in (empty physical device, see magnetometerpdd.cpp); [[standins]] file = "magnetometer"
++#include "../../variant.mmh"
++#include <kernel/kern_ext.mmh>
++target			VariantTarget(magnetometer,pdd)
++linkas			magnetometer.pdd
++targettype		pdd
++sourcepath		.
++source			magnetometerpdd.cpp
++noexportlibrary
++vendorid		0x70000001
++capability		all
+diff --git a/src/standins/wlanldd/wlanldd.cpp b/src/standins/wlanldd/wlanldd.cpp
+index e64261f..836a2a7 100644
+--- a/src/standins/wlanldd/wlanldd.cpp
++++ b/src/standins/wlanldd/wlanldd.cpp
+@@ -101,6 +101,20 @@ const TInt KOldBlkTx = 0, KOldBlkRx = 4, KOldBlkQueue = 8, KOldBlkCount = 0x2c,
+ // 32 slot numbers (count at +0x28, read index at +0x2c), RX slots 0x604 bytes apart, the RCPI as a word at +0x600
+ const TInt KMidSlot = 0x604, KMidBatch = 32, KMidBlkCount = 0x28, KMidBlkIndex = 0x2c, KMidRcpi = 0x600;
+ 
++// S60 3.0 (the E61, "s60v30") [V: WlmServerSrv.dll 0xf82bc790 of RM-89 3.0633.09.04, WlanPkt.drv]: the 3.1 dialect with
++//   - other request numbers of the management unit: 0 command, 1 initialise ({4, 0} then {12, data}), 2 indication,
++//     3 frames, 4 send; its controls: 0 (nothing to do), 2 gives the transfer block, 3 frees; cancel masks 4 and 8
++//   - commands and answers in descriptors; a command starts with a word the original driver used, then the OID
++//   - a frame buffer of u32 length, 2 bytes, the Ethernet frame at +6; RX slots 0x5f8 bytes apart
++//   - the scan list: data[0x1770], u32 count, u32 bytes used; an entry: +0 BSSID, +0xd signal (dBm, signed), +0x34
++//     beacon interval, +0x36 capabilities, +0x3e u16 length of the body at +0x40 (8 time, 2, 2, elements), padded to 4
++//   - its own OID numbers (V30Command translates them to the 3.1 ones)
++const TInt KV30Slot = 0x5f8, KV30Hdr = 6, KV30ListData = 0x1770, KV30ListSize = 0x1778, KV30Entry = 0x40;
++enum { EV30Command = 0, EV30Init = 1, EV30Notify = 2, EV30Frame = 3, EV30Send = 4, EV30Test = 5 };
++enum { EV30CancelNotify = 4, EV30CancelFrame = 8 };
++const TUint32 KV30OidConnect = 0x0C000000, KV30OidStartIbss = 0x0C000001, KV30OidScan = 0x0C000002, KV30OidDisconnect = 0x0C000003,
++	KV30OidGetRcpi = 0x0C000011, KV30OidUserDataOff = 0x0C000012, KV30OidUserDataOn = 0x0C000013, KV30OidConnectSecure = 0x0C000014, KV30OidScanResults = 0x0C00001B, KV30OidAddKey = 0x0C00001C;
++
+ class DWlanChannel;
+ 
+ struct SPend
+@@ -142,7 +156,7 @@ public:
+ 	// chunk
+ 	TInt MakeChunk();
+ 	void FreeChunkIfUnused();
+-	TUint8* Slot(TInt i) { return iKern + i * (iMid ? KMidSlot : iOld ? KOldSlot : KSlot); }
++	TUint8* Slot(TInt i) { return iKern + i * (iV30 ? KV30Slot : iMid ? KMidSlot : iOld ? KOldSlot : KSlot); }
+ 	void OldDeliver(DWlanChannel* aC);
+ 	TBool QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFrame, TInt aLen);
+ 	void FreeRxUser(DWlanChannel* aC, TUint32 aUser);
+@@ -184,6 +198,7 @@ public:
+ 	TUint8 iTxMsg[4 + KMgmtTxLen];
+ 	TUint8 iCmdPay[64 + 256];
+ 	TBool iOld;						// the S60 3.1 dialect
++	TBool iV30;						// S60 3.0 ("s60v30", with iOld)
+ 	TBool iE71Ind;					// "s60v31mid": s60v50 with the E71's indication numbers
+ 	TBool iMid;						// S60 5.0 ("s60v50", with iOld): the old buffers and frame batches, the newer commands
+ 	TInt iHanded[2][KOldBatch], iHandedCount[2];
+@@ -215,6 +230,7 @@ public:
+ 	void OldFreeHanded();
+ 	TInt OldCommand(DThread* aT, TRequestStatus* aS, const TUint8* aMsg, const TUint32* aOut);
+ 	TInt OldSend(DThread* aT, TRequestStatus* aS);
++	TInt V30Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aOut);
+ 	void FreeBuffers();
+ 	TUint32 User(const TUint8* aKern) const { return (TUint32)(aKern - TheWlan.iKern) + iUserBase; }
+ 	TUint8* Kern(TUint32 aUser) const
+@@ -339,6 +355,11 @@ void DWlan::HbReply(TUint32 aId, TInt aStatus, const TUint8* aPay, TUint32 aLen)
+ 		// through its error map (src/recovered/wlmserversrv/README.md section 2): a network the host cannot
+ 		// join is "rejected, unspecified failure" (1), a security it cannot give "unsupported authentication" (13)
+ 		Kern::Printf("SYBWLAN: connect: %d", aStatus);
++		if (iV30 && aStatus == KErrNone)		// the E61's engine switches user data on before it connects to an open
++			{									// network (the host forgets that at the connect), after the keys to a secure one
++			const TUint8 on = 1;
++			Send(EOpUserData, &on, 1, NULL);
++			}
+ 		if (aStatus == KErrNotSupported)
+ 			r = 13;
+ 		else if (aStatus < 0 && aStatus != KErrNotReady)
+@@ -464,13 +485,21 @@ TBool DWlan::QueueRx(TInt aUnit, TUint16 aType, TUint8 aRcpi, const TUint8* aFra
+ 		{
+ 		// the old frame types: 1 Ethernet II (EAPOL for the engine, data for the stack), 2 802.11 [V: the engine's
+ 		// conversion 0x839442f6; WlanPkt.drv sends its frames as 1]
+-		Put32(d, aType == KFrameEthernet ? 1 : 2);
+-		Put32(d + 4, aLen);
+-		d[8] = aRcpi;
+-		d[9] = 0;
++		if (iV30)
++			{
++			Put32(d, aLen);
++			Put16(d + 4, 0);
++			}
++		else
++			{
++			Put32(d, aType == KFrameEthernet ? 1 : 2);
++			Put32(d + 4, aLen);
++			d[8] = aRcpi;
++			d[9] = 0;
++			}
+ 		if (iMid)
+ 			Put32(d + KMidRcpi, aRcpi);
+-		memcpy(d + KOldHdr, aFrame, aLen);
++		memcpy(d + (iV30 ? KV30Hdr : KOldHdr), aFrame, aLen);
+ 		iQueue[aUnit][(iQHead[aUnit] + iQCount[aUnit]++) % KRxSlots] = s;
+ 		++iRxFrames;
+ 		OldDeliver(c);
+@@ -524,6 +553,24 @@ void DWlan::OldScanStart()
+ 
+ void DWlan::OldScanAdd(TUint8 aRcpi, const TUint8* aFrame, TInt aLen)
+ 	{
++	if (iV30)
++		{
++		const TInt body = aLen - 24;			// without the 802.11 header
++		const TUint32 n = (KV30Entry + body + 3) & ~3;
++		if (!iOldList || body < 12 || iOldListUsed + n + 2 > (TUint32)KV30ListData)
++			return;
++		TUint8* v = iOldList + iOldListUsed;
++		memclr(v, n);
++		memcpy(v, aFrame + 16, 6);
++		v[0xd] = (TUint8)((aRcpi >> 1) - 110);	// RCPI counts half dB from -110 dBm
++		Put16(v + 0x34, Get16(aFrame + 32));
++		Put16(v + 0x36, Get16(aFrame + 34));
++		Put16(v + 0x3e, (TUint16)body);
++		memcpy(v + KV30Entry, aFrame + 24, body);
++		iOldListUsed += n;
++		++iOldListCount;
++		return;
++		}
+ 	const TUint32 size = (12 + aLen + 3) & ~3;
+ 	if (!iOldList || aLen < 36 || iOldListUsed + size > (TUint32)KOldListData)
+ 		return;
+@@ -543,7 +590,16 @@ void DWlan::OldScanFinish()
+ 	if (!iOldScanFinished || !iOldResults.Busy())
+ 		return;
+ 	TInt r = KErrNone;
+-	if (iOldResultsOut && iOldResultsLen >= (TUint32)KOldListSize && iOldList)
++	if (iV30)
++		{
++		if (iOldResultsOut && iOldResultsLen >= (TUint32)KV30ListSize && iOldList)
++			{
++			Put32(iOldList + KV30ListData, iOldListCount);
++			Put32(iOldList + KV30ListData + 4, iOldListUsed);
++			r = Kern::ThreadRawWrite(iOldResults.iThread, iOldResultsOut, iOldList, KV30ListSize, NULL);
++			}
++		}
++	else if (iOldResultsOut && iOldResultsLen >= (TUint32)KOldListSize && iOldList)
+ 		{
+ 		Put32(iOldList + KOldListData, iOldListCount);
+ 		Put32(iOldList + KOldListData + 4, iOldListUsed);
+@@ -687,7 +743,8 @@ TInt DWlanChannel::DoCreate(TInt aUnit, const TDesC8*, const TVersion& aVer)
+ 	// batches as in S60 3.1, but the 808's OID numbering, scan results as 802.11 frames and the scan-completed indication
+ 	TheWlan.iE71Ind = n == 9 && !memcompare((const TUint8*)proto, 9, (const TUint8*)"s60v31mid", 9);
+ 	TheWlan.iMid = TheWlan.iE71Ind || (n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v50", 6));
+-	TheWlan.iOld = TheWlan.iMid || (n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v31", 6));
++	TheWlan.iV30 = n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v30", 6);
++	TheWlan.iOld = TheWlan.iMid || TheWlan.iV30 || (n == 6 && !memcompare((const TUint8*)proto, 6, (const TUint8*)"s60v31", 6));
+ 	Kern::Printf("SYBWLAN: unit %d opened by %O", aUnit, iClient);
+ 	return KErrNone;
+ 	}
+@@ -723,6 +780,38 @@ TInt DWlanChannel::Request(TInt aFn, TAny* a1, TAny* a2)
+ TInt DWlanChannel::DoRequest(DThread* aT, TInt aNo, TRequestStatus* aS, TAny* a1, TAny* a2)
+ 	{
+ 	DWlan& w = TheWlan;
++	if (w.iV30 && iUnitNo == EUnitMgmt)
++		switch (aNo)
++			{
++		case EV30Command:
++			return V30Command(aT, aS, a1, a2);
++		case EV30Init:
++			{
++			TUint32 what = 0;
++			Kern::ThreadRawRead(aT, a1, &what, 4);
++			if (what == 4)
++				return DoRequest(aT, 100 + EMgmtReqInitSystem, aS, a1, a2);
++			Kern::Printf("SYBWLAN: init %d", what);
++			Kern::RequestComplete(aT, aS, KErrNone);
++			return KErrNone;
++			}
++		case EV30Notify:
++			aNo = 100 + EMgmtReqNotify;
++			break;
++		case EV30Frame:
++			aNo = 100 + EMgmtReqFrame;
++			break;
++		case EV30Send:
++			aNo = 100 + EMgmtReqSend;
++			break;
++		case 100 + EMgmtReqInitSystem:
++			break;
++		default:
++			Kern::Printf("SYBWLAN: request %d (%x %x) not supported", aNo, a1, a2);
++			return KErrNotSupported;
++			}
++	if (aNo >= 100)
++		aNo -= 100;
+ 	if (iUnitNo == EUnitMgmt)
+ 		switch (aNo)
+ 			{
+@@ -1015,24 +1104,78 @@ TInt DWlanChannel::OldSend(DThread* aT, TRequestStatus* aS)
+ 		return KErrNotReady;
+ 	const TBool mgmt = iUnitNo == EUnitMgmt;
+ 	const TUint8* d = w.iKern + (mgmt ? KMgmtTxBuf : KStackTxArea);
+-	const TUint32 type = Get32(d), len = Get32(d + 4);
++	const TInt hdr = w.iV30 ? KV30Hdr : KOldHdr;
++	const TUint32 type = Get32(d), len = w.iV30 ? type : Get32(d + 4);
+ 	TInt r = KErrArgument;
+-	if (len >= 14 && len <= (TUint32)(mgmt ? KMgmtTxLen : KSlot) - KOldHdr)
++	if (len >= 14 && len <= (TUint32)(mgmt ? KMgmtTxLen : KSlot) - hdr)
+ 		{
+ 		TUint8* msg = w.iTxMsg;
+ 		Put16(msg, mgmt ? 1 : 0);
+ 		Put16(msg + 2, 0);
+-		memcpy(msg + 4, d + KOldHdr, len);
++		memcpy(msg + 4, d + hdr, len);
+ 		r = w.Send(EOpTx, msg, 4 + len, NULL);
+ 		++w.iTxFrames;
+ 		}
+ 	if (mgmt)
+ 		Kern::Printf("SYBWLAN: mgmt frame out, %d bytes, type %d, ethertype %04x: %d", len, type,
+-					 d[KOldHdr + 12] << 8 | d[KOldHdr + 13], r);
++					 d[hdr + 12] << 8 | d[hdr + 13], r);
+ 	Kern::RequestComplete(aT, aS, KErrNone);	// a lost frame is lost as on air
+ 	return KErrNone;
+ 	}
+ 
++// S60 3.0: the command in the descriptor aMsg, the answer into the descriptor aOut (a TPtr8 or NULL)
++TInt DWlanChannel::V30Command(DThread* aT, TRequestStatus* aS, TAny* aMsg, TAny* aOut)
++	{
++	DWlan& w = TheWlan;
++	if (w.iCmd.Busy() || w.iInfoId)
++		return KErrInUse;
++	TUint8 raw[0x78];
++	memclr(raw, sizeof(raw));
++	TPtr8 des(raw, 0, sizeof(raw));
++	TInt r = Kern::ThreadDesRead(aT, aMsg, des, 0, KChunkShiftBy0);
++	if (r != KErrNone)
++		return r;
++	TUint8* m = raw + 4;
++	TUint32 out[2] = {0, 0};
++	if (aOut)
++		{
++		TUint32 ptr[3] = {0, 0, 0};				// TPtr8: type and length, maximum length, address
++		Kern::ThreadRawRead(aT, aOut, ptr, sizeof(ptr));
++		if (ptr[0] >> 28 == 2)
++			{
++			out[0] = ptr[2];
++			out[1] = ptr[1];
++			}
++		}
++	const TUint32 oid = Get32(m);
++	if (oid != KV30OidGetRcpi)
++		Kern::Printf("SYBWLAN: E61 OID %08x, %d bytes: %08x %08x %08x, answer %d", oid, des.Length(), Get32(m + 4), Get32(m + 8), Get32(m + 12), out[1]);
++	TUint32 old = 0x0C0000FF;					// accepted, nothing to do
++	switch (oid)
++		{
++	case KV30OidConnect: old = KOldOidConnect; break;
++	case KV30OidStartIbss: old = KOldOidStartIbss; break;
++	case KV30OidScan: old = KOldOidScan; break;
++	case KV30OidDisconnect: old = KOldOidDisconnect; break;
++	case KV30OidGetRcpi: old = KOldOidGetRcpi; break;	// asked every few seconds while connected
++	case KV30OidUserDataOn: old = KOldOidEnableUserData; break;
++	case KV30OidUserDataOff: old = KOldOidDisableUserData; break;
++	case KV30OidScanResults: old = KOldOidScanResults; break;
++	case KV30OidAddKey: old = KOldOidAddKey; break;
++	case KV30OidConnectSecure: old = KOldOidConnect; break;
++	default:
++		if (out[0] && out[1] && out[1] <= sizeof(w.iCmdPay))
++			{
++			memclr(w.iCmdPay, out[1]);
++			Kern::ThreadRawWrite(aT, (TAny*)out[0], w.iCmdPay, out[1], NULL);
++			}
++		Kern::RequestComplete(aT, aS, KErrNone);
++		return KErrNone;
++		}
++	Put32(m, old);
++	return OldCommand(aT, aS, m, out);
++	}
++
+ TInt DWlanChannel::OldCommand(DThread* aT, TRequestStatus* aS, const TUint8* m, const TUint32* aOut)
+ 	{
+ 	DWlan& w = TheWlan;
+@@ -1204,6 +1347,20 @@ TInt DWlanChannel::DoControl(DThread* aT, TInt aFn, TAny* a1, TAny*)
+ 				w.FreeRxUser(this, (TUint32)a1);
+ 			return (TInt)w.PopRx(this);
+ 			}
++		if (w.iV30)
++			{
++			if (aFn == 0)
++				return KErrNone;
++			if (aFn == 2)
++				return OldInitBuffers(aT, a1);
++			if (aFn == 3)
++				{
++				FreeBuffers();
++				return KErrNone;
++				}
++			Kern::Printf("SYBWLAN: control %d (%x) not supported", aFn, a1);
++			return KErrNotSupported;
++			}
+ 		if (w.iOld)
+ 			{
+ 			if (aFn == 3)
+@@ -1233,6 +1390,12 @@ TInt DWlanChannel::DoControl(DThread* aT, TInt aFn, TAny* a1, TAny*)
+ 			FreeBuffers();
+ 			return KErrNone;
+ 			}
++		if (w.iV30 && (aFn == 1 || aFn == 2))	// WlanPkt.drv cancels its read with 1, its send with 2
++			{
++			if (aFn == 1)
++				iRead.Complete(KErrCancel);
++			return KErrNone;
++			}
+ 		if (aFn != EEthGetConfig)
+ 			return KErrNotSupported;
+ 		}
+@@ -1313,6 +1476,14 @@ TInt DWlanChannel::DoControl(DThread* aT, TInt aFn, TAny* a1, TAny*)
+ 
+ void DWlanChannel::DoCancel(TInt aMask)
+ 	{
++	if (iUnitNo == EUnitMgmt && TheWlan.iV30)
++		{
++		if (aMask & EV30CancelNotify)
++			iNotify.Complete(KCancelResult);
++		if (aMask & EV30CancelFrame)
++			iFrame.Complete(KCancelResult);
++		return;
++		}
+ 	if (iUnitNo == EUnitMgmt)
+ 		{
+ 		if (aMask & EMgmtCancelNotify)
+diff --git a/tools/hostbridge/services/_btpeer.py b/tools/hostbridge/services/_btpeer.py
+index 79b38c6..22854be 100755
+--- a/tools/hostbridge/services/_btpeer.py
++++ b/tools/hostbridge/services/_btpeer.py
+@@ -449,7 +449,8 @@ class Peer:
+                 return
+             if result != 0:
+                 del self.chans[scid]
+-                self.finish(False, 'the phone refused the connection (L2CAP result %d)' % result)
++                self.finish(False, 'the phone refused the connection (L2CAP result %d%s)' % (result,
++                            ': this computer is on its list of blocked devices, or it wants to be paired first' if result == 3 else ''))
+                 return
+             ch.their = dcid
+             self.command(0x04, self.next_ident(), struct.pack('<HH', dcid, 0))
+diff --git a/tools/hostbridge/services/bt.py b/tools/hostbridge/services/bt.py
+index 64105d1..48ffa98 100644
+--- a/tools/hostbridge/services/bt.py
++++ b/tools/hostbridge/services/bt.py
+@@ -36,6 +36,7 @@ import os
+ import socket
+ import struct
+ import sys
++import time
+ 
+ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import _btfake  # noqa: E402
+@@ -72,8 +73,17 @@ def is_vendor(pkt):
+     return len(pkt) >= 4 and pkt[0] == H4_CMD and (struct.unpack_from('<H', pkt, 1)[0] >> 10) == 0x3F
+ 
+ 
++# The Hci.dll of the E61 (S60 3.0) asks the Bluetooth chip for its firmware version before anything else and takes the
++# answer only as a vendor event: params +2 0x21, +3 0, +4 1, +5 length, +6 text [V: RM-89 0xf85f8d86]. Of the texts it
++# knows ("04db", "06cc", ten characters with "03" at 5 and "48" at 8) the last one asks for the least afterwards: its
++# start-up commands are done when each was completed.
++VERSION_ASK, VERSION_TEXT = b'\x00\xfc\x03\xf3\x21\x01', b'0000003048'
++
++
+ def vendor_reply(pkt):
+     """the Command Complete the service sends for a vendor command (status 0, no return parameters)"""
++    if pkt[1:7] == VERSION_ASK:
++        return bytes([4, 0xff, 6 + len(VERSION_TEXT)]) + b'\xf3\x00\x21\x00\x01' + bytes([len(VERSION_TEXT)]) + VERSION_TEXT
+     return _btfake.cmd_complete(struct.unpack_from('<H', pkt, 1)[0], b'\0')
+ 
+ 
+@@ -253,10 +263,18 @@ class Handler:
+             self.ch.reply(rid, KErrDisconnected, b'')
+ 
+     # ---- packets
++    def trace(self, way, pkt):
++        """debugging: every packet goes to the file bt-trace.log beside the inbox folder, when that file exists"""
++        path = os.path.join(os.path.dirname(self.env.get('HOSTBRIDGE_BT_INBOX') or '/nowhere/x'), 'bt-trace.log')
++        if os.path.exists(path):
++            with open(path, 'a') as f:
++                f.write('%.3f %s %s\n' % (time.time() % 1000, way, bytes(pkt).hex()))
++
+     def to_guest(self, pkt):
+         if not self.up or not pkt:
+             return
+         pkt = bytes(pkt)
++        self.trace('>', pkt)
+         if self.swallow_reset and pkt[:1] == bytes([H4_EVT]) and pkt[1:2] == b'\x0e' and pkt[4:6] == b'\x03\x0c':
+             self.swallow_reset = False
+             if len(pkt) > 6 and pkt[6]:
+@@ -278,6 +296,7 @@ class Handler:
+ 
+     def from_guest(self, pkt):
+         self.stats['tx'] += 1
++        self.trace('<', pkt)
+         if is_vendor(pkt):
+             self.stats['vendor'] += 1
+             if self.stats['vendor'] <= 3:            # the 808's init script is ~313 of them: count, do not list
+diff --git a/tools/hostbridge/services/wlan.py b/tools/hostbridge/services/wlan.py
+index ab6c29c..0b27227 100644
+--- a/tools/hostbridge/services/wlan.py
++++ b/tools/hostbridge/services/wlan.py
+@@ -435,6 +435,7 @@ class Handler:
+             self._data_to_station(f)
+ 
+     def _data_to_station(self, frame):
++        self.trace('>', frame)
+         if not (self.ap and self.authorized and self.user_data):
+             self.stats['dropped'] += 1
+             return
+@@ -573,7 +574,15 @@ class Handler:
+         self.ap, self.auth, self.authorized = None, None, False
+         self.msg1_timer += 1
+ 
++    def trace(self, way, frame):
++        """debugging: every frame goes to the file wlan-trace.log in the state folder, when that file exists"""
++        path = os.path.join(self.sdir, 'wlan-trace.log')
++        if os.path.exists(path):
++            with open(path, 'a') as f:
++                f.write('%s %s\n' % (way, bytes(frame).hex()))
++
+     def _tx(self, frame, flags):
++        self.trace('<', frame)
+         if len(frame) < 14 or not self.ap:
+             self.stats['dropped'] += 1
+             return

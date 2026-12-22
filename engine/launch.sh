@@ -194,7 +194,10 @@ camera_pictures() {
 # what this phone model has in the engine: the camera and GPS of the N95 image, the Bluetooth/WLAN radio's other end
 MODELDIR="$ENGINE/models/${DEVICE%%@*}"
 HAS_CAMERA=""; [ -f "$MODELDIR/camera-patches.txt" ] && HAS_CAMERA=1
-HAS_RADIO=""; grep -q '^name = "hostbridge"' "$MODELDIR/model.toml" 2> /dev/null && HAS_RADIO=1
+case "$DEVICE" in nokia-n86-*) export NOKIAEMU_CAM_8MP=1 ;; esac    # its Camera takes 3264x2448 photos (campics.py)
+# (a model that extends another one, as the N73 RM-133 does the RM-132, has that one's drivers too)
+BASEMODEL=$(sed -n 's/^extends = "\([^"]*\)".*/\1/p' "$MODELDIR/model.toml" 2> /dev/null | head -1)
+HAS_RADIO=""; cat "$MODELDIR/model.toml" ${BASEMODEL:+"$ENGINE/models/$BASEMODEL/model.toml"} 2> /dev/null | grep -q '^name = "hostbridge"' && HAS_RADIO=1
 [ -n "$HAS_CAMERA" ] && [ -f "$DRIVES/nvmemory2.img" ] && camera_pictures
 
 # Where the GPS receiver is: E:\System\Data\n95gps\position.bin, read by the positioner in the phone image

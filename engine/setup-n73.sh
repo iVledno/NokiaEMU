@@ -51,6 +51,17 @@ if ! grep -q 'a thread that resumes another one goes on running' "$KSRC/kernel/e
     patch -s -p1 -d "$KSRC" < "$KPATCH" || die "the kernel fix could not be applied to $KSRC"
 fi
 python3 tools/fw/inventory.py --device "$DEVICE" < /dev/null > /dev/null || die "tools/fw/inventory.py failed (the engine's N73 model is made for RM-133 4.0839.42.2.1 and RM-132 3.0717.1.4.1)"
+# The image of the RM-133 holds a library of ours that is linked against the firmware's own files: the camera and
+# the FM tuner. It has to exist before the image is built.
+if [ "$DEVICE" = nokia-n73-rm133 ]; then
+    grep -q 'nokia-n73-' src/adaptation/n95camera/build.sh 2> /dev/null || die "the engine has no N73 camera yet: run engine/setup.sh again"
+    say "building the camera library"
+    # on a new machine the first image build takes the firmware apart and then stops at the missing library
+    ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}')"
+    [ -f "$ROMDIR/core-flat.img" ] || python3 tools/device.py build "$DEVICE" --kernel < /dev/null > /dev/null 2>&1 || true
+    CONTAINER=modern scripts/in-container.sh src/adaptation/n95camera/build.sh --device "$DEVICE" < /dev/null \
+        || die "the camera library could not be built"
+fi
 say "building the phone image"
 python3 tools/device.py build "$DEVICE" --kernel < /dev/null || die "the phone image could not be built"
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}')"

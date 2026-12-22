@@ -4,7 +4,8 @@
 // are turned into art units (one art unit is one phone pixel, see MakeSkin6210N.java for the numbers). The key
 // codes are the ones the engine's key map for this phone (models/nokia-6210n-rm367/keymap.toml, engine patch
 // 0040) gives the PC keys; the PC keys are the N95's. The End key is also the power key on the real phone; here
-// Power is a key of the PC keyboard only (F4). The blue Navigator key has no code in the key map yet.
+// Power is a key of the PC keyboard only (F4). The blue Navigator key (f20) opens Maps; the camera key is on the
+// phone's side, out of the picture: C on the PC keyboard.
 const fs = require('fs');
 const path = require('path');
 
@@ -36,6 +37,8 @@ keys.push(
   key('0', '0', '0', pad(1, 3), ['0', 'NUMPAD0']),
   key('hash', '#', 'f10', pad(2, 3), ['F10', 'BACK_SLASH']),
   key('power', 'Power', 'f4', null, ['F4']),
+  key('navigator', 'Navigator (Maps)', 'f20', area(735, 1408, 820, 1488), ['M']),
+  key('camera', 'Camera', 'f16', null, ['C'], { half: 'f15' }),   // two-stage: f15 (focus) goes down first
   key('volup', 'Volume up', 'f11', null, ['F11', 'ADD']),
   key('voldown', 'Volume down', 'f12', null, ['F12', 'SUBTRACT']),
 );
@@ -52,7 +55,7 @@ const profile = {
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
     // the Camera turns the picture: its top is then at the left of the upright screen
-    { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90 },
+    { name: 'landscape', label: 'Turned on its side', image: 'art/phone.png', rotation: 90, accel: '1000,0,0' },
   ],
   keys,
 };

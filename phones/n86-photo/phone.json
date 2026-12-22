@@ -8,9 +8,12 @@
  "screen": { "x": 42, "y": 89, "w": 240, "h": 320 },
  "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing"],
  "states": [
-  { "name": "closed", "label": "Slide closed", "image": "art/closed.png", "view": {"x": 0, "y": 0, "w": 320, "h": 625} },
-  { "name": "keypad", "label": "Keypad open", "image": "art/open.png", "enterKey": "f21", "leaveKey": "f22" },
-  { "name": "landscape", "label": "Landscape (media slide)", "image": "art/closed.png", "view": {"x": 0, "y": 0, "w": 320, "h": 625}, "rotation": 90, "enterKey": "f13", "leaveKey": "f14" }
+  { "name": "closed", "label": "Slide closed", "image": "art/closed.png", "view": {"x": 0, "y": 0, "w": 320, "h": 625}, "accel": "0,1000,0" },
+  { "name": "keypad", "label": "Keypad open", "image": "art/open.png", "enterKey": "f21", "leaveKey": "f22", "accel": "0,1000,0" },
+  { "name": "landscape", "label": "Landscape (media slide)", "image": "art/closed.png", "view": {"x": 0, "y": 0, "w": 320, "h": 625}, "rotation": 270, "enterKey": "f13", "leaveKey": "f14", "accel": "1000,0,0" }
+ ],
+ "switches": [
+  { "name": "cover", "label": "Lens cover open (starts Camera)", "on": "f23", "off": "f24", "opensWith": "camera" }
  ],
  "keys": [
   { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 55.5, "y": 454, "w": 41, "h": 13.5, "round": 6.7, "reach": 8, "pc": ["F5", "OPEN_BRACKET"] },

@@ -6,9 +6,11 @@
  "engine": { "device": "nokia-n73-rm133", "wslDistro": "Ubuntu", "vncDisplay": 6, "qmpPort": 4446 },
  "art": { "width": 334, "height": 730 },
  "screen": { "x": 46, "y": 84, "w": 240, "h": 320 },
- "features": ["sms","install","typing"],
+ "features": ["sms","camera","bluetooth","radio","install","typing","signal"],
  "states": [
-  { "name": "upright", "label": "Held upright", "image": "art/phone.png" }
+  { "name": "upright", "label": "Held upright, lens cover closed", "image": "art/phone.png", "enterKey": "f14" },
+  { "name": "camera", "label": "Lens cover open (camera)", "image": "art/phone.png", "rotation": 90, "enterKey": "f13" },
+  { "name": "landscape", "label": "Turned on its side, lens cover closed", "image": "art/phone.png", "rotation": 90, "enterKey": "f14" }
  ],
  "keys": [
   { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 44.66, "y": 477.47, "w": 73.91, "h": 31.62, "pc": ["F5", "OPEN_BRACKET"] },

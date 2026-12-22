@@ -11,6 +11,9 @@
   { "name": "upright", "label": "Held upright", "image": "art/phone.png" },
   { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 90 }
  ],
+ "switches": [
+  { "name": "cover", "label": "Lens cover open (starts Camera)", "on": "f23", "off": "f24", "opensWith": "camera" }
+ ],
  "keys": [
   { "name": "lsk", "label": "Left softkey", "qcode": "f5", "x": 54, "y": 461.5, "w": 42, "h": 14, "round": 7, "reach": 8, "pc": ["F5", "OPEN_BRACKET"] },
   { "name": "rsk", "label": "Right softkey", "qcode": "f7", "x": 232.5, "y": 461.5, "w": 41.5, "h": 14, "round": 7, "reach": 8, "pc": ["F7", "CLOSE_BRACKET"] },

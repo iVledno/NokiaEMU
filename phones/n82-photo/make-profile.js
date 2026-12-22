@@ -49,7 +49,7 @@ const profile = {
   engine: { device: 'nokia-n82-rm313', wslDistro: 'Ubuntu', vncDisplay: 3, qmpPort: 4443 },
   art: { width: 338, height: 726 },
   screen: { x: 48, y: 83, w: 240, h: 320 },
-  features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing'],
+  features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing', 'signal'],
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
     // the Camera and the Gallery turn the picture: its top is then at the left of the upright screen
