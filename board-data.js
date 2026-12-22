@@ -1,8 +1,23 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 11:57",
-  now: "22 Dec, midday: the Linux disk with the engine and all phones is on drive D: now (C: has 39 GB free again); all ten phones start from there. The graphics chip of the N95 8GB and N82 is emulated. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC.",
+  updated: "22 Dec 2026, 16:27",
+  now: "22 Dec, afternoon: six jobs are running side by side - the home screen lost at start, a second check of the video picture, the message centre number, untried features of the E71, N82 and 6124, the sound of the FM radio, and sound recording. The fixes finished today are not in your phones yet: when all six are done, all ten phones are built once and tested again. The Linux disk with all phones is on drive D: since midday.",
   projects: [
+    {
+      name: "Now: the next build of all ten phones",
+      about: "What is being worked on this afternoon. Everything here goes into the phones together, in one build.",
+      tasks: [
+        { t: "Clips with sound on the N95 8GB and N82", s: "doing", n: "finished and confirmed by a second check, a rare sound format (wideband AMR) included; waits for the build" },
+        { t: "Video picture when a phone is turned", s: "doing", n: "fix written: no stripes in 144 turns on the N86. Second check: 6210 passed; N79, N86 and 5800 going on. Large clips on the 5800 play at normal speed with it" },
+        { t: "Home screen lost at a slow start", s: "doing", n: "fix written for all ten phones and held against a 30-second delay, but on the E61 a call can go wrong with it after a hung sound file, and one N95 test contradicts another: both being settled" },
+        { t: "Message centre number from the SIM", s: "doing", n: "how the phones read it is decoded now; nine phones sent their first text without asking on a test engine, the N95 8GB is the last" },
+        { t: "Sound of the FM radio", s: "doing", n: "there is no real broadcast: a station can be given a sound file of yours, heard while the phone is tuned to it. Works on a test engine; one correction and a check on all phones with a radio are left" },
+        { t: "AMR sound files on the E61 and N73", s: "doing", n: "they were silent and hung the player; on a test engine they sound and end now, the calls after them are being checked" },
+        { t: "Microphone: sound in recordings and clips", s: "doing", n: "being tried, may turn out impossible. If it works, your real microphone stays off until you switch it on" },
+        { t: "Camera picture flashes pink while the N95 8GB records", s: "doing", n: "found today: about once a second on the screen only, the recorded clip is clean" },
+        { t: "Build into all ten phones, test each again, put it on GitHub", s: "todo", n: "when the jobs above are done; the phones have to be closed for it" }
+      ]
+    },
     {
       name: "Graphics chip",
       about: "Asked 22 Dec: emulate the graphics chip, unless it is too hard. Done 22 Dec for the two phones that have one, the N95 8GB and N82 (PowerVR MBX): their 3D is now drawn by the emulator on the PC instead of by the phone's slow processor. The Multimedia menu went from about 3.5 to 17 pictures a second; Maps' globe draws too. No such chip was found in the software of the other eight phones.",
@@ -12,9 +27,9 @@ window.BOARD = {
     },
     {
       name: "Easier multiplayer",
-      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. A review found 13 faults; all fixed. 119 tests pass.",
+      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. A review found 13 faults; all fixed. 118 tests pass.",
       tasks: [
-        { t: "Lobbies on the same network show up by themselves", s: "doing", n: "built and checked on this PC alone (the lobby answers whoever looks). Not yet seen between two real PCs: Windows Firewall has to let Java through on the hosting PC" },
+        { t: "Lobbies on the same network show up by themselves", s: "todo", n: "built and checked on this PC alone. Not yet seen between two real PCs: needs you and a second PC, and Windows Firewall has to let Java through on the hosting one" },
         { t: "Invite code from anywhere on the internet", s: "blocked", n: "the code works when the host's router opens the port (tick the box; needs UPnP in the router) or the port is forwarded. Without that nothing reaches a home PC: it would need a server of ours on the internet, which this project does not have" }
       ]
     },
@@ -29,7 +44,7 @@ window.BOARD = {
       name: "Nokia N86 8MP",
       about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above). Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice. Both slides, calls, texts, battery, SIM, 8 megapixel photos, video recording, music player with its keys, GPS, WLAN, Bluetooth, radio, Java apps and typing work, each checked twice. Since then: early calls wait and ring, the operator name shows, its clips play on it, README and setup script are in.",
       tasks: [
-        { t: "Video picture when the phone is turned during playing", s: "doing", n: "its own clips play since 22 Dec; turning the phone in the middle of one leaves stripes round the picture until the player is closed. Being fixed" }
+        { t: "Video picture when the phone is turned during playing", s: "doing", n: "fix written, being checked: see the first card" }
       ]
     },
     {
@@ -44,7 +59,7 @@ window.BOARD = {
       name: "More phones at once, webcam and microphone",
       about: "Asked 21 Dec: run several phones (also the same model more than once), give each its own number, call and text between them; the PC's webcam as the phone's live camera; the PC's microphone as the phone's. Finished and taken off the board: 5 items.",
       tasks: [
-        { t: "PC microphone as the phone's microphone", s: "blocked", n: "looked at 21 Dec: the phones record sound through their signal-processor chip, which the engine does not have (same reason clips have no sound). The engine's sound part only plays. Today: the microphone can be recorded during a call (Controls - Calls)" }
+        { t: "PC microphone as the phone's microphone", s: "doing", n: "being tried since today: see the first card. Until then the microphone can only be recorded during a call (Controls - Calls)" }
       ]
     },
     {
@@ -57,7 +72,7 @@ window.BOARD = {
     },
     {
       name: "Nokia E61",
-      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls, texts, battery and typing work. Finished and taken off the board: 14 items. Bluetooth, WLAN and starting installed apps since 22 Dec. The hang on a call after a Bluetooth file is fixed, and the operator name shows. Nothing left open.",
+      about: "Asked 21 Dec with a picture. Firmware RM-89 3.0633.09.04 (S60 3rd Edition, 320x240 screen, full keyboard). In the phone list since 21 Dec; calls, texts, battery and typing work. Finished and taken off the board: 14 items. Bluetooth, WLAN and starting installed apps since 22 Dec. The hang on a call after a Bluetooth file is fixed, and the operator name shows. An AMR sound file hangs its player: being fixed, see the first card.",
       tasks: [
 
       ]
@@ -66,7 +81,7 @@ window.BOARD = {
       name: "Nokia 6124 classic",
       about: "Asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin, the 6121 classic (RM-308 v05.11, S60 3rd Edition FP1, 240x320), is, so the phone runs that software. Goal: the same features as the other phones. Finished and taken off the board: 12 items.",
       tasks: [
-        { t: "Sound; Symbian app install; the phone window tried by hand", s: "todo", n: "sending texts and recording clips were checked 22 Dec" }
+        { t: "Sound; Symbian app install; the phone window tried by hand", s: "doing", n: "sound and app install are being tried now; the phone window needs you" }
       ]
     },
     {
@@ -75,19 +90,19 @@ window.BOARD = {
       tasks: [
         { t: "SIM removal without any restart", s: "blocked", n: "not possible on the real phone either (SIM under the battery); would need the firmware's own SIM-change notice decoded" },
         { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" },
-        { t: "FM radio sound", s: "todo", n: "the tuner works on N95, 5800, E71, N82 but is silent" },
-        { t: "Clips with a sound track", s: "doing", n: "its own clips play since 22 Dec; a clip with AAC sound is silent and starts late, one with AMR sound stops the player. Being fixed" },
-        { t: "Home screen lost when the PC is very busy at the start", s: "doing", n: "the phone closes its home screen when it does not answer within 10 seconds; the limit is being lengthened, for all phones" }
+        { t: "FM radio sound", s: "doing", n: "the tuner works but is silent; see the first card" },
+        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" },
+        { t: "Home screen lost when the PC is very busy at the start", s: "doing", n: "fix written, two doubts being settled: see the first card" }
       ]
     },
     {
       name: "Nokia 5800 XpressMusic",
       about: "Touch-screen phone, firmware 31.0.101 (Symbian 9.4, S60 5th Edition). Finished and taken off the board: 26 items.",
       tasks: [
-        { t: "Message-centre number set from the start", s: "blocked", n: "researched 21 Dec: the phone reads the centre from the SIM in two steps (count, then records); the record layout is not decoded yet. Until then enter it once in Messaging - Settings - Text message, as with a blank SIM" },
-        { t: "Sound in video clips", s: "todo", n: "clips record without sound" },
+        { t: "Message-centre number set from the start", s: "doing", n: "decoded, works on a test engine: see the first card" },
+        { t: "Sound in video clips", s: "doing", n: "clips record without sound; see the first card" },
         { t: "Maps past the service terms", s: "todo", n: "Maps opens; its terms are yours to accept. Outgoing calls, battery, video and typing checked 22 Dec" },
-        { t: "Large clips with sound play too slowly", s: "doing", n: "small ones play in time; a 320x240 H.264 clip runs at about 70 % speed. Being looked at" }
+        { t: "Large clips with sound play too slowly", s: "doing", n: "at normal speed on the test build, being checked: see the first card" }
       ]
     },
     {
@@ -101,7 +116,7 @@ window.BOARD = {
       name: "Nokia E71",
       about: "Fourth phone (asked for 20 Dec, night): keyboard phone, firmware RM-346 (Symbian 9.2, S60 3rd Edition FP1), with the photo you sent as its skin. Finished and taken off the board: 17 items. WPA2, Symbian app install, the clock and the operator name checked 22 Dec.",
       tasks: [
-        { t: "Front camera; sound", s: "todo", n: "not checked on this phone" }
+        { t: "Front camera; sound", s: "doing", n: "being tried now" }
       ]
     },
     {
@@ -116,7 +131,7 @@ window.BOARD = {
       about: "Two phones running at the same time call and text one another. Finished and taken off the board: 9 items. E71 with N73 and N82 with 6124 checked both ways 22 Dec. A call or text to a phone that is still starting waits for it.",
       tasks: [
         { t: "Try it through the app windows themselves", s: "todo", n: "the checks ran on test engines with the same exchange code, not by clicking in the phone windows" },
-        { t: "SIM supplies the message centre number", s: "todo", n: "today each phone asks for it once before its first text; any number works" },
+        { t: "SIM supplies the message centre number", s: "doing", n: "works on nine phones on a test engine: see the first card" },
         { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" }
       ]
     },
@@ -125,9 +140,9 @@ window.BOARD = {
       about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items. Calls and texts both ways, WLAN browsing, pairing, radio, typing, signal bars, video recording and Maps start since 22 Dec.",
       tasks: [
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
-        { t: "Message-centre number set from the start", s: "blocked", n: "same as the 5800: needs the SIM record layout; enter it once in Messaging settings" },
-        { t: "Clips with a sound track", s: "doing", n: "its own clips play since 22 Dec; clips with sound play silently or stop the player. Being fixed, same as on the N95 8GB" },
-        { t: "Files exchange, sound", s: "todo", n: "not checked on this phone" }
+        { t: "Message-centre number set from the start", s: "doing", n: "decoded, works on a test engine: see the first card" },
+        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" },
+        { t: "Files exchange, sound", s: "doing", n: "being tried now" }
       ]
     }
   ]
