@@ -53,7 +53,8 @@ const profile = {
   engine: { device: 'nokia-n79-rm348', wslDistro: 'Ubuntu', vncDisplay: 10, qmpPort: 4450 },
   art: { width: 330, height: 724 },
   screen: { x: 43, y: 78, w: 240, h: 320 },
-  features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing'],
+  features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing', 'signal'],
+  unlock: 'star',   // the key after the left soft key that opens the key lock
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png', accel: '0,1000,0' },
     // held with its right side up; the Camera and the turned screen have their picture's top there
@@ -68,7 +69,7 @@ const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').
 const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
-  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
+  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`, ` "unlock": ${JSON.stringify(profile.unlock)},`,
   ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`, ` "switches": [`, profile.switches.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);

@@ -680,13 +680,17 @@ final class ControlPanel extends JDialog {
             return p;
         }
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + "sound in video clips · playing videos on the phone ·<br>"
-                + "the phone's own volume and mute in calls · turning the phone (accelerometer) ·<br>"
+                + (profile.has("camera") ? "sound in video clips · " : "") + (profile.has("radio") ? "the sound of the FM radio ·<br>" : "")
+                + "the phone's own volume and mute in calls ·<br>"
+                + (profile.states.stream().anyMatch(s -> s.accel() != null) ? "" : "turning the phone (accelerometer) ·<br>")
                 + "Bluetooth headsets and the PC's own Bluetooth (files go to and from a virtual \"My PC\") ·<br>"
                 + "USB (use \"Files for the phone...\" in the phone's right-click menu instead).<br>"
                 + "Internet: with the SIM in, make an access point on the phone once (Tools – Settings –<br>"
                 + "Connection – Access points, name: internet) and pick it when the browser asks.<br>"
-                + "Locked keys: press the left soft key, then the right soft key – or use<br>\"Unlock keys\" in the phone's right-click menu.</html>");
+                + (profile.unlockKey() == null ? "" : "Locked keys: " + profile.unlockText() + " – or use<br>\"Unlock keys\" in the phone's right-click menu.")
+                + (!profile.touch ? "" : "The screen is the touch screen: click and drag on it with the mouse.<br>"
+                + "When the phone has turned its light off, a click on the screen brings it back. Ctrl+L is the lock switch.<br>"
+                + "Some things take seconds on this phone, the dialler most of all.") + "</html>");
         p.add(l, wide(1));
         return p;
     }

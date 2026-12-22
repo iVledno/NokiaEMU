@@ -55,6 +55,7 @@ const profile = {
   // The N73's camera has a sliding lens cover: opening it (f13) starts Camera with the main camera, which is used
   // lying on its side; closing it (f14) ends Camera. With the cover closed, Camera from the menu uses the front one.
   // The Gallery shows pictures lying on the side too, with the cover closed.
+  unlock: 'star',   // the key after the left soft key that opens the key lock
   states: [
     { name: 'upright', label: 'Held upright, lens cover closed', image: 'art/phone.png', enterKey: 'f14' },
     { name: 'camera', label: 'Lens cover open (camera)', image: 'art/phone.png', rotation: 90, enterKey: 'f13' },
@@ -67,7 +68,7 @@ const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').
 const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
-  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
+  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`, ` "unlock": ${JSON.stringify(profile.unlock)},`,
   ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);

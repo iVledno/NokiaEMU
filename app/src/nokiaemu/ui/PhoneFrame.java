@@ -357,7 +357,7 @@ public final class PhoneFrame extends JFrame {
         fillCallMenu();
         menu.add(callMenu);
         menu.add(item("Keyboard keys...", this::showKeys));
-        if (profile.key("lsk") != null && profile.key("rsk") != null) menu.add(item("Unlock keys", this::unlockKeys));
+        if (profile.unlockKey() != null) menu.add(item("Unlock keys", this::unlockKeys));
         menu.addSeparator();
         menu.add(item("Restart phone", this::restartPhone));
         menu.add(item("Save phone state...", this::saveState));
@@ -678,19 +678,22 @@ public final class PhoneFrame extends JFrame {
         });
     }
 
-    /** Opens the phone's key lock as its owner would: left soft key ("Unlock"), then right soft key ("OK"). */
-    private void unlockKeys() {
-        KeyDef unlock = profile.key("lsk"), ok = profile.key("rsk");
-        if (unlock == null || ok == null) return;
+    /**
+     * Opens the phone's key lock as its owner would: left soft key ("Unlock"), then the phone's second key. A dark screen
+     * takes the first press only to light up, so an arrow key goes first: it does nothing on locked keys.
+     */
+    void unlockKeys() {
+        KeyDef wake = profile.key("up"), unlock = profile.key("lsk"), second = profile.unlockKey();
+        if (unlock == null || second == null) return;
         keyQueue.execute(() -> {
             QmpClient q = qmp;
             if (q == null) return;
             try {
-                for (KeyDef k : List.of(unlock, ok)) {
+                for (KeyDef k : wake == null ? List.of(unlock, second) : List.of(wake, unlock, second)) {
                     q.keyDown(k.qcode());
                     Thread.sleep(150);
                     q.keyUp(k.qcode());
-                    Thread.sleep(600);          // the phone asks "Unlock keypad?" before it takes the second key
+                    Thread.sleep(k == wake ? 1500 : 600);          // the phone asks "Unlock keypad?" before it takes the second key
                 }
             } catch (IOException e) {
                 // see sendKey
@@ -959,7 +962,7 @@ public final class PhoneFrame extends JFrame {
     private void confirmReset() {
         int a = JOptionPane.showConfirmDialog(this,
                 "Reset the phone to factory state?\n\nThis deletes everything stored on the phone (both its drives):\ninstalled apps, settings, messages and files."
-                + (profile.key("lsk") == null ? "" : "\n\nA factory-new phone locks its keys after an idle minute. To open the lock press the\nleft soft key and then the right soft key, or use \"Unlock keys\" in the menu."),
+                + (profile.unlockKey() == null ? "" : "\n\nA factory-new phone locks its keys after an idle minute. To open the lock\n" + profile.unlockText() + ",\nor use \"Unlock keys\" in the menu."),
                 "Reset phone", JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
         if (a == JOptionPane.OK_OPTION) restart("--reset");
     }

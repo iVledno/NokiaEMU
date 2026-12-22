@@ -61,7 +61,8 @@ const profile = {
   engine: { device: 'nokia-e61-rm89', wslDistro: 'Ubuntu', vncDisplay: 1, qmpPort: 4441 },
   art: { width: 384, height: 626 },
   screen: { x: 32, y: 96, w: 320, h: 240 },
-  features: ['sms', 'wlan', 'bluetooth', 'install', 'typing', 'qwerty'],
+  features: ['sms', 'wlan', 'bluetooth', 'install', 'typing', 'qwerty', 'signal'],
+  unlock: 'fn',   // the key after the left soft key that opens the key lock
   states: [{ name: 'upright', label: 'Held upright', image: 'art/phone.png' }],
   keys,
 };
@@ -70,7 +71,7 @@ const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').
 const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
-  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
+  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`, ` "unlock": ${JSON.stringify(profile.unlock)},`,
   ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);

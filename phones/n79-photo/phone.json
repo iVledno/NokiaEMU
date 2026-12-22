@@ -6,7 +6,8 @@
  "engine": { "device": "nokia-n79-rm348", "wslDistro": "Ubuntu", "vncDisplay": 10, "qmpPort": 4450 },
  "art": { "width": 330, "height": 724 },
  "screen": { "x": 43, "y": 78, "w": 240, "h": 320 },
- "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing"],
+ "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing","signal"],
+ "unlock": "star",
  "states": [
   { "name": "upright", "label": "Held upright", "image": "art/phone.png", "accel": "0,1000,0" },
   { "name": "landscape", "label": "Turned on its side", "image": "art/phone.png", "rotation": 270, "accel": "1000,0,0" }

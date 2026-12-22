@@ -50,6 +50,7 @@ const profile = {
   art: { width: 338, height: 726 },
   screen: { x: 48, y: 83, w: 240, h: 320 },
   features: ['sms', 'camera', 'gps', 'wlan', 'bluetooth', 'radio', 'install', 'typing', 'signal'],
+  unlock: 'star',   // the key after the left soft key that opens the key lock
   states: [
     { name: 'upright', label: 'Held upright', image: 'art/phone.png' },
     // the Camera and the Gallery turn the picture: its top is then at the left of the upright screen
@@ -62,7 +63,7 @@ const line = o => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').
 const out = ['{',
   ` "id": ${JSON.stringify(profile.id)},`, ` "name": ${JSON.stringify(profile.name)},`, ` "skin": ${JSON.stringify(profile.skin)},`,
   ` "about": ${JSON.stringify(profile.about)},`, ` "engine": ${line(profile.engine)},`, ` "art": ${line(profile.art)},`,
-  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`,
+  ` "screen": ${line(profile.screen)},`, ` "features": ${JSON.stringify(profile.features)},`, ` "unlock": ${JSON.stringify(profile.unlock)},`,
   ` "states": [`, profile.states.map(s => '  ' + line(s)).join(',\n'), ` ],`,
   ` "keys": [`, keys.map(k => '  ' + line(k)).join(',\n'), ` ]`, '}', ''].join('\n');
 JSON.parse(out);

@@ -70,6 +70,7 @@ public final class PhoneProfile {
     public final boolean touch;
     /** What the engine can do for this phone ("sms", "camera", "gps", "bluetooth", "wlan"); null when the file does not say: everything. */
     private final Set<String> features;
+    private final String unlock;
 
     private PhoneProfile(Path dir, Map<String, Object> m, int copy) {
         if (copy < 1 || copy > MAX_COPIES) throw new IllegalArgumentException("a phone can have copies 1 to " + MAX_COPIES);
@@ -96,6 +97,7 @@ public final class PhoneProfile {
         screen = new Rectangle(num(sc, "x"), num(sc, "y"), num(sc, "w"), num(sc, "h"));
         if (screen.width <= 0 || screen.height <= 0) throw bad("screen", "w and h must be positive");
         touch = Boolean.TRUE.equals(m.get("touch"));
+        unlock = m.get("unlock") instanceof String u ? u : "rsk";
         if (m.containsKey("features")) {
             Set<String> f = new LinkedHashSet<>();
             for (Object o : list(m, "features")) f.add(String.valueOf(o));
@@ -187,6 +189,16 @@ public final class PhoneProfile {
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("phone profile " + f + ": " + e.getMessage());
         }
+    }
+
+    /** The key that opens the key lock after the left soft key ("Unlock"): the right soft key ("OK"), on many phones star. Null: no such lock. */
+    public KeyDef unlockKey() { return key("lsk") == null ? null : key(unlock); }
+
+    /** How the key lock is opened by hand, for the texts. */
+    public String unlockText() {
+        KeyDef k = unlockKey();
+        String second = k == null ? "" : k.name().equals("rsk") ? "the right soft key" : k.name().equals("star") ? "the * key" : "the " + k.label() + " key";
+        return "press the left soft key, then " + second + " at once";
     }
 
     /** True when the engine emulates this part of the phone. */

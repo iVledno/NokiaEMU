@@ -277,6 +277,22 @@ wlan_feature() {
 }
 [ -f "$DRIVES/nvmemory.img" ] && wlan_feature
 
+# The video player notes on C: what each of its parts can do, once and for all. A phone that tried a clip before the engine
+# could show video has the note "the video part can do nothing" (an empty format list) and would go on saying "Unable to
+# play media clip"; such notes are removed, the player writes them anew.
+player_cache() {
+  local img="$DRIVES/nvmemory.img" f
+  command -v mtype > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  for f in MdfPluginArchive.txt plugin_archive.txt hxthumbnail_archive.txt; do
+    if mtype -i "$img" "::/Data/$f" 2> /dev/null < /dev/null | grep -aq 'mdfvidrender\.dll;RendererMime;S;'; then
+      mdel -i "$img" "::/Data/$f" > /dev/null 2>&1 < /dev/null && echo "NOKIAEMU: the video player looks at its parts again ($f)"
+    fi
+  done
+  return 0
+}
+[ -f "$DRIVES/nvmemory.img" ] && player_cache
+
 # The home city: the phone's clock runs on universal time and shows it in its home city's zone. The first-start question
 # offers the alphabet's first city (Kabul, 4.5 h ahead), and a phone never asked stays in London, so the time shown was hours
 # off the PC's. The zone is kept in C:\Private\10202BE9\persists\1020383e.cre (key 2 of the time zone server's settings, a
@@ -364,7 +380,7 @@ import os, sys
 from datetime import datetime, timezone
 off = int(open(sys.argv[1]).read())
 at = datetime.fromtimestamp(os.path.getmtime(sys.argv[1]) + off, timezone.utc)      # the phone's clock when it was set
-first_start = at.year < 2012 and (at.month, at.day) in ((12, 31), (1, 1))
+first_start = at.year < 2012       # the date the phone proposes at its first start: 1 January, the N86 1 September 2009
 sys.exit(0 if first_start or sys.argv[2] and abs(off) < 86400 else 1)
 PY
   then rm -f "$DRIVES/rtc-offset"; echo "NOKIAEMU: the phone's clock now follows the PC"; fi

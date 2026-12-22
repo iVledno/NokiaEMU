@@ -7,6 +7,7 @@
  "art": { "width": 334, "height": 730 },
  "screen": { "x": 46, "y": 84, "w": 240, "h": 320 },
  "features": ["sms","camera","bluetooth","radio","install","typing","signal"],
+ "unlock": "star",
  "states": [
   { "name": "upright", "label": "Held upright, lens cover closed", "image": "art/phone.png", "enterKey": "f14" },
   { "name": "camera", "label": "Lens cover open (camera)", "image": "art/phone.png", "rotation": 90, "enterKey": "f13" },

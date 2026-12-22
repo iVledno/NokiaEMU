@@ -15,7 +15,7 @@ import nokiaemu.profile.KeyDef;
 
 /**
  * "--selfcheck DIR key,key,...": once the phone is connected, presses the named keys ("@controls" pictures the control panel, "@waitN"
- * waits N seconds, "@state-NAME" puts the phone into a position, "@call-NUMBER" rings it) on the
+ * waits N seconds, "@state-NAME" puts the phone into a position, "@call-NUMBER" rings it, "@unlock" is the menu's "Unlock keys", "lsk+star" presses keys quickly one after the other) on the
  * picture the way the mouse would (events sent to the view, not to Windows) and saves a picture
  * of the window while each key is down and after it is released. Used to check a skin's key map.
  */
@@ -34,7 +34,8 @@ public final class SelfCheck {
                 Thread.sleep(25_000);                       // let the phone finish starting up
                 snap(view, dir.resolve("00-start.png"));
                 int n = 1;
-                for (String name : keys) {
+                for (String step : keys) {
+                    String name = step;
                     if (name.equals("@controls")) {            // open the control panel and take its picture
                         frame.snapshotControls(dir.resolve(String.format("%02d-controls.png", n++)));
                         continue;
@@ -44,8 +45,14 @@ public final class SelfCheck {
                         snap(view, dir.resolve(String.format("%02d-wait.png", n++)));
                         continue;
                     }
+                    if (name.equals("@unlock")) {                // "Unlock keys" of the phone's menu
+                        frame.unlockKeys();
+                        Thread.sleep(6000);
+                        snap(view, dir.resolve(String.format("%02d-unlock.png", n++)));
+                        continue;
+                    }
                     if (name.startsWith("@state-")) {
-                        SwingUtilities.invokeLater(() -> frame.selectState(name.substring(7)));
+                        SwingUtilities.invokeLater(() -> frame.selectState(step.substring(7)));
                         Thread.sleep(5000);
                         snap(view, dir.resolve(String.format("%02d-%s.png", n++, name.substring(1))));
                         continue;
@@ -55,6 +62,18 @@ public final class SelfCheck {
                         Thread.sleep(6000);
                         snap(view, dir.resolve(String.format("%02d-call.png", n++)));
                         continue;
+                    }
+                    int plus = name.lastIndexOf('+');
+                    if (plus > 0) {                              // the keys before the last one, without pictures
+                        for (String first : name.substring(0, plus).split("\\+")) {
+                            KeyDef k = frame.profile().key(first, view.state().name());
+                            if (k == null) { System.out.println("selfcheck: no key " + first + " in this state"); continue; }
+                            frame.pressKey(k, true);
+                            Thread.sleep(200);
+                            frame.pressKey(k, false);
+                            Thread.sleep(500);
+                        }
+                        name = name.substring(plus + 1);
                     }
                     KeyDef k = frame.profile().key(name, view.state().name());
                     if (k != null && !k.drawn()) {               // a key on the phone's side: only the PC keyboard has it
