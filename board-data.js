@@ -1,20 +1,22 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 16:27",
-  now: "22 Dec, afternoon: six jobs are running side by side - the home screen lost at start, a second check of the video picture, the message centre number, untried features of the E71, N82 and 6124, the sound of the FM radio, and sound recording. The fixes finished today are not in your phones yet: when all six are done, all ten phones are built once and tested again. The Linux disk with all phones is on drive D: since midday.",
+  updated: "22 Dec 2026, 18:37",
+  now: "22 Dec, evening: four of the six jobs are finished or nearly so. Done on test phones: the message centre number (all ten phones), the video picture check, and the untried features of the E71, N82 and 6124. Still running: the home screen lost at start, the radio sound (last phones) and sound recording. Then all ten phones are built once and tested again; until then your phones are unchanged.",
   projects: [
     {
       name: "Now: the next build of all ten phones",
       about: "What is being worked on this afternoon. Everything here goes into the phones together, in one build.",
       tasks: [
         { t: "Clips with sound on the N95 8GB and N82", s: "doing", n: "finished and confirmed by a second check, a rare sound format (wideband AMR) included; waits for the build" },
-        { t: "Video picture when a phone is turned", s: "doing", n: "fix written: no stripes in 144 turns on the N86. Second check: 6210 passed; N79, N86 and 5800 going on. Large clips on the 5800 play at normal speed with it" },
+        { t: "Video picture when a phone is turned", s: "doing", n: "second check passed on the N86, N79, 6210 and 5800 (before: stripes in 3 of 40 turns, now none); large clips on the 5800 play at normal speed; waits for the build" },
         { t: "Home screen lost at a slow start", s: "doing", n: "fix written for all ten phones and held against a 30-second delay, but on the E61 a call can go wrong with it after a hung sound file, and one N95 test contradicts another: both being settled" },
-        { t: "Message centre number from the SIM", s: "doing", n: "how the phones read it is decoded now; nine phones sent their first text without asking on a test engine, the N95 8GB is the last" },
-        { t: "Sound of the FM radio", s: "doing", n: "there is no real broadcast: a station can be given a sound file of yours, heard while the phone is tuned to it. Works on a test engine; one correction and a check on all phones with a radio are left" },
-        { t: "AMR sound files on the E61 and N73", s: "doing", n: "they were silent and hung the player; on a test engine they sound and end now, the calls after them are being checked" },
-        { t: "Microphone: sound in recordings and clips", s: "doing", n: "being tried, may turn out impossible. If it works, your real microphone stays off until you switch it on" },
-        { t: "Camera picture flashes pink while the N95 8GB records", s: "doing", n: "found today: about once a second on the screen only, the recorded clip is clean" },
+        { t: "Message centre number from the SIM", s: "doing", n: "all ten phones send their first text without asking, on test engines; a number you typed yourself stays; waits for the build" },
+        { t: "Sound of the FM radio", s: "doing", n: "a station can be given a sound file of yours, heard while the phone is tuned to it. N73, E71 and N82 play it; the last phones are being tested" },
+        { t: "AMR sound files on the E61 and N73", s: "doing", n: "they sound and end properly on test engines; waits for the build" },
+        { t: "Microphone: sound in recordings and clips", s: "doing", n: "recording works on the first test phones (a test tone instead of a microphone); more phones being tried. Your real microphone stays off until you switch it on" },
+        { t: "Lost sound and volume keys (E71, 6124, N82, N95 8GB)", s: "doing", n: "found today: the E71 and 6124 lost about a fifth of all music, and on all four the volume keys did nothing. Both fixed on test engines; waits for the build" },
+        { t: "Gallery photos on the N82 and N95 8GB; Music player on the 6124", s: "doing", n: "found today: photos showed as crossed-out icons and the 6124 player closed itself. Both fixed on test engines; waits for the build" },
+        { t: "Camera picture flashes pink while the N95 8GB records", s: "doing", n: "much weaker on the N95 8GB and N82 now, but not gone: a very short dark blink is left; waits for the build" },
         { t: "Build into all ten phones, test each again, put it on GitHub", s: "todo", n: "when the jobs above are done; the phones have to be closed for it" }
       ]
     },
@@ -81,7 +83,7 @@ window.BOARD = {
       name: "Nokia 6124 classic",
       about: "Asked 21 Dec with a picture. Its own firmware (RM-422) is not in the Nokia folder; its twin, the 6121 classic (RM-308 v05.11, S60 3rd Edition FP1, 240x320), is, so the phone runs that software. Goal: the same features as the other phones. Finished and taken off the board: 12 items.",
       tasks: [
-        { t: "Sound; Symbian app install; the phone window tried by hand", s: "doing", n: "sound and app install are being tried now; the phone window needs you" }
+        { t: "The phone window tried by hand", s: "todo", n: "needs you; sound and Symbian app install were checked 22 Dec" }
       ]
     },
     {
@@ -116,7 +118,7 @@ window.BOARD = {
       name: "Nokia E71",
       about: "Fourth phone (asked for 20 Dec, night): keyboard phone, firmware RM-346 (Symbian 9.2, S60 3rd Edition FP1), with the photo you sent as its skin. Finished and taken off the board: 17 items. WPA2, Symbian app install, the clock and the operator name checked 22 Dec.",
       tasks: [
-        { t: "Front camera; sound", s: "doing", n: "being tried now" }
+        { t: "Front camera", s: "blocked", n: "the phone has one only for video calls: its Camera app offers no switch to it. Sound was checked and fixed 22 Dec" }
       ]
     },
     {
@@ -137,12 +139,11 @@ window.BOARD = {
     },
     {
       name: "Nokia N82",
-      about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items. Calls and texts both ways, WLAN browsing, pairing, radio, typing, signal bars, video recording and Maps start since 22 Dec.",
+      about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items. Calls and texts both ways, WLAN browsing, pairing, radio, typing, signal bars, video recording and Maps start since 22 Dec. Files go both ways and sound works (checked 22 Dec).",
       tasks: [
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
         { t: "Message-centre number set from the start", s: "doing", n: "decoded, works on a test engine: see the first card" },
-        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" },
-        { t: "Files exchange, sound", s: "doing", n: "being tried now" }
+        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" }
       ]
     }
   ]
