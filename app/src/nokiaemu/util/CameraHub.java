@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 /**
  * One webcam for everything in the app that wants its picture. Windows gives a webcam to one program at a
- * time, so each phone's live camera and each call window starting its own ffmpeg shut one another out. Here
+ * time, so two phones' live cameras, each starting its own ffmpeg, shut one another out. Here
  * ffmpeg runs once per camera (640x480, raw, see Webcam.ffmpegCommand) and every taker gets the pictures:
  * each on its own thread and always the newest one, so a slow taker holds nobody up. The camera goes off
  * with its last taker.
@@ -147,7 +147,7 @@ public final class CameraHub {
                 to = new ArrayList<>(h.takers.values());
                 h.takers.clear();
             }
-            String why = VideoFeed.why(count, said[0]);
+            String why = why(count, said[0]);
             for (Taker k : to) {
                 k.leave();
                 k.ended.accept(why);
@@ -155,6 +155,14 @@ public final class CameraHub {
         }, "camera-hub");
         t.setDaemon(true);
         t.start();
+    }
+
+    /** What to tell the user when the pictures ended by themselves. */
+    static String why(int pictures, String ffmpegSaid) {
+        if (pictures > 0) return "The camera stopped.";
+        String s = ffmpegSaid == null ? "" : ffmpegSaid.replaceAll("^\\[[^\\]]*\\]\\s*", "");
+        if (s.length() > 110) s = s.substring(0, 109) + "…";
+        return "The camera gave no picture. Is another program using it?" + (s.isEmpty() ? "" : " ffmpeg: " + s);
     }
 
     /** who wants no more pictures. Safe when who never joined. */

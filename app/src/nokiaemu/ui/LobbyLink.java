@@ -22,7 +22,7 @@ import nokiaemu.util.SmsPdu;
  * This emulator's place in a lobby: the connection to a lobby server (and the server itself when this PC
  * hosts one), what the open phones tell it, and what it tells them. While a lobby is joined its server is
  * the telephone exchange, for calls between this PC's own phones too (PhoneLink then stands back). An
- * answered call with a phone of the lobby gets a {@link CallWindow}: live sound and, when wanted, pictures.
+ * answered call with a phone of the lobby gets a {@link VoiceCall}: live sound.
  * Everything runs on the event thread, except sound and pictures arriving.
  */
 final class LobbyLink {
@@ -38,7 +38,7 @@ final class LobbyLink {
     private static final List<String> chat = new ArrayList<>();
     private static final List<Runnable> watchers = new ArrayList<>();
     private static final Set<String> linked = new HashSet<>();
-    private static final Map<String, CallWindow> calls = new ConcurrentHashMap<>();   // by the phone's link id
+    private static final Map<String, VoiceCall> calls = new ConcurrentHashMap<>();   // by the phone's link id
     private static String lastReport = "";
     private static long lastReportAt;
     private static volatile nokiaemu.util.RouterPort router;      // the router that let our port through, while it does
@@ -324,7 +324,7 @@ final class LobbyLink {
 
     private static void endCalls() {
         linked.clear();
-        for (CallWindow w : new ArrayList<>(calls.values())) w.end();
+        for (VoiceCall w : new ArrayList<>(calls.values())) w.end();
         calls.clear();
     }
 
@@ -401,7 +401,7 @@ final class LobbyLink {
                 later(this, () -> {
                     if (on) linked.add(phone);
                     else linked.remove(phone);
-                    CallWindow w = calls.get(phone);
+                    VoiceCall w = calls.get(phone);
                     if (on && answered && w != null && !w.peer().equals(peer)) {      // another call than the one that is shown
                         calls.remove(phone);
                         w.end();
@@ -411,7 +411,7 @@ final class LobbyLink {
                         PhoneFrame f = PhoneLink.byId(phone);
                         LobbyClient c = client;
                         if (f == null || c == null) return;
-                        w = new CallWindow(f, peer, peerPhone, number, data -> c.audio(phone, data), data -> c.video(phone, data), settings);
+                        w = new VoiceCall(f, peer, data -> c.audio(phone, data));
                         calls.put(phone, w);
                         w.begin(settings.getBool("microphone", true));
                     } else if (!on && w != null) {
@@ -450,13 +450,8 @@ final class LobbyLink {
             }
 
             public void audio(String phone, byte[] data) {
-                CallWindow w = calls.get(phone);
+                VoiceCall w = calls.get(phone);
                 if (w != null) w.voice.play(data);
-            }
-
-            public void video(String phone, byte[] data) {
-                CallWindow w = calls.get(phone);
-                if (w != null) w.remote(data);
             }
 
             public void closed(String why) {

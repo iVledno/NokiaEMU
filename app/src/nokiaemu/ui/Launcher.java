@@ -76,7 +76,7 @@ public final class Launcher extends JFrame {
         top.setOpaque(false);
         top.add(head, BorderLayout.CENTER);
         JButton together = Theme.button("Play together...", false);
-        together.setToolTipText("<html>Lobbies: phones on different PCs call and text each other,<br>with live voice and video.</html>");
+        together.setToolTipText("<html>Lobbies: phones on different PCs call and text each other,<br>with live voice.</html>");
         together.addActionListener(e -> LobbyWindow.open(this));
         JPanel side = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 4));
         side.setOpaque(false);

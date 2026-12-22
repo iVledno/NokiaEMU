@@ -9,26 +9,26 @@ import java.util.Map;
 
 /**
  * What travels between a lobby server and the emulators joined to it: frames of a length, a kind and a
- * payload. Kind 'J' is a message (JSON text, an object with a "type"); 'A' is call sound and 'V' a call
- * picture, both with the phone they belong to in front of the data (see {@link #media}).
+ * payload. Kind 'J' is a message (JSON text, an object with a "type"); 'A' is call sound,
+ * with the phone it belongs to in front of the data (see {@link #media}).
  */
 public final class LobbyWire {
     private LobbyWire() { }
 
     public static final int DEFAULT_PORT = 6120;
-    public static final byte JSON = 'J', AUDIO = 'A', VIDEO = 'V';
-    /** No frame is longer: a call picture is a few tens of kilobytes. */
+    public static final byte JSON = 'J', AUDIO = 'A';
+    /** No frame is longer. */
     public static final int MAX_FRAME = 1 << 20;
     /** What encrypting adds to a frame. */
     public static final int SEALED_EXTRA = 16;
     /** Protocol version, said in "hello": a server refuses a client of another version. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     public record Frame(byte kind, byte[] data) {
         public String text() { return new String(data, StandardCharsets.UTF_8); }
     }
 
-    /** A phone's media: which phone it is for, and the sound or picture. */
+    /** A phone's media: which phone it is for, and the sound. */
     public record Media(String phone, byte[] data) { }
 
     public static void write(DataOutputStream out, byte kind, byte[] data) throws IOException {
@@ -45,7 +45,7 @@ public final class LobbyWire {
         int n = in.readInt();
         if (n < 0 || n > MAX_FRAME + SEALED_EXTRA) throw new IOException("bad frame length " + n);
         byte kind = in.readByte();
-        if (kind != JSON && kind != AUDIO && kind != VIDEO) throw new IOException("bad frame kind " + kind);
+        if (kind != JSON && kind != AUDIO) throw new IOException("bad frame kind " + kind);
         byte[] data = new byte[n];
         in.readFully(data);
         return new Frame(kind, data);
@@ -63,7 +63,7 @@ public final class LobbyWire {
         return Json.write(m).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** The payload of an 'A' or 'V' frame. */
+    /** The payload of an 'A' frame. */
     public static byte[] media(String phone, byte[] data) {
         byte[] id = phone.getBytes(StandardCharsets.UTF_8);
         if (id.length > 255) throw new IllegalArgumentException("phone id too long");

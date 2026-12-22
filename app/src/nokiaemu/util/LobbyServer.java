@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * A lobby server: emulators on other PCs connect to it and join a lobby (a room with a name). The phones of
  * everyone in a lobby are one telephone network: the server runs the exchange for them ({@link PhoneExchange}),
- * passes texts on, and during an answered call carries the two sides' sound and pictures to each other.
+ * passes texts on, and during an answered call carries the two sides' sound to each other.
  * One person runs it ("hosts"); nothing is kept when it stops. Wire format: {@link LobbyWire}.
  *
  * Every connection is encrypted ({@link LobbySeal}); the password is proved, not sent.
@@ -284,7 +284,7 @@ public final class LobbyServer {
         c.out.send(LobbyWire.msg("notice", "phone", from, "text", "The phone sent a text to " + to + " – no phone in the lobby has that number."));
     }
 
-    /** Call sound or a picture: on to the phone this one is talking to. */
+    /** Call sound: on to the phone this one is talking to. */
     private void relay(Conn c, LobbyWire.Frame f) throws IOException {
         LobbyWire.Media media = LobbyWire.media(f.data());
         Conn to;

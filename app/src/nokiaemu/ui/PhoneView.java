@@ -163,7 +163,7 @@ public final class PhoneView extends JComponent {
 
     public void setFrameSource(Supplier<BufferedImage> source) { this.frameSource = source; }
 
-    /** Something drawn on top of the phone's screen picture (a video call's pictures); null for nothing. */
+    /** Something drawn on top of the phone's screen picture (a call's hint line); null for nothing. */
     public interface Overlay { void paint(Graphics2D g, Rectangle screen); }
     private volatile Overlay overlay;
     public void setOverlay(Overlay o) {
@@ -234,7 +234,7 @@ public final class PhoneView extends JComponent {
         return t;
     }
 
-    /** Repaints the phone's screen only: a video call does this many times a second. */
+    /** Repaints the phone's screen only. */
     public void repaintScreen() {
         Rectangle r = artToComponent().createTransformedShape(profile.screen).getBounds();
         r.grow(2, 2);

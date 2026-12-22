@@ -6,7 +6,7 @@ import java.util.concurrent.LinkedBlockingDeque;
 
 /**
  * The sending side of a lobby connection: frames wait in a queue and one thread writes them, so nobody who
- * sends is held up by a slow line. Messages always get in; sound and pictures are dropped while the queue is long
+ * sends is held up by a slow line. Messages always get in; sound is dropped while the queue is long
  * (old sound is worth nothing).
  */
 final class LobbyOutbox {
@@ -38,7 +38,7 @@ final class LobbyOutbox {
         if (!closed) queue.add(new LobbyWire.Frame(LobbyWire.JSON, LobbyWire.json(message)));
     }
 
-    /** Sound or a picture: false when it was dropped. */
+    /** Sound: false when it was dropped. */
     boolean media(byte kind, byte[] payload) {
         if (closed || queue.size() >= MEDIA_LIMIT) return false;
         queue.add(new LobbyWire.Frame(kind, payload));

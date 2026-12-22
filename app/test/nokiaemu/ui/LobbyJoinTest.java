@@ -67,62 +67,27 @@ public final class LobbyJoinTest {
     }
 
     /** How many pixels of a 240x320 screen the call paints over (the screen starts all one colour). */
-    private static int painted(CallWindow c) {
+    private static int painted(VoiceCall c) {
         java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(240, 320, java.awt.image.BufferedImage.TYPE_INT_RGB);
         java.awt.Graphics2D g = img.createGraphics();
         g.setColor(new java.awt.Color(0x123456));
         g.fillRect(0, 0, 240, 320);
-        c.paintInPhone(g, new java.awt.Rectangle(0, 0, 240, 320));
+        c.paintHint(g, new java.awt.Rectangle(0, 0, 240, 320));
         g.dispose();
         int n = 0;
         for (int y = 0; y < 320; y++) for (int x = 0; x < 240; x++) if ((img.getRGB(x, y) & 0xffffff) != 0x123456) n++;
         return n;
     }
 
-    static void testACallsPicturesAreDrawnOnThePhonesOwnScreenAndLeaveItsTitleAndSoftKeysFree() throws Exception {
-        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(nokiaemu.TestMain.tempDir("nokiaemu-calltest"), "lobby");
-        CallWindow[] pair = new CallWindow[2];
-        pair[0] = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> pair[1].remote(jpeg), settings);
-        pair[1] = new CallWindow(null, "Ana", "Nokia N95 8GB", "0722000095", d -> { }, jpeg -> pair[0].remote(jpeg), settings);
-        try {
-            pair[0].beginLocal();
-            pair[1].beginLocal();
-            Thread.sleep(50);
-            int hint = painted(pair[1]);
-            check(hint > 0 && hint < 240 * 46, "with no camera on only a hint of up to three lines is on the screen: " + hint);
-            pair[0].showCamera("test picture", nokiaemu.util.Webcam.testCommand());
-            check(pair[0].cameraOn(), "the camera is on");
-            until(() -> painted(pair[1]) > 240 * 150, "the other phone's screen shows the picture");
-            until(() -> painted(pair[0]) > 240 * 150, "this phone's screen shows the own small picture in the picture band");
-            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(240, 320, java.awt.image.BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D g = img.createGraphics();
-            g.setColor(new java.awt.Color(0x123456));
-            g.fillRect(0, 0, 240, 320);
-            pair[1].paintInPhone(g, new java.awt.Rectangle(0, 0, 240, 320));
-            g.dispose();
-            for (int x = 0; x < 240; x += 7) {
-                check((img.getRGB(x, 20) & 0xffffff) == 0x123456, "the phone's title lines stay visible");
-                check((img.getRGB(x, 300) & 0xffffff) == 0x123456, "the phone's soft key labels stay visible");
-            }
-            check((img.getRGB(120, 160) & 0xffffff) != 0x123456, "the picture is in the middle");
-            pair[0].toggleCamera();
-            check(!pair[0].cameraOn(), "the camera is off again");
-            Thread.sleep(7300);                       // the hint line goes away by itself
-            check(painted(pair[1]) == 0, "with the camera off the phone's own call screen is untouched");
-        } finally {
-            pair[0].end();
-            pair[1].end();
-        }
-    }
-
-    static void testACameraChosenAfterTheCallEndedStaysOff() throws Exception {
-        nokiaemu.util.Settings settings = new nokiaemu.util.Settings(nokiaemu.TestMain.tempDir("nokiaemu-calltest"), "lobby");
-        java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
-        CallWindow c = new CallWindow(null, "Bob", "Nokia N79", "0722000079", d -> { }, jpeg -> sent.incrementAndGet(), settings);
-        c.beginLocal();
+    static void testTheHintOfALiveCallLeavesThePhonesTitleAndSoftKeysFreeAndGoesAway() throws Exception {
+        VoiceCall c = new VoiceCall(null, "Bob", d -> { });
+        check(painted(c) == 0, "without a hint the phone's own screen is untouched");
+        c.say("Microphone live (Ctrl+M mutes).");
+        int hint = painted(c);
+        check(hint > 0 && hint < 240 * 46, "a hint of up to three lines: " + hint);
+        Thread.sleep(7300);
+        check(painted(c) == 0, "it goes away by itself");
         c.end();
-        c.showCamera("test picture", nokiaemu.util.Webcam.testCommand());
-        check(!c.cameraOn() && nokiaemu.util.CameraHub.takers("test picture") == 0 && sent.get() == 0, "nothing starts the camera after the call");
     }
 
     static void testNamesFromOtherPcsAreNeverShownAsWebPages() throws Exception {
@@ -144,9 +109,9 @@ public final class LobbyJoinTest {
     static void testAHintIsBrokenIntoAtMostThreeLines() {
         java.awt.Graphics2D g = new java.awt.image.BufferedImage(10, 10, java.awt.image.BufferedImage.TYPE_INT_RGB).createGraphics();
         java.awt.FontMetrics fm = g.getFontMetrics();
-        java.util.List<String> two = CallWindow.lines("one two three four five six seven", fm, fm.stringWidth("one two three four") + 2, 3);
+        java.util.List<String> two = VoiceCall.lines("one two three four five six seven", fm, fm.stringWidth("one two three four") + 2, 3);
         check(two.equals(List.of("one two three four", "five six seven")), "between words: " + two);
-        java.util.List<String> cut = CallWindow.lines("a b c d e f", fm, 1, 3);
+        java.util.List<String> cut = VoiceCall.lines("a b c d e f", fm, 1, 3);
         check(cut.equals(List.of("a", "b", "c…")), "the rest is dots: " + cut);
         g.dispose();
     }

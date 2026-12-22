@@ -1,22 +1,21 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 10:22",
+  updated: "22 Dec 2026, 10:39",
   now: "22 Dec, morning: calls and texts to a phone that is still starting now wait for it, the operator name shows on all ten phones, and phones play their own clips. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC. Drive C: ran full at 9:00 and stopped all test phones; repaired, nothing of yours was lost, but C: has only about 1 GB free.",
   projects: [
     {
-      name: "Easier multiplayer",
-      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. A review found 13 faults in it and in the video call; all fixed. 119 tests pass.",
+      name: "Graphics chip",
+      about: "Asked 22 Dec: emulate the graphics chip, unless it is too hard. Of the ten phones the N95 8GB and N82 have a separate 3D chip (PowerVR MBX).",
       tasks: [
-        { t: "Lobbies on the same network show up by themselves", s: "doing", n: "built and checked on this PC alone (the lobby answers whoever looks). Not yet seen between two real PCs: Windows Firewall has to let Java through on the hosting PC" },
-        { t: "Invite code from anywhere on the internet", s: "blocked", n: "the code works when the host's router opens the port (tick the box; needs UPnP in the router) or the port is forwarded. Without that nothing reaches a home PC: it would need a server of ours on the internet, which this project does not have" }
+        { t: "Draw 3D on the PC's graphics card (N95 8GB, N82)", s: "doing", n: "the engine has a stand-in chip that was switched off in our app; being tried" }
       ]
     },
     {
-      name: "Video call inside the phone",
-      about: "Asked 22 Dec: the video call should be in the phone itself, not in a separate window. Done 22 Dec: the other side's picture is drawn in the middle of the phone's own screen (own picture small in the corner), camera on Ctrl+K, microphone on Ctrl+M, both also in the phone's right-click menu. The separate call window is gone. The picture stays upright on a turned phone.",
+      name: "Easier multiplayer",
+      about: "Asked 22 Dec: connecting should be easier - lobbies that just show up, you only make a password, and you can get in from anywhere. Done 22 Dec: create a lobby with just a name and a password, the list of lobbies found on the network, the invite code (twelve characters), joining by clicking. A review found 13 faults; all fixed. 119 tests pass.",
       tasks: [
-        { t: "The phone software's own 3G video call", s: "blocked", n: "the firmware's Video call option needs a 3G video bearer from the modem and the video chip, neither of which the engine has. What works instead: the emulator draws the other side's webcam on the phone's own screen during a normal call" },
-        { t: "Check on the real webcam with a phone window open", s: "todo", n: "tested with a moving test picture only: your webcam is not switched on by the checks. Ctrl+K in the phone window during an answered call" }
+        { t: "Lobbies on the same network show up by themselves", s: "doing", n: "built and checked on this PC alone (the lobby answers whoever looks). Not yet seen between two real PCs: Windows Firewall has to let Java through on the hosting PC" },
+        { t: "Invite code from anywhere on the internet", s: "blocked", n: "the code works when the host's router opens the port (tick the box; needs UPnP in the router) or the port is forwarded. Without that nothing reaches a home PC: it would need a server of ours on the internet, which this project does not have" }
       ]
     },
     {
@@ -34,10 +33,11 @@ window.BOARD = {
       ]
     },
     {
-      name: "Play together: lobbies, voice and video calls",
-      about: "Asked 21 Dec: multiplayer with different lobbies, hosted by one player and reached from far away, with real-time voice calling and video calling. Finished and taken off the board: 8 items.",
+      name: "Play together: lobbies and voice calls",
+      about: "Asked 21 Dec: multiplayer with different lobbies, hosted by one player and reached from far away, with real-time voice calling. Finished and taken off the board: 8 items. The video call that the emulator drew over the phone's screen was taken out on 22 Dec (your word: only if it is 100% in the phone's own system).",
       tasks: [
-        { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" }
+        { t: "Two real PCs over the internet; windows operated by hand", s: "todo", n: "not checked: needs a second PC and a person at each" },
+        { t: "The phone software's own video call", s: "blocked", n: "needs a 3G video line from the modem and the video chip; the engine has neither, so no video calling" }
       ]
     },
     {

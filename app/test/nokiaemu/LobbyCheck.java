@@ -13,39 +13,35 @@ import nokiaemu.qmp.QmpClient;
 import nokiaemu.util.LobbyClient;
 import nokiaemu.util.LobbyServer;
 import nokiaemu.util.SmsPdu;
-import nokiaemu.util.VideoFeed;
 
 /**
  * A check tool, not a unit test: engines that are already running, each joined to a lobby through its own
  * connection, as if each were on another PC. The lobby server runs here, reachable from this PC only.
- *   java nokiaemu.LobbyCheck SECONDS OUT-DIR who:qmpPort:number:model ... [-- script]
- * Prints what the lobby tells each phone. During an answered call each side sends a made-up tone and made-up
- * pictures (no microphone, loudspeaker or camera is used); what arrives is counted, and the last picture each
- * side got is saved in OUT-DIR. Script: a who selects the phone, then key:QCODE, wait:MS, text:SUBMIT-HEX, dump:WSL-PATH.png.
+ *   java nokiaemu.LobbyCheck SECONDS who:qmpPort:number:model ... [-- script]
+ * Prints what the lobby tells each phone. During an answered call each side sends a made-up tone (no microphone
+ * or loudspeaker is used); what arrives is counted. Script: a who selects the phone, then key:QCODE, wait:MS, text:SUBMIT-HEX, dump:WSL-PATH.png.
  */
 public final class LobbyCheck {
     private static final String MODEM = "/machine/modem";
 
     public static void main(String[] args) throws Exception {
         int seconds = Integer.parseInt(args[0]);
-        Path outDir = Path.of(args[1]);
         int scriptAt = java.util.Arrays.asList(args).indexOf("--");
         String[] script = scriptAt < 0 ? new String[0] : java.util.Arrays.copyOfRange(args, scriptAt + 1, args.length);
-        int n = (scriptAt < 0 ? args.length : scriptAt) - 2;
+        int n = (scriptAt < 0 ? args.length : scriptAt) - 1;
         String[][] phones = new String[n][];
         QmpClient[] qmp = new QmpClient[n];
         LobbyClient[] lobby = new LobbyClient[n];
         boolean[] talking = new boolean[n];
-        AtomicInteger[] sound = new AtomicInteger[n], pictures = new AtomicInteger[n];
+        AtomicInteger[] sound = new AtomicInteger[n];
         LobbyServer server = new LobbyServer(0, "check", true);
         for (int i = 0; i < n; i++) {
             int me = i;
-            phones[i] = args[i + 2].split(":");
+            phones[i] = args[i + 1].split(":");
             String who = phones[i][0];
             qmp[i] = new QmpClient("127.0.0.1", Integer.parseInt(phones[i][1]));
             qmp[i].connect();
             sound[i] = new AtomicInteger();
-            pictures[i] = new AtomicInteger();
             lobby[i] = new LobbyClient("127.0.0.1", server.port(), who, "check", new LobbyClient.Listener() {
                 public void error(String text) { System.out.println(who + " ! " + text); }
                 public void joined(String l) { System.out.println(who + " is in lobby " + l); }
@@ -71,14 +67,6 @@ public final class LobbyCheck {
                 }
                 public void notice(String phone, String text) { System.out.println("  lobby -> " + who + ": " + text); }
                 public void audio(String phone, byte[] data) { sound[me].incrementAndGet(); }
-                public void video(String phone, byte[] data) {
-                    pictures[me].incrementAndGet();
-                    try {
-                        Files.write(outDir.resolve("lobby-picture-at-" + who + ".jpg"), data);
-                    } catch (IOException e) {
-                        System.out.println("  picture not saved: " + e.getMessage());
-                    }
-                }
                 public void closed(String why) { System.out.println(who + " closed: " + why); }
             });
             lobby[i].join("Check", "");
@@ -110,7 +98,7 @@ public final class LobbyCheck {
         keys.setDaemon(true);
         keys.start();
 
-        // the made-up media: a 440 Hz tone, and a picture whose colour says who sent it
+        // the made-up sound: a 440 Hz tone
         byte[] pcm = new byte[VoiceLink.FRAME * 2];
         for (int i = 0; i < VoiceLink.FRAME; i++) {
             short s = (short) (8000 * Math.sin(i * 2 * Math.PI * 440 / VoiceLink.RATE));
@@ -118,12 +106,6 @@ public final class LobbyCheck {
             pcm[2 * i + 1] = (byte) (s >> 8);
         }
         byte[] tone = VoiceLink.pack(pcm, pcm.length);
-        byte[][] picture = new byte[n][];
-        for (int i = 0; i < n; i++) {
-            byte[] raw = new byte[VideoFeed.WIDTH * VideoFeed.HEIGHT * 3];
-            for (int p = 0; p < raw.length; p += 3) raw[p + (i % 3)] = (byte) (80 + (p / 3 % VideoFeed.WIDTH) / 2);
-            picture[i] = VideoFeed.jpeg(raw);
-        }
 
         int[] seen = new int[n];
         java.util.Arrays.fill(seen, -1);
@@ -150,12 +132,11 @@ public final class LobbyCheck {
             for (int i = 0; i < n; i++) {
                 if (!talking[i]) continue;
                 for (int k = 0; k < 5; k++) lobby[i].audio("phone", tone);       // 100 ms of sound
-                lobby[i].video("phone", picture[i]);
             }
             Thread.sleep(100);
         }
         List<String> sums = new ArrayList<>();
-        for (int i = 0; i < n; i++) sums.add(phones[i][0] + " got " + sound[i].get() + " pieces of sound and " + pictures[i].get() + " pictures");
+        for (int i = 0; i < n; i++) sums.add(phones[i][0] + " got " + sound[i].get() + " pieces of sound");
         System.out.println(String.join("; ", sums));
         server.stop();
     }

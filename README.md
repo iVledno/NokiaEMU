@@ -71,8 +71,8 @@ time Camera is opened. The setting is remembered: with the box ticked, the webca
 - **The first time, restart the phone once**: the place for the live picture is put on the phone's memory
   (E:, about 5 MB in `System\Data\n95cam`) when it starts. A phone started before this was added says
   "this phone has no place for a live picture yet".
-- Works on every phone with a camera: seen on the N95 8GB, N82, 5800, E71, 6124 classic, N73, N79 and N86; the 6210
-  Navigator uses the same camera software but was not tried with it.
+- Works on every phone with a camera: seen on the N95 8GB, N82, 5800, E71, 6124 classic, N73, N79, N86 and 6210
+  Navigator (viewfinder).
 - Recorded video clips take the same moving picture, still without sound.
 - Needs engine patch 0036 (run `engine\setup.sh` again: it rebuilds the phone images).
 
@@ -442,7 +442,7 @@ the second at its first-start questions); the first dialled 0722100073 and the s
 
 ## Play together: lobbies
 
-Phones on **different PCs** can call and text each other, with live voice and video. One person makes a
+Phones on **different PCs** can call and text each other, with live voice. One person makes a
 **lobby** with a name and a password; the others see it in their list and join. The open phones of the people
 in one lobby are one telephone network. Open it with **Play together...** in the phone list, or from a phone's menu.
 
@@ -454,25 +454,22 @@ in one lobby are one telephone network. Open it with **Play together...** in the
 | From far away | the others need to reach the host's port. Tick *Friends outside my home network can join (asks my router)* before creating: the emulator asks the router to pass the port on to this PC, shows your public address, and takes the opening back when you stop. If the router does not answer (UPnP off), forward the port (TCP) to your PC by hand, or put the PCs in one VPN When the router agrees, the invite code carries your public address and works from anywhere on the internet. There is no central server of this project that lobbies register with: without the router opening, a forwarded port or a shared VPN, a lobby cannot be reached from outside your network |
 | Lobbies | several lobbies on one server; phones only reach phones of their own lobby. Each can have a key. An empty lobby disappears |
 | Calls | dial a number shown in the lobby list: that phone rings with your number, answering connects both, either side hanging up ends it. A busy or switched-off phone gives the busy tone |
-| Voice | while a call is answered your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute either direction from the phone's right-click menu (*Call: camera and sound*) or with **Ctrl+M** for the microphone. There is no echo removal – use headphones |
-| Video | **on the phone's own screen**: press **Ctrl+K** in the phone window (or *Call: camera and sound – Show my camera*) and the other side sees your webcam in the middle of their phone's screen, between the phone's own title and soft key labels; your own picture sits small in the corner. 320×240, ten pictures a second, about 100 kB a second; each side decides for itself. Needs ffmpeg, like the phone's live camera, and shares the webcam with it. Works the same for a call between two phones on the **same PC** (no lobby needed). There is no separate call window any more |
+| Voice | while a call is answered your microphone goes to the other side and you hear theirs, live (16 kHz, about 16 kB a second each way). Mute either direction from the phone's right-click menu (*Call: sound*) or with **Ctrl+M** for the microphone. There is no echo removal – use headphones |
 | Texts | a text sent to a number in the lobby arrives on that phone |
 | Chat | a line of text to everyone in the lobby, in the window |
 | On one PC | while a lobby is joined its server also connects the calls between your own open phones |
 
-Things to know: the microphone is on in a lobby call unless you untick *Use my microphone in lobby calls*; the
-camera is never sent until you start it; when the call ends the microphone and the camera stop. The picture is
-drawn by the emulator on top of the phone's screen picture: the phone's own software still thinks it is in a
-plain voice call. The firmware's own *Video call* (a 3G H.324M call through the modem and the video chip) is
-not emulated: choosing it on the phone does not connect. The
+Things to know: the microphone is on in a lobby call unless you untick *Use my microphone in lobby calls*;
+when the call ends the microphone stops. There is no video calling: the firmware's own *Video call* (a 3G H.324M
+call through the modem and the video chip) is not emulated, so choosing it on the phone does not connect, and the
+emulator does not add a picture of its own. The
 connection is **encrypted** (a fresh key for every connection, AES-GCM), and the server password is proved, never
 sent. With a password nobody in between can read or pose as the server; without one a listener is still shut
 out, but the two ends cannot tell whether somebody sits in between – so set a password. Both sides need the
 same version of the emulator.
 
 Checked on 21 December 2026 with two test phones (N95 8GB and 6124 classic), each joined to a lobby through
-its own connection: call, ring with the caller's number, answer, sound and pictures both ways (made-up tone and
-pictures), hang-up, and a text ("Hi") arriving. The router request was checked against a made-up router on
+its own connection: call, ring with the caller's number, answer, sound both ways (a made-up tone), hang-up, and a text ("Hi") arriving. The router request was checked against a made-up router on
 the PC only. Not checked: two real PCs over the internet, a real router, a real microphone and webcam, and the
 windows operated by hand.
 

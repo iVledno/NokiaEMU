@@ -37,7 +37,6 @@ public final class LobbyClient {
         default void notice(String phone, String text) { }
         default void chat(String from, String text) { }
         default void audio(String phone, byte[] data) { }
-        default void video(String phone, byte[] data) { }
         /** The connection ended; why is null when this side closed it. */
         default void closed(String why) { }
     }
@@ -91,8 +90,6 @@ public final class LobbyClient {
 
     public void audio(String phone, byte[] data) { out.media(LobbyWire.AUDIO, LobbyWire.media(phone, data)); }
 
-    public void video(String phone, byte[] data) { out.media(LobbyWire.VIDEO, LobbyWire.media(phone, data)); }
-
     public boolean open() { return !closed; }
 
     public void close() { end(null); }
@@ -121,8 +118,7 @@ public final class LobbyClient {
                     if (Json.parse(f.text()) instanceof Map<?, ?> m) message(m);
                 } else {
                     LobbyWire.Media media = LobbyWire.media(f.data());
-                    if (f.kind() == LobbyWire.AUDIO) listener.audio(media.phone(), media.data());
-                    else listener.video(media.phone(), media.data());
+                    listener.audio(media.phone(), media.data());
                 }
             }
         } catch (IOException | RuntimeException e) {

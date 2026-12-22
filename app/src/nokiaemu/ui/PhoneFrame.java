@@ -263,17 +263,17 @@ public final class PhoneFrame extends JFrame {
         return b;
     }
 
-    private volatile CallWindow call;                // the answered lobby (or same-PC) call of this phone, if any
+    private volatile VoiceCall call;                 // the answered lobby call of this phone, if any
     private JMenu callMenu;
-    private int heldCallKey;                         // Ctrl+K or Ctrl+M while it is held down
+    private int heldCallKey;                         // Ctrl+M while it is held down
 
-    /** A call's pictures are drawn on this phone's screen from now on; its switches are in the menu. */
-    void attachCall(CallWindow c) {
+    /** This phone's call has live voice from now on; its switches are in the menu. */
+    void attachCall(VoiceCall c) {
         call = c;
-        view.setOverlay(c::paintInPhone);
+        view.setOverlay(c::paintHint);
     }
 
-    void detachCall(CallWindow c) {
+    void detachCall(VoiceCall c) {
         if (call != c) return;
         call = null;
         view.setOverlay(null);
@@ -281,25 +281,19 @@ public final class PhoneFrame extends JFrame {
 
     void repaintScreen() { view.repaintScreen(); }
 
-    /** The webcam this phone's live camera uses, or "" (a call then shares it without asking). */
-    String liveCameraName() { return settings.getBool("webcam", false) ? settings.get("webcamName", "") : ""; }
-
     private void fillCallMenu() {
         callMenu.removeAll();
-        CallWindow c = call;
+        VoiceCall c = call;
         if (c == null) {
             JMenuItem none = new JMenuItem("No call with another PC's phone right now");
             none.setEnabled(false);
             callMenu.add(none);
             return;
         }
-        callMenu.add(item((c.cameraOn() ? "Stop my camera" : "Show my camera to " + c.peer()) + "   (Ctrl+K)", c::toggleCamera));
-        if (!c.local()) {
-            JMenuItem mic = item((c.voice.microphoneMuted() ? "Unmute my microphone" : "Mute my microphone") + "   (Ctrl+M)", c::toggleMicrophone);
-            mic.setEnabled(c.hasMicrophone());
-            callMenu.add(mic);
-            callMenu.add(item(c.voice.soundMuted() ? "Hear " + c.peer() + " again" : "Mute " + c.peer(), c::toggleSound));
-        }
+        JMenuItem mic = item((c.voice.microphoneMuted() ? "Unmute my microphone" : "Mute my microphone") + "   (Ctrl+M)", c::toggleMicrophone);
+        mic.setEnabled(c.voice.hasMicrophone());
+        callMenu.add(mic);
+        callMenu.add(item(c.voice.soundMuted() ? "Hear " + c.peer() + " again" : "Mute " + c.peer(), c::toggleSound));
     }
 
     private void buildMenu() {
@@ -348,7 +342,7 @@ public final class PhoneFrame extends JFrame {
         menu.add(item("Files for the phone...", this::openFiles));
         menu.add(item("Install apps...", this::showInstaller));
         menu.add(item("Play together (lobbies)...", () -> LobbyWindow.open(this)));
-        callMenu = new JMenu("Call: camera and sound");
+        callMenu = new JMenu("Call: sound");
         callMenu.addMenuListener(new javax.swing.event.MenuListener() {
             public void menuSelected(javax.swing.event.MenuEvent e) { fillCallMenu(); }
             public void menuDeselected(javax.swing.event.MenuEvent e) { }
@@ -514,16 +508,19 @@ public final class PhoneFrame extends JFrame {
 
     /** PC keyboard to phone keys, only while the phone window itself is the active one. */
     private boolean onPcKey(KeyEvent e) {
-        if (!isActive() || menu.isVisible() || shuttingDown) return false;
+        return isActive() && !menu.isVisible() && !shuttingDown && pcKey(e);
+    }
+
+    /** What a key of the PC keyboard does in this window (also used by the self check). */
+    boolean pcKey(KeyEvent e) {
         int vk = e.getKeyCode();
         if (e.getID() == KeyEvent.KEY_PRESSED) {
             if (vk == KeyEvent.VK_S && e.isControlDown()) { screenshot(); return true; }
-            CallWindow inCall = call;
+            VoiceCall inCall = call;
             if (heldCallKey == vk) return true;            // repeated by Windows while held
-            if (inCall != null && e.isControlDown() && (vk == KeyEvent.VK_K || vk == KeyEvent.VK_M)) {
+            if (inCall != null && e.isControlDown() && vk == KeyEvent.VK_M) {
                 heldCallKey = vk;
-                if (vk == KeyEvent.VK_K) inCall.toggleCamera();
-                else inCall.toggleMicrophone();
+                inCall.toggleMicrophone();
                 return true;
             }
             if (vk == KeyEvent.VK_CONTEXT_MENU) { releaseAllKeys(); menu.show(view, view.getWidth() / 2, view.getHeight() / 3); return true; }

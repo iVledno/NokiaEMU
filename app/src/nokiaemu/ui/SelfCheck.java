@@ -63,6 +63,18 @@ public final class SelfCheck {
                         snap(view, dir.resolve(String.format("%02d-call.png", n++)));
                         continue;
                     }
+                    if (name.startsWith("@type-")) {             // "@type-Hello_you" = the PC keyboard types "Hello you"
+                        for (char c : name.substring(6).replace('_', ' ').toCharArray()) {
+                            int vk = java.awt.event.KeyEvent.getExtendedKeyCodeForChar(c);
+                            pcKey(frame, view, java.awt.event.KeyEvent.KEY_PRESSED, vk, c);
+                            Thread.sleep(60);
+                            pcKey(frame, view, java.awt.event.KeyEvent.KEY_RELEASED, vk, c);
+                            Thread.sleep(120);
+                        }
+                        Thread.sleep(4000);
+                        snap(view, dir.resolve(String.format("%02d-type.png", n++)));
+                        continue;
+                    }
                     int plus = name.lastIndexOf('+');
                     if (plus > 0) {                              // the keys before the last one, without pictures
                         for (String first : name.substring(0, plus).split("\\+")) {
@@ -101,6 +113,14 @@ public final class SelfCheck {
         }, "selfcheck");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static void pcKey(PhoneFrame frame, PhoneView view, int id, int vk, char c) throws InterruptedException {
+        try {
+            SwingUtilities.invokeAndWait(() -> frame.pcKey(new java.awt.event.KeyEvent(view, id, System.currentTimeMillis(), 0, vk, c)));
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new IllegalStateException(e.getCause());
+        }
     }
 
     private static void mouse(PhoneView view, int id, Point p) throws InterruptedException {

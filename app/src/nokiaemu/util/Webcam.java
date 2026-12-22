@@ -73,7 +73,7 @@ public final class Webcam {
 
     /**
      * Starts the picture flowing: this camera's pictures (CameraHub: source is started only when nobody has the
-     * camera yet, so several phones and a call share one webcam) into sink (camlive.py in WSL). What the sink
+     * camera yet, so several phones share one webcam) into sink (camlive.py in WSL). What the sink
      * says goes to says, a line at a time, and "ended" follows when the flow stops by itself.
      */
     public synchronized void start(String camera, List<String> source, List<String> sink, Consumer<String> says) throws IOException {

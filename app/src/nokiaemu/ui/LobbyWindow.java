@@ -41,8 +41,7 @@ import nokiaemu.util.Settings;
 /**
  * "Play together": phones on different PCs in one lobby. One person hosts a lobby server on their PC, the
  * others connect to its address; everyone then picks or makes a lobby. The open phones of the people in a
- * lobby can call and text each other's numbers, and an answered call carries live voice and, when wanted,
- * the webcams' pictures (CallWindow).
+ * lobby can call and text each other's numbers, and an answered call carries live voice (VoiceCall).
  */
 public final class LobbyWindow extends JFrame {
     private static LobbyWindow window;
@@ -100,14 +99,14 @@ public final class LobbyWindow extends JFrame {
         title.setForeground(Theme.TEXT);
         head.add(title);
         head.add(Box.createVerticalStrut(2));
-        head.add(Theme.muted("Phones on different PCs call and text each other, with live voice and video. One person makes a lobby; the others see it in their list, or type its invite code."));
+        head.add(Theme.muted("Phones on different PCs call and text each other, with live voice. One person makes a lobby; the others see it in their list, or type its invite code."));
         page.add(head, BorderLayout.NORTH);
 
         JPanel left = column();
         JPanel you = card("You");
         you.add(row(Theme.label("Name"), name));
         microphone.setSelected(settings.getBool("microphone", true));
-        microphone.setToolTipText("<html>In an answered call with a phone on another PC your microphone is sent live.<br>Ctrl+M mutes it. Your camera is only sent when you start it (Ctrl+K in the phone window).</html>");
+        microphone.setToolTipText("<html>In an answered call with a phone on another PC your microphone is sent live.<br>Ctrl+M mutes it.</html>");
         you.add(row(microphone));
         left.add(you);
         left.add(Box.createVerticalStrut(12));
@@ -456,14 +455,12 @@ public final class LobbyWindow extends JFrame {
         ImageIO.write(img, "png", file.toFile());
     }
 
-    /** Layout check: this window and a call window, with made-up lobby data and no connection, sound or camera. */
-    public static void snapshots(Path root, Path lobbyFile, Path callFile) throws IOException {
+    /** Layout check: this window with made-up lobby data and no connection or sound. */
+    public static void snapshots(Path root, Path lobbyFile) throws IOException {
         LobbyLink.init(root);
         LobbyLink.demo();
         LobbyWindow w = new LobbyWindow();
         w.setVisible(true);
         w.snapshot(lobbyFile);
-        CallWindow c = new CallWindow(w, "Bob", "Nokia 5800 XpressMusic", "0722005800", data -> { }, data -> { }, LobbyLink.settings());
-        c.snapshot(callFile);
     }
 }
