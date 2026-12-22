@@ -570,8 +570,10 @@ The access point is kept with the phone's state.
 ## Requirements
 
 - Windows 11 with WSL2 and an Ubuntu distribution (`wsl --install -d Ubuntu`), about 15 GB free for one phone and 30 GB for all ten.
-  Keep a few GB free on drive C: afterwards as well: WSL's disk is a file on it that grows, and when C: is full WSL
-  stops writing and every phone stops with it. The app says so and does not start a phone with under 300 MB free.
+  Keep a few GB free afterwards as well on the drive with WSL's disk (C: unless you moved it): that disk is a file that
+  grows, and when the drive is full WSL stops writing and every phone stops with it. The app says so and does not start a
+  phone with under 300 MB free. To put it on another drive, close the phones, then `wsl --shutdown` and
+  `wsl --manage Ubuntu --move D:\WSL\Ubuntu`; the phones and their saved state go with it.
 - Java 21 or newer (JDK) on the PATH.
 - For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
 - The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11; for the E61: the `RM-89` files of version 3.0633.09.04; for the 6210 Navigator: the `RM-367` files of version 05.501; for the N79: the `RM-348` files of version 30.019; for the N86 8MP: the `RM-484` files of version 20.115).

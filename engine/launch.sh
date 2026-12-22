@@ -45,10 +45,17 @@ cd "$ENGINE" || fail "cannot enter $ENGINE"
 export SYBORG_DEVICE="$DEVICE"
 # WSL's own disk is one growing file on the Windows drive. When that drive is full, Linux puts the disk in read-only
 # mode at the next write and every phone stops, though "df /" still shows plenty of room: say it before that happens.
-FREE_MB="$(df -Pm /mnt/c 2>/dev/null | awk 'NR==2{print $4}')"
+# Windows knows which drive that is (C:, or where "wsl --manage ... --move" put it); without an answer it is taken to be C:.
+WSL_DRIVE="$(timeout 5 /mnt/c/Windows/System32/reg.exe query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss' /s < /dev/null 2>/dev/null | tr -d '\r' | awk -v d="${WSL_DISTRO_NAME:-Ubuntu}" '
+  /^HKEY/ { b = ""; n = "" }
+  $1 == "BasePath" { b = $0; sub(/.*REG_SZ +/, "", b); if (match(b, /[A-Za-z]:/)) b = tolower(substr(b, RSTART, 1)); else b = "" }
+  $1 == "DistributionName" { n = $0; sub(/.*REG_SZ +/, "", n) }
+  b != "" && n == d { print b; exit }')"
+case "$WSL_DRIVE" in [a-z]) ;; *) WSL_DRIVE=c ;; esac
+FREE_MB="$(df -Pm "/mnt/$WSL_DRIVE" 2>/dev/null | awk 'NR==2{print $4}')"
 case "$FREE_MB" in
   ''|*[!0-9]*) ;;
-  *) [ "$FREE_MB" -ge "${NOKIAEMU_MIN_FREE_MB:-300}" ] || fail "Windows drive C: is almost full ($FREE_MB MB free). The phones' memory is kept on it and they stop when it runs out. Free some space, then restart the phone." ;;
+  *) [ "$FREE_MB" -ge "${NOKIAEMU_MIN_FREE_MB:-300}" ] || fail "Windows drive ${WSL_DRIVE^^}: is almost full ($FREE_MB MB free). The phones' memory is kept on it and they stop when it runs out. Free some space, then restart the phone." ;;
 esac
 
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_dir"{print $2}')"

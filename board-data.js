@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 11:15",
-  now: "22 Dec, morning: the graphics chip of the N95 8GB and N82 is emulated (3D five times faster). The video call that was drawn over the screen is gone. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC. Drive C: is nearly full (about 1.2 GB): room there helps everything.",
+  updated: "22 Dec 2026, 11:57",
+  now: "22 Dec, midday: the Linux disk with the engine and all phones is on drive D: now (C: has 39 GB free again); all ten phones start from there. The graphics chip of the N95 8GB and N82 is emulated. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC.",
   projects: [
     {
       name: "Graphics chip",
