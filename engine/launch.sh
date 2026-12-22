@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # nokiaemu engine launcher. Runs inside WSL (the Windows app copies it there and starts it).
-#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR] [--gps LAT,LON] [--bt-name NAME]
+#   launch.sh DEVICE_ID VNC_DISPLAY QMP_PORT [--reset|--save|--restore] [--sim OPERATOR] [--sound] [--clock-now] [--files DIR] [--gps LAT,LON] [--bt-name NAME] [--mic WHAT]
 # Starts qembian's QEMU headless with the phone's screen on VNC display VNC_DISPLAY (TCP 5900+N)
 # and QMP on TCP QMP_PORT, both on loopback. The phone's drives are kept between runs in
 # <engine>/build/nokiaemu/<DEVICE_ID>/drives/; --reset deletes them first (factory reset).
@@ -13,6 +13,9 @@
 # beside this script turns it into the viewfinder picture and the photos); with none, a drawn landscape.
 # --gps LAT,LON is where the phone's GPS receiver says it is (decimal degrees); without it the receiver
 # sees no satellites and the phone keeps searching.
+# --mic is what the phone's recorders (Voice recorder, the sound of video clips) hear: off (default: silence, the PC's
+# microphone is never opened), host = the PC's microphone, opened only while the phone records and only with --sound
+# (WSLg carries it), or tone:HZ, a test tone. Calls do not use it.
 # Bluetooth: the phone's radio is a scripted one (the engine's hostbridged, started here and stopped with the
 # engine). One device is in range, a computer called NAME (default "My PC"): a search finds it and it pairs with
 # any passcode. It takes files: what the phone sends it ("Send - Via Bluetooth") is written to DIR/bluetooth at
@@ -21,7 +24,7 @@
 # Errors the app shows to the user are printed as "NOKIAEMU-ERROR: <text>".
 set -uo pipefail
 DEVICE="${1:?device id}"; VNC="${2:?vnc display}"; QMP="${3:?qmp port}"; shift 3
-RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""; BTNAME="My PC"; COPY=""
+RESET=""; SAVE=""; RESTORE=""; SIM=""; SOUND=""; CLOCK=""; FILES=""; GPS=""; BTNAME="My PC"; COPY=""; MIC=off
 while [ $# -gt 0 ]; do
   case "$1" in
     --reset) RESET=1 ;;
@@ -34,6 +37,7 @@ while [ $# -gt 0 ]; do
     --gps) GPS="${2:-}"; shift ;;
     --bt-name) BTNAME="${2:-}"; shift ;;
     --copy) COPY="${2:-}"; shift ;;
+    --mic) MIC="${2:-off}"; shift ;;
   esac
   shift
 done
@@ -175,7 +179,7 @@ exchange_files() {
     for part in "${parts[@]}"; do
       dir="$dir/$part"; mmd -i "$img" -D s "::$dir" > /dev/null 2>&1
     done
-    if mcopy -i "$img" -o -m "$f" "::/$dest" 2> /dev/null; then
+    if TZ=UTC mcopy -i "$img" -o -m "$f" "::/$dest" 2> /dev/null; then
       mkdir -p "$sent/$(dirname "$rel")" && mv -f "$f" "$sent/$rel"; n=$((n + 1))
     else
       echo "NOKIAEMU: could not copy $rel to the phone (name not allowed there, or the phone's memory is full)"
@@ -185,7 +189,7 @@ exchange_files() {
   [ "$n" -gt 0 ] && echo "NOKIAEMU: $n file(s) copied to the phone's memory (E:)"
   for dir in $(mdir -i "$img" -b :: 2> /dev/null | tr -d '\r' | sed -n 's#^::/\([^/]*\)/$#\1#p'); do
     case "$(printf '%s' "$dir" | tr 'A-Z' 'a-z')" in private|sys|system|resource|cities) continue ;; esac
-    mcopy -i "$img" -s -n -m "::/$dir" "$out/" > /dev/null 2>&1
+    TZ=UTC mcopy -i "$img" -s -n -m "::/$dir" "$out/" > /dev/null 2>&1
   done
 }
 [ -n "$FILES" ] && [ -f "$DRIVES/nvmemory2.img" ] && exchange_files
@@ -250,29 +254,64 @@ PY
 
 # The FM stations the Radio application finds: E:\System\Data\n95fm\stations.txt, read by the tuner in the phone
 # image (one frequency in kHz a line). They come from radio-stations.txt of the files folder ("91.3 a name" lines,
-# MHz); without that file the tuner uses its built-in list.
+# MHz); without that file the tuner uses its built-in list. A station with sound names a file of the folder "radio"
+# beside the list ("91.3 a name | song.mp3"; MP3, AAC or WAV): the engine plays it, over and over, while the radio is on
+# that station. The engine runs in a container that does not see the files folder, so it gets copies.
+RADIO=()
 radio_stations() {
   local img="$DRIVES/nvmemory2.img" work="$HOME_DIR/radio" list="$FILES/radio-stations.txt"
   command -v mcopy > /dev/null || return 0
   export MTOOLS_SKIP_CHECK=1
+  [ -n "$FILES" ] && mkdir -p "$FILES/radio" 2> /dev/null
   if [ -z "$FILES" ] || [ ! -f "$list" ]; then
+    rm -rf "$work/sounds"
     mdel -i "$img" ::/System/Data/n95fm/stations.txt > /dev/null 2>&1
     return 0
   fi
   mkdir -p "$work"
-  python3 - "$list" "$work/stations.txt" <<'PY' || return 0
-import re, sys
-out = set()
-for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+  python3 - "$list" "$work/stations.txt" "$FILES/radio" "$work/sounds" <<'PY' || return 0
+import os, re, shutil, sys
+out, sounds = set(), {}
+for line in open(sys.argv[1], encoding="utf-8-sig", errors="replace"):
+    line, _, sound = line.partition("|")
     m = re.match(r"\s*(\d{2,3})(?:[.,](\d{1,2}))?(?![\d.,])", line)
     if m:
         frac = m.group(2) or "0"
         khz = int(m.group(1)) * 1000 + int(frac) * (100 if len(frac) == 1 else 10)
         if 76000 <= khz <= 108000:
             out.add(khz)
-open(sys.argv[2], "w", newline="\n").write("".join("%d\n" % k for k in sorted(out)[:32]))
-print("NOKIAEMU: the radio finds %d stations" % len(out))
+            if sound.strip():
+                sounds[khz] = sound.strip().strip('"')
+out = sorted(out)[:32]
+folder, copies = sys.argv[3:5]
+os.makedirs(copies, exist_ok=True)
+kept = {}
+for khz, name in sounds.items():
+    src, ext = os.path.join(folder, os.path.basename(name.replace("\\", "/"))), os.path.splitext(name)[1].lower()
+    if khz not in out:
+        continue
+    if ext not in (".mp3", ".aac", ".wav"):
+        print("NOKIAEMU: the radio plays MP3, AAC and WAV files, not %s" % name)
+    elif not os.path.isfile(src):
+        print("NOKIAEMU: the radio's sound file %s is not in the folder %s" % (name, folder))
+    else:
+        dst, st = os.path.join(copies, "%d%s" % (khz, ext)), os.stat(src)
+        try:
+            if not os.path.exists(dst) or (os.stat(dst).st_size, int(os.stat(dst).st_mtime)) != (st.st_size, int(st.st_mtime)):
+                shutil.copy2(src, dst)
+            kept[khz] = dst
+        except OSError as e:
+            print("NOKIAEMU: the radio's sound file %s could not be copied: %s" % (name, e))
+for f in os.listdir(copies):
+    if os.path.join(copies, f) not in kept.values():
+        os.remove(os.path.join(copies, f))
+if kept:
+    open(os.path.join(copies, "list.txt"), "w", newline="\n").write("".join("%d %s\n" % x for x in sorted(kept.items())))
+# "sound" tells the tuner that the engine wants to know its frequency
+open(sys.argv[2], "w", newline="\n").write(("sound\n" if kept else "") + "".join("%d\n" % k for k in out))
+print("NOKIAEMU: the radio finds %d stations%s" % (len(out), ", %d with sound" % len(kept) if kept else ""))
 PY
+  [ -f "$work/sounds/list.txt" ] && RADIO=(-global "syborg-audio.radio=$work/sounds/list.txt")
   mmd -i "$img" -D s ::/System ::/System/Data ::/System/Data/n95fm > /dev/null 2>&1
   mcopy -i "$img" -o "$work/stations.txt" ::/System/Data/n95fm/ 2> /dev/null \
     || echo "NOKIAEMU: the radio stations could not be copied to the phone (is its memory full?)"
@@ -303,6 +342,13 @@ player_cache() {
       mdel -i "$img" "::/Data/$f" > /dev/null 2>&1 < /dev/null && echo "NOKIAEMU: the video player looks at its parts again ($f)"
     fi
   done
+  # its other list says for every kind of video whether the parts for it work ("is package valid =1"): all of them refused
+  # means it was made before the engine could show video, and then the first list is made from it again
+  f="$(mtype -i "$img" ::/Data/MdfPluginArchive.txt 2> /dev/null < /dev/null | tr -d ' \r')"
+  if [[ "$f" == *ispackagevalid=0* && "$f" != *ispackagevalid=1* ]]; then
+    mdel -i "$img" ::/Data/plugin_archive.txt > /dev/null 2>&1 < /dev/null
+    mdel -i "$img" ::/Data/MdfPluginArchive.txt > /dev/null 2>&1 < /dev/null && echo "NOKIAEMU: the video player looks at its parts again"
+  fi
   return 0
 }
 [ -f "$DRIVES/nvmemory.img" ] && player_cache
@@ -402,6 +448,72 @@ PY
 }
 [ -f "$DRIVES/nvmemory.img" ] && home_city
 
+# The message centre: the engine's SIM offers one (+10000000000) and a new phone takes it over at its first start. A phone
+# first started before the engine had it does not read the SIM again and would ask for the number at the next text. Its text
+# message settings are C:\Private\10202BE9\persists\1000102c.cre (key 0E = how many centres, 0D = the one in use, 1000 and 1001
+# = the first one's number and name, 1010 and 1011 the second one's): with no centre there, the SIM's is entered, as the phone
+# itself does it. A centre typed in the phone stays, and the SIM then offers that one: some phones (5800, E71, 6124) read the
+# SIM again and put its centre in place of the typed one.
+message_centre() {
+  local img="$DRIVES/nvmemory.img" work="$HOME_DIR/centre" at="::/Private/10202BE9/persists/1000102c.cre" said
+  command -v mcopy > /dev/null || return 0
+  export MTOOLS_SKIP_CHECK=1
+  mkdir -p "$work"; rm -f "$work"/*
+  mcopy -n -i "$img" "$at" "$work/old.cre" 2> /dev/null < /dev/null || return 0          # a new phone: after its first start
+  said="$(python3 - "$work" "${SPN:-Nokia}" 2> /dev/null <<'PY'
+import re, struct, sys
+work, name = sys.argv[1], sys.argv[2][:14]
+def length(b, p):                                         # of a text: 1, 2 or 4 bytes
+    if not b[p] & 1: return b[p] >> 1, p + 1
+    if not b[p] & 2: return struct.unpack_from("<H", b, p)[0] >> 2, p + 2
+    return struct.unpack_from("<I", b, p)[0] >> 3, p + 4
+def settings(b, at):                                      # their number, then each: key, flags, type, value
+    out, p = {}, at + 4
+    for _ in range(struct.unpack_from("<I", b, at)[0]):
+        key, flags, kind = struct.unpack_from("<IIB", b, p)
+        start, p = p, p + 9
+        if kind > 3 or out and key <= max(out): raise ValueError
+        if kind < 2: n = 8 if kind else 4
+        else:
+            n, p = length(b, p)
+            if not n & 1: raise ValueError
+            n >>= 1
+        if p + n > len(b): raise ValueError
+        out[key] = (b[p:p + n], b[start:p + n]); p += n
+    return out, p
+b, found = open(work + "/old.cre", "rb").read(), []
+if b[21:25] != struct.pack("<I", 0x1000102c): sys.exit(1)
+for at in range(25, len(b) - 4):                          # what precedes them varies: they are the longest list that fits
+    if 0 < struct.unpack_from("<I", b, at)[0] < 1000:
+        try:
+            s, end = settings(b, at)                      # after them: how many settings were deleted, and their keys
+            if len(b) - end == 4 + 4 * struct.unpack_from("<I", b, end)[0]: found.append((at, s, end))
+        except (ValueError, struct.error, IndexError): pass
+at, s, end = max(found, key=lambda x: len(x[1]))
+used, count = (struct.unpack("<i", s[k][0])[0] for k in (0x0d, 0x0e))
+if count > 0:
+    number = s[0x1000 + 16 * max(used, 0)][0].decode("utf-16-le")
+    if re.fullmatch(r"\+?[0-9]{3,20}", number): print(number)
+elif count == 0 and used == -1 and not any(0x1000 <= k < 0x2000 for k in s):
+    raw = {k: v[1] for k, v in s.items()}
+    changed = lambda key, kind, v: struct.pack("<IIB", key, 0x01000000, kind) + v
+    text = lambda t: bytes([len(t) * 8 + 2]) + t.encode("utf-16-le")
+    raw[0x0d], raw[0x0e] = changed(0x0d, 0, struct.pack("<i", 0)), changed(0x0e, 0, struct.pack("<i", 1))
+    raw[0x1000], raw[0x1001] = changed(0x1000, 2, text("+10000000000")), changed(0x1001, 2, text(name))    # smsp_default()
+    open(work + "/new.cre", "wb").write(b[:at] + struct.pack("<I", len(raw)) + b"".join(raw[k] for k in sorted(raw)) + b[end:])
+PY
+)" || return 0                                              # not as expected: nothing is changed, the phone asks as before
+  [ -z "$said" ] || printf 'smsc = "%s"\n' "$said" >> "$HOME_DIR/instance.toml"      # its last table is overrides.sim
+  [ -f "$work/new.cre" ] || return 0
+  mcopy -i "$img" -o "$work/new.cre" "$at" 2> /dev/null < /dev/null
+  if mtype -i "$img" "$at" 2> /dev/null < /dev/null | cmp -s - "$work/new.cre"; then
+    echo "NOKIAEMU: the phone now has the SIM card's message centre"
+  else
+    mcopy -i "$img" -o "$work/old.cre" "$at" 2> /dev/null < /dev/null                     # no room: back to what was there
+  fi
+}
+[ -n "$SIM" ] && [ -f "$DRIVES/nvmemory.img" ] && message_centre
+
 AUDIO=none
 # the 3D chip (N95 8GB, N82): host = the engine draws for it, off = the phone draws in software (much slower)
 GL="${NOKIAEMU_GL:-host}"; [ "$GL" = host ] || GL=off
@@ -447,11 +559,18 @@ JSON
   echo "NOKIAEMU: WLAN finds the networks listed in $WLANNETS"
   echo "NOKIAEMU: Bluetooth sees a computer called $BTNAME; files sent to it go to $BTINBOX"
 fi
+# the microphone: nothing is passed on when it is off, so an engine without this property starts as well
+case "$MIC" in
+  host) if [ "$AUDIO" = none ]; then echo "NOKIAEMU: the microphone needs --sound, the phone records silence"; MIC=off; fi ;;
+  tone:*) case "${MIC#tone:}" in ''|*[!0-9]*) MIC=off ;; esac ;;
+  *) MIC=off ;;
+esac
+[ "$MIC" = off ] || BT+=(-global "syborg-audio.mic=$MIC")
 echo "NOKIAEMU: starting $DEVICE (vnc :$VNC, qmp $QMP, audio $AUDIO, sim ${SIM:-none})"
 exec scripts/run-modern.sh --name nokiaemu \
   --nvmem "$DRIVES/nvmemory.img" --nvmem2 "$DRIVES/nvmemory2.img" \
   --serial-log "$HOME_DIR/serial.log" --dtb "$ROMDIR/syborg-device.dtb" "$ROMDIR/hybrid.img" \
   -vnc "127.0.0.1:$VNC" -qmp "tcp:127.0.0.1:$QMP,server=on,wait=off" \
   -audiodev "$AUDIO,id=snd0" -machine audiodev=snd0 \
-  -global "syborg-gl.backend=$GL" "${BT[@]}" \
+  -global "syborg-gl.backend=$GL" "${BT[@]}" "${RADIO[@]}" \
   -global "syborg-rtc.offset-file=$DRIVES/rtc-offset" < /dev/null

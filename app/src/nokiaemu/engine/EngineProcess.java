@@ -43,7 +43,7 @@ public final class EngineProcess {
      * What the phone is started with. simOperator null = no SIM card in the phone; gps is "lat,lon"
      * (GpsPosition.parse), null = the GPS receiver sees no satellites.
      */
-    public record Options(String simOperator, boolean sound, boolean clockNow, Path filesDir, String gps) { }
+    public record Options(String simOperator, boolean sound, boolean microphone, boolean clockNow, Path filesDir, String gps) { }
 
     /**
      * The command that takes raw pictures (width x height, 4 bytes a pixel) on its standard input and puts them
@@ -91,6 +91,10 @@ public final class EngineProcess {
             cmd.add(name.isEmpty() ? "Nokia" : name);
         }
         if (o.sound()) cmd.add("--sound");
+        if (o.sound() && o.microphone()) {            // only when the user switched it on: otherwise the engine never opens it
+            cmd.add("--mic");
+            cmd.add("host");
+        }
         if (o.clockNow()) cmd.add("--clock-now");
         String files = o.filesDir() == null ? null : wslPath(o.filesDir());
         if (files != null) {

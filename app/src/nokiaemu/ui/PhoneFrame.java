@@ -989,7 +989,8 @@ public final class PhoneFrame extends JFrame {
         view.setStatus(reset ? "Resetting phone..." : drives != null ? "Copying the phone's drives..." : "Starting phone...", List.of("This takes up to a minute.", "Right-click the phone for the menu."));
         boolean clockNow = settings.getBool("clockNow", false) || reset;
         EngineProcess.Options o = new EngineProcess.Options(
-                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true), clockNow, filesDir,
+                settings.getBool("sim", true) ? settings.get("operator", "Nokia") : null, settings.getBool("sound", true),
+                profile.has("microphone") && settings.getBool("microphone", false), clockNow, filesDir,
                 settings.getBool("gps", true) ? settings.get("gpsPosition", GpsPosition.DEFAULT) : null);
         if (profile.has("wlan") && settings.getBool("wlanNearby", false)) {
             // the phone reads the list at every search: bring it up to date while it starts
@@ -1215,7 +1216,8 @@ public final class PhoneFrame extends JFrame {
                 + "What the phone sends over Bluetooth to \"My PC\" appears in the \"bluetooth\" folder straight away.\n"
                 + "A file put in \"bluetooth-send\" is sent to the phone while its Bluetooth is on: the phone asks whether to receive it.")
                 + (!profile.has("radio") ? "" : "\n"
-                + "\"radio-stations.txt\" lists the FM stations the phone's Radio finds (read when the phone starts; there is no sound)."),
+                + "\"radio-stations.txt\" lists the FM stations the phone's Radio finds (read when the phone starts).\n"
+                + "A station can play a sound file of yours: put it in the \"radio\" folder and write \"91.3 Rock | rock.mp3\"."),
                 "Files for the phone", JOptionPane.INFORMATION_MESSAGE);
     }
 

@@ -6,7 +6,7 @@
  "engine": { "device": "nokia-n86-rm484", "wslDistro": "Ubuntu", "vncDisplay": 25, "qmpPort": 4465 },
  "art": { "width": 320, "height": 806 },
  "screen": { "x": 42, "y": 89, "w": 240, "h": 320 },
- "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing","signal"],
+ "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing","signal","microphone","clip-sound"],
  "states": [
   { "name": "closed", "label": "Slide closed", "image": "art/closed.png", "view": {"x": 0, "y": 0, "w": 320, "h": 625}, "accel": "0,1000,0" },
   { "name": "keypad", "label": "Keypad open", "image": "art/open.png", "enterKey": "f21", "leaveKey": "f22", "accel": "0,1000,0" },

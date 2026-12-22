@@ -1,23 +1,29 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 18:37",
-  now: "22 Dec, evening: four of the six jobs are finished or nearly so. Done on test phones: the message centre number (all ten phones), the video picture check, and the untried features of the E71, N82 and 6124. Still running: the home screen lost at start, the radio sound (last phones) and sound recording. Then all ten phones are built once and tested again; until then your phones are unchanged.",
+  updated: "22 Dec 2026, 23:33",
+  now: "22 Dec, 23:40: the new build is finished and tested on all ten phones. The phones can be opened again. What is left needs you: a second PC, Maps terms, the real microphone.",
   projects: [
     {
-      name: "Now: the next build of all ten phones",
-      about: "What is being worked on this afternoon. Everything here goes into the phones together, in one build.",
+      name: "Finished 22 Dec: the new build of all ten phones",
+      about: "Engine patch 0047, built into all ten phones and tested on each",
       tasks: [
-        { t: "Clips with sound on the N95 8GB and N82", s: "doing", n: "finished and confirmed by a second check, a rare sound format (wideband AMR) included; waits for the build" },
-        { t: "Video picture when a phone is turned", s: "doing", n: "second check passed on the N86, N79, 6210 and 5800 (before: stripes in 3 of 40 turns, now none); large clips on the 5800 play at normal speed; waits for the build" },
-        { t: "Home screen lost at a slow start", s: "doing", n: "fix written for all ten phones and held against a 30-second delay, but on the E61 a call can go wrong with it after a hung sound file, and one N95 test contradicts another: both being settled" },
-        { t: "Message centre number from the SIM", s: "doing", n: "all ten phones send their first text without asking, on test engines; a number you typed yourself stays; waits for the build" },
-        { t: "Sound of the FM radio", s: "doing", n: "a station can be given a sound file of yours, heard while the phone is tuned to it. N73, E71 and N82 play it; the last phones are being tested" },
-        { t: "AMR sound files on the E61 and N73", s: "doing", n: "they sound and end properly on test engines; waits for the build" },
-        { t: "Microphone: sound in recordings and clips", s: "doing", n: "recording works on the first test phones (a test tone instead of a microphone); more phones being tried. Your real microphone stays off until you switch it on" },
-        { t: "Lost sound and volume keys (E71, 6124, N82, N95 8GB)", s: "doing", n: "found today: the E71 and 6124 lost about a fifth of all music, and on all four the volume keys did nothing. Both fixed on test engines; waits for the build" },
-        { t: "Gallery photos on the N82 and N95 8GB; Music player on the 6124", s: "doing", n: "found today: photos showed as crossed-out icons and the 6124 player closed itself. Both fixed on test engines; waits for the build" },
-        { t: "Camera picture flashes pink while the N95 8GB records", s: "doing", n: "much weaker on the N95 8GB and N82 now, but not gone: a very short dark blink is left; waits for the build" },
-        { t: "Build into all ten phones, test each again, put it on GitHub", s: "todo", n: "when the jobs above are done; the phones have to be closed for it" }
+        { t: "Clips with sound on the N95 8GB and N82", s: "done", n: "finished and confirmed by a second check" },
+        { t: "Video picture when a phone is turned", s: "done", n: "clean on the N86, N79, 6210 and 5800 (before: stripes in 3 of 40 turns, now none)" },
+        { t: "Home screen lost at a slow start", s: "done", n: "settled: the longer waiting time counts only for the first 15 minutes after a start, so a program that hangs later is still closed" },
+        { t: "Message centre number from the SIM", s: "done", n: "new phones send their first text without asking; phones used before get the number at their next start (contacts, calls and messages checked: still there); a number you typed yourself stays. In the next build" },
+        { t: "Sound of the FM radio", s: "done", n: "works on all nine phones with a radio: name a sound file of yours in the station list (README, Sound for the radio)" },
+        { t: "AMR sound files on the E61 and N73", s: "done", n: "they sound and end properly, and calls afterwards work" },
+        { t: "Microphone: sound in recordings and clips", s: "done", n: "Voice recorder records sound on eight phones, video clips on six (checked with a test tone). A switch for the PC's microphone is in Controls, off by default. Silent: recordings of the E61 and N73, clips of the N95 8GB and N82" },
+        { t: "Lost sound and volume keys (E71, 6124, N82, N95 8GB)", s: "done", n: "fixed on all four; music follows the volume keys now" },
+        { t: "Gallery photos on the N82 and N95 8GB; Music player on the 6124", s: "done", n: "both fixed" },
+        { t: "Camera picture flashes pink while the N95 8GB records", s: "done", n: "much weaker, not gone: a very short dark blink is left" },
+        { t: "Found by the testers: music volume keys", s: "done", n: "fixed: every step works on all ten phones, down to silence and back to full (measured on each)" },
+        { t: "Found by the testers: clips with sound on the E71 and 6124", s: "done", n: "fixed: clips run with picture, sound and time on both; the Voice recorder counts" },
+        { t: "Found by the testers: recording", s: "done", n: "fixed: recorded with two pauses on both phones, nothing crashed, picture and sound equally long. On a very busy PC an E71 clip can lose about a second of sound" },
+        { t: "Found by the testers: N73 and E61 start a paused song again", s: "done", n: "fixed: a paused song goes on from where it stopped, also after a call" },
+        { t: "Found by the testers: N86 clips without picture on a phone used before", s: "done", n: "fixed: a new clip played with picture and sound on a phone used before" },
+        { t: "Found by the testers: times of files copied from the PC", s: "done", n: "showed two hours ahead; corrected in the start script and checked on five phones" },
+        { t: "Build into all ten phones, test each again, put it on GitHub", s: "done", n: "done: all ten built and tested; engine patch 0047 is on GitHub" }
       ]
     },
     {
@@ -39,14 +45,14 @@ window.BOARD = {
       name: "Nokia N79",
       about: "Asked 22 Dec with a picture. Type RM-348, firmware 30.019 (S60 3rd Edition FP2). Boots to the home screen on a test engine; an incoming call rings, is answered and ended. Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice. Calls, texts, battery, SIM, both cameras, video recording, GPS, WLAN, Bluetooth, radio, Java and Symbian apps and typing work, each checked twice. Since then: a call while it is still starting waits and then rings, the screen turns with the phone, the operator name shows, its own clips and clips with sound play on it, README and setup script are in.",
       tasks: [
-
+        { t: "Menu did not react after a start", s: "todo", n: "seen once in three starts, on a PC very short of memory: the first menu ignored the arrow keys for over a minute, afterwards it was fine. Cause not found" }
       ]
     },
     {
       name: "Nokia N86 8MP",
       about: "Asked 22 Dec with a picture. Type RM-484, firmware 20.115 (S60 3rd Edition FP2, slider with number keys below and media keys above). Done 22 Dec: the phone window from your picture with pressable keys, in the phone list, checked twice. Both slides, calls, texts, battery, SIM, 8 megapixel photos, video recording, music player with its keys, GPS, WLAN, Bluetooth, radio, Java apps and typing work, each checked twice. Since then: early calls wait and ring, the operator name shows, its clips play on it, README and setup script are in.",
       tasks: [
-        { t: "Video picture when the phone is turned during playing", s: "doing", n: "fix written, being checked: see the first card" }
+        { t: "Video picture when the phone is turned during playing", s: "done", n: "fixed (engine patch 0047)" }
       ]
     },
     {
@@ -61,7 +67,7 @@ window.BOARD = {
       name: "More phones at once, webcam and microphone",
       about: "Asked 21 Dec: run several phones (also the same model more than once), give each its own number, call and text between them; the PC's webcam as the phone's live camera; the PC's microphone as the phone's. Finished and taken off the board: 5 items.",
       tasks: [
-        { t: "PC microphone as the phone's microphone", s: "doing", n: "being tried since today: see the first card. Until then the microphone can only be recorded during a call (Controls - Calls)" }
+        { t: "PC microphone as the phone's microphone", s: "done", n: "switch in Controls, off by default. Checked with a test tone; the real microphone is yours to try" }
       ]
     },
     {
@@ -92,19 +98,19 @@ window.BOARD = {
       tasks: [
         { t: "SIM removal without any restart", s: "blocked", n: "not possible on the real phone either (SIM under the battery); would need the firmware's own SIM-change notice decoded" },
         { t: "Proximity sensor", s: "blocked", n: "the real N95 8GB has none, so there is nothing to add" },
-        { t: "FM radio sound", s: "doing", n: "the tuner works but is silent; see the first card" },
-        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" },
-        { t: "Home screen lost when the PC is very busy at the start", s: "doing", n: "fix written, two doubts being settled: see the first card" }
+        { t: "FM radio sound", s: "done", n: "plays the sound files you name in the station list" },
+        { t: "Clips with a sound track", s: "done", n: "play with sound" },
+        { t: "Home screen lost when the PC is very busy at the start", s: "done", n: "fixed: longer waiting time for the first 15 minutes after a start" }
       ]
     },
     {
       name: "Nokia 5800 XpressMusic",
       about: "Touch-screen phone, firmware 31.0.101 (Symbian 9.4, S60 5th Edition). Finished and taken off the board: 26 items.",
       tasks: [
-        { t: "Message-centre number set from the start", s: "doing", n: "decoded, works on a test engine: see the first card" },
-        { t: "Sound in video clips", s: "doing", n: "clips record without sound; see the first card" },
+        { t: "Message-centre number set from the start", s: "done", n: "comes from the SIM; a number you typed stays in use" },
+        { t: "Sound in video clips", s: "done", n: "clips record with sound" },
         { t: "Maps past the service terms", s: "todo", n: "Maps opens; its terms are yours to accept. Outgoing calls, battery, video and typing checked 22 Dec" },
-        { t: "Large clips with sound play too slowly", s: "doing", n: "at normal speed on the test build, being checked: see the first card" }
+        { t: "Large clips with sound play too slowly", s: "done", n: "fixed: a 320x240 H.264 clip runs at normal speed (15 s of clip in 15 s)" }
       ]
     },
     {
@@ -133,7 +139,7 @@ window.BOARD = {
       about: "Two phones running at the same time call and text one another. Finished and taken off the board: 9 items. E71 with N73 and N82 with 6124 checked both ways 22 Dec. A call or text to a phone that is still starting waits for it.",
       tasks: [
         { t: "Try it through the app windows themselves", s: "todo", n: "the checks ran on test engines with the same exchange code, not by clicking in the phone windows" },
-        { t: "SIM supplies the message centre number", s: "doing", n: "works on nine phones on a test engine: see the first card" },
+        { t: "SIM supplies the message centre number", s: "done", n: "works on all ten phones, also on phones used before" },
         { t: "Voice between the phones", s: "blocked", n: "call audio goes through the phones' signal-processor chip, which is not emulated" }
       ]
     },
@@ -142,8 +148,8 @@ window.BOARD = {
       about: "Asked 21 Dec: add the N82 from the firmware in the Nokia folder, with the product photo as its skin. Finished and taken off the board: 15 items. Calls and texts both ways, WLAN browsing, pairing, radio, typing, signal bars, video recording and Maps start since 22 Dec. Files go both ways and sound works (checked 22 Dec).",
       tasks: [
         { t: "Keys lock by themselves after a while", s: "todo", n: "the phone's own autolock setting is on by default; unlock with left selection key then *. Could be switched off for new phones" },
-        { t: "Message-centre number set from the start", s: "doing", n: "decoded, works on a test engine: see the first card" },
-        { t: "Clips with a sound track", s: "doing", n: "finished and checked, waits for the build: see the first card" }
+        { t: "Message-centre number set from the start", s: "done", n: "comes from the SIM; a number you typed stays in use" },
+        { t: "Clips with a sound track", s: "done", n: "play with sound (AAC and AMR)" }
       ]
     }
   ]

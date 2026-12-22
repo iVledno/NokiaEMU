@@ -6,7 +6,7 @@
  "engine": { "device": "nokia-e71-rm346@200.21.118", "wslDistro": "Ubuntu", "vncDisplay": 4, "qmpPort": 4444 },
  "art": { "width": 392, "height": 758 },
  "screen": { "x": 38, "y": 125, "w": 320, "h": 240 },
- "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing","qwerty","signal"],
+ "features": ["sms","camera","gps","wlan","bluetooth","radio","install","typing","qwerty","signal","microphone","clip-sound"],
  "unlock": "fn",
  "states": [
   { "name": "upright", "label": "Held upright", "image": "art/phone.png" }

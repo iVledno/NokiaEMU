@@ -6,7 +6,7 @@
  "engine": { "device": "nokia-6121c-rm308", "wslDistro": "Ubuntu", "vncDisplay": 2, "qmpPort": 4442 },
  "art": { "width": 374, "height": 822 },
  "screen": { "x": 61, "y": 101, "w": 240, "h": 320 },
- "features": ["sms","camera","bluetooth","radio","install","typing","signal"],
+ "features": ["sms","camera","bluetooth","radio","install","typing","signal","microphone","clip-sound"],
  "unlock": "star",
  "states": [
   { "name": "upright", "label": "Held upright", "image": "art/phone.png" },

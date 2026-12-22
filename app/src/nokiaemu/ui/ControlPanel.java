@@ -93,7 +93,7 @@ final class ControlPanel extends JDialog {
         }
         root.add(section(apps()));
         root.add(Box.createVerticalStrut(10));
-        root.add(section(soundAndClock()));
+        root.add(section(soundAndClock(profile)));
         root.add(Box.createVerticalStrut(10));
         root.add(section(slide(profile)));
         root.add(Box.createVerticalStrut(10));
@@ -615,7 +615,7 @@ final class ControlPanel extends JDialog {
         return p;
     }
 
-    private JPanel soundAndClock() {
+    private JPanel soundAndClock(PhoneProfile profile) {
         JPanel p = column();
         p.add(Theme.heading("Sound and clock  *"), wide(0));
         JCheckBox sound = Theme.check("Play the phone's sound on this PC");
@@ -624,6 +624,14 @@ final class ControlPanel extends JDialog {
             settings.set("sound", sound.isSelected());
             needsRestart();
         });
+        JCheckBox mic = Theme.check("The phone's recorders hear this PC's microphone");
+        mic.setSelected(settings.getBool("microphone", false));
+        mic.setEnabled(sound.isSelected());           // the engine reaches the microphone the way its sound goes
+        mic.addActionListener(e -> {
+            settings.set("microphone", mic.isSelected());
+            needsRestart();
+        });
+        sound.addActionListener(e -> mic.setEnabled(sound.isSelected()));
         JButton clock = Theme.button("Set the phone's clock to the PC's", false);
         clock.addActionListener(e -> {
             settings.set("clockNow", true);
@@ -633,7 +641,13 @@ final class ControlPanel extends JDialog {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         row.setOpaque(false);
         row.add(clock);
-        p.add(row, wide(2));
+        int y = 2;
+        if (profile.has("microphone")) {
+            p.add(mic, wide(y++));
+            p.add(Theme.muted("<html>For Voice recorder" + (profile.names("clip-sound") ? " and the sound of video clips" : "")
+                    + ". Off, they record silence. The microphone is<br>opened only while the phone records; calls do not use this switch.</html>"), wide(y++));
+        }
+        p.add(row, wide(y));
         return p;
     }
 
@@ -680,7 +694,7 @@ final class ControlPanel extends JDialog {
             return p;
         }
         JLabel l = Theme.muted("<html>The engine cannot do these yet, so there is nothing to switch:<br>"
-                + (profile.has("camera") ? "sound in video clips · " : "") + (profile.has("radio") ? "the sound of the FM radio ·<br>" : "")
+                + (profile.has("camera") && !profile.names("clip-sound") ? "sound in recorded video clips ·<br>" : "")
                 + "the phone's own volume and mute in calls ·<br>"
                 + (profile.states.stream().anyMatch(s -> s.accel() != null) ? "" : "turning the phone (accelerometer) ·<br>")
                 + "Bluetooth headsets and the PC's own Bluetooth (files go to and from a virtual \"My PC\") ·<br>"

@@ -51,7 +51,7 @@ This table is the Nokia N95 8GB.
 | Maps and 3D | the Maps application opens (globe, map view, jump to the GPS position); the phone's 3D chip (PowerVR MBX) is stood in for: the phone's OpenGL ES calls are drawn by the emulator on the PC, so the Multimedia menu's wheel turns at about 17 pictures a second (3 to 4 when the phone draws it itself). `NOKIAEMU_GL=off` in WSL switches that off. Nokia's map servers are long gone, so answer "No" to going online: only the built-in globe is there |
 | Bluetooth | switches on (Tools – Bluetooth; the first time the phone asks you to give it a name). A search finds one virtual device, a computer called "My PC", which pairs with any passcode and then stays in Paired devices. Files the phone sends to it (for example Gallery – Options – Send – Via Bluetooth) appear in `phone-files/bluetooth` straight away, while the phone runs. A file you put in `phone-files/bluetooth-send` is sent to the phone while its Bluetooth is on: the phone asks "Receive message via Bluetooth from My PC?" and puts it in the Messaging inbox |
 | WLAN | the phone's own WLAN software works: it searches (select the *WLAN* line on the home screen), finds two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), connects, and the browser and other apps go online through the PC's connection, with no SIM needed. The networks are listed in `phone-files/wlan-networks.json`, which you can edit (name, open or WPA2, key, signal strength); changes apply at the phone's next search. *Controls → WLAN → Show the WLAN networks around this PC* adds the networks Windows sees (real names and signal, 2.4 GHz only, as the N95's radio): they are copies that go online through the PC, and a protected one opens with the key set in Controls, not its real key – keys stored in Windows are never read. Windows lists networks only when its Location services are on |
-| FM radio | the phone's own Radio application (Visual Radio) works against a virtual tuner: choose the region *Other* at the first start, then the search buttons find the next station, and *Options – Save station* keeps it. The stations are yours to choose: `phone-files/radio-stations.txt`, one a line as "91.3 any name" (MHz), read when the phone starts; without it seven built-in stations from 88.5 to 106.7 MHz. **There is no sound** – the real radio's audio goes through the phone's signal-processor chip, which is not emulated (engine patch 0029) |
+| FM radio | the phone's own Radio application (Visual Radio) works against a virtual tuner: choose the region *Other* at the first start, then the search buttons find the next station, and *Options – Save station* keeps it. The stations are yours to choose: `phone-files/radio-stations.txt`, one a line as "91.3 any name" (MHz), read when the phone starts; without it seven built-in stations from 88.5 to 106.7 MHz. A station plays a sound file of yours (see *Sound for the radio*; engine patches 0029 and 0047) |
 | TV-out | *TV-out window* in the phone's right-click menu opens a "television": the phone's screen large on black, turning with the phone (the landscape slide position fills it). Double-click or F11 for full screen, R turns the picture by hand (the Camera draws sideways on an upright phone). The picture is taken on the PC side: the phone is not told a cable is in, so its *TV-out* settings (PAL/NTSC, aspect) change nothing |
 | Power key | F4: a short press opens the phone's own list (*Switch off!* and the profiles); *Switch off!* shuts the phone down |
 | Clock | can be set to the PC's date and time |
@@ -73,7 +73,6 @@ time Camera is opened. The setting is remembered: with the box ticked, the webca
   "this phone has no place for a live picture yet".
 - Works on every phone with a camera: seen on the N95 8GB, N82, 5800, E71, 6124 classic, N73, N79, N86 and 6210
   Navigator (viewfinder).
-- Recorded video clips take the same moving picture, still without sound.
 - Needs engine patch 0036 (run `engine\setup.sh` again: it rebuilds the phone images).
 
 How it works: a running phone has its memory open, so no file can be copied to it. `engine/camlive.py`
@@ -85,17 +84,49 @@ Checked on test engines with a moving test pattern in place of a real webcam (th
 switched on for the check): N95 8GB viewfinder followed the pattern's seconds counter and the photo
 showed the pattern; the 5800's viewfinder followed it too, there through the app's own webcam code. The N73, N82, E71, 6124, N79 and N86 were tried the same way later.
 
+## Sound for the radio
+
+A station is silent until you give it a sound file. Put the file into the folder `radio` beside the phone's
+`radio-stations.txt` (N95 8GB: `phone-files/radio`, the others `phone-files/<phone>/radio`) and add its name to the
+station's line, then restart the phone:
+
+    91.3 Rock | rock.mp3
+
+- MP3, AAC (`.aac`) and WAV files; M4A, OGG and FLAC are not read. At most 32 stations. Only the file's name counts.
+- The file plays over and over while the radio is on that station, follows the phone's volume and mute, stops while a call
+  rings or runs, and comes back after it.
+- Works on all nine phones with a radio (engine patch 0047; the E61 has none).
+
+## Microphone
+
+*Controls – Sound and clock – The phone's recorders hear this PC's microphone* (off at first; restart the phone after
+switching it) is for *Voice recorder* and for the sound of video clips. Off, they record silence. The microphone is opened
+only while the phone records. Calls do not use this switch: they have their own in *Controls – Calls*.
+
+- Voice recorder: N95 8GB, N82, 5800, E71, 6124 classic, 6210 Navigator, N79, N86. Clips: the same without the N95 8GB and N82.
+- Checked with a generated test tone. The PC's real microphone was not switched on for the check.
+- Clips of the N79, N86, 5800 and 6210 Navigator come out twice as loud as what went in: speak softly or turn the microphone down in Windows.
+- A recording can be paused and continued, and picture and sound of a clip are equally long. On a very busy PC a clip of the
+  E71 can lose about a second of its sound.
+
+## Music
+
+The volume keys change the loudness of music step by step on all ten phones, down to silence and back. The 5800, 6210
+Navigator, N79 and N86 take 4 dB a step (the table in their own firmware) and the others 1.5 dB, so the lowest steps of the
+first four are very quiet, and their ringing tone follows its own volume setting too. A paused song goes on from where it
+stopped, also after a call.
+
 ## What does not work (engine limits)
 
 - **The phone's own call audio**: the voice in a call is played by the PC app (see above), so the phone's volume keys,
   loudspeaker and mute do not change it, and the microphone is only recorded, not heard by anyone.
-- **Sound in recorded video clips.** The phone's signal-processor chip codes it, and that chip is not emulated. Clips are
-  recorded without sound whatever the Camera's setting says.
+- **Sound in recorded video clips of the N95 8GB and N82**: they are recorded without sound whatever the Camera's setting
+  says. The other phones that record clips record sound too.
+- **Recorded speech on the E61 and N73**: their recorder works and saves a file, but the file is silent.
 - **Some videos on the phone.** Every phone plays the clips it recorded itself (engine patch 0046), except the N73, which
   cannot record any here. Clips with a sound track, copied to the phone, play to the end on the 5800, 6210 Navigator
-  and N79 (a larger H.264 one runs too slowly on the 5800). On the N95 8GB and N82 a clip with AAC sound plays
-  silently, and longer ones stand on the first picture for some seconds; a clip with AMR sound stops the player (the
-  menu key leaves it); H.264 clips do not play.
+  and N79. Since engine patch 0047 a 320×240 H.264 clip runs at normal speed on the 5800, and the N95 8GB and N82 play
+  clips with their sound (AAC, AMR and wideband AMR).
 - Bluetooth **headsets** and the PC's own Bluetooth radio: the phone only knows the virtual "My PC" (search, pair,
   files both ways).
 - WLAN: the phone never talks to a real access point – every network, also a copy of one around the PC, is
@@ -130,17 +161,17 @@ Its firmware is added to an installed engine with `bash engine/setup-5800.sh /mn
 | Lock switch | L locks the touch screen and keys, L again unlocks |
 | Power key | F4: a short press opens the phone's own list (*Switch off!*, *Lock screen and keys*, and the profiles General, Silent, Meeting, Outdoor, Pager, Offline). Choosing a profile changes it; *Switch off!* shuts the phone down and the app says the phone was switched off |
 | Proximity sensor | *Controls → Proximity sensor*: tick "Something covers the sensor" during a call and the phone turns its light off and stops taking touches, as at your ear; untick and it comes back (engine patch 0018). The emulator keeps showing the picture while the phone's light is off |
-| Camera | the phone's own Camera app (PC key Ctrl+C, or *Camera* in the menu): live viewfinder, the toolbar and settings, photos (3.2 megapixels, 2048×1536) with the after-shot screen, *Video mode* with MP4 clips (640×352, without sound), their preview, and playing them in the Gallery, and *Options → Use secondary camera* for the front camera. It sees the same pictures as the N95's: the newest one in `phone-files/5800-xm/camera` (front: `camera-front`), or a drawn landscape. Photos and clips are copied to `phone-files/5800-xm/from-phone` at the next start (engine patch 0023). The front camera takes 320×240 photos with its on-screen button (the side key does not shoot there). Zoom and the picture settings (colour tone, contrast, ...) are accepted but do not change the picture; a clip with the front camera was not tried |
+| Camera | the phone's own Camera app (PC key Ctrl+C, or *Camera* in the menu): live viewfinder, the toolbar and settings, photos (3.2 megapixels, 2048×1536) with the after-shot screen, *Video mode* with MP4 clips (640×352, with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047)), their preview, and playing them in the Gallery, and *Options → Use secondary camera* for the front camera. It sees the same pictures as the N95's: the newest one in `phone-files/5800-xm/camera` (front: `camera-front`), or a drawn landscape. Photos and clips are copied to `phone-files/5800-xm/from-phone` at the next start (engine patch 0023). The front camera takes 320×240 photos with its on-screen button (the side key does not shoot there). Zoom and the picture settings (colour tone, contrast, ...) are accepted but do not change the picture; a clip with the front camera was not tried |
 | GPS | as on the N95: the phone's GPS receiver has a fix at the place set in *Controls → GPS position* (applies when the phone restarts). Checked in *Applications → Location → GPS data → Position*: latitude, longitude, accuracy and altitude (engine patch 0024) |
 | Maps | the Maps application starts, draws its map view and asks for Nokia's terms to be accepted (answer "No" to going online: the map servers are long gone). Nothing behind the terms screen was checked on this phone |
 | WLAN | as on the N95: *Settings → Connectivity → Wireless LAN* opens the WLAN wizard, which finds the two virtual networks, "Nokia Emulator" (open) and "Nokia Emulator WPA2" (key `nokiaemu`), and connects to either; *Start web browsing* then loads pages through the PC's internet connection (engine patch 0025). Checked: both networks connect, and the phone's start page address came back from the internet and was shown. One test page (example.com) made the phone's browser close itself; other pages were not tried |
 | Bluetooth | *Settings → Connectivity → Bluetooth*: switches on (tap the switch once), *Options → New paired device* finds "My PC" and pairs with a passcode; a file dropped in `phone-files/5800-xm/bluetooth-send` arrives in Messaging – Inbox, and a photo sent from Gallery (*Send → Via Bluetooth*) arrives in `phone-files/5800-xm/bluetooth` (engine patch 0028; checked on the test engine, not through the app window) |
-| FM radio | *Music → Radio*: choose the region *Other*, answer *Yes* to the automatic scan, and it finds and saves the stations of the list; the next/previous buttons step through them (engine patch 0029). No sound |
+| FM radio | *Music → Radio*: choose the region *Other*, answer *Yes* to the automatic scan, and it finds and saves the stations of the list; the next/previous buttons step through them (engine patch 0029). Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Battery, clock, sound | the same controls as the N95 (not each checked on this phone yet) |
 | Installing apps | Java and Symbian apps install both ways: sent over Bluetooth, from *Messaging – Inbox*, and put on the memory card at the next start, from *File mgr. – Installed files* (see *Installing apps*; engine patches 0031 and 0034) |
 | Files, phone state, screenshots, TV-out | as on the N95; its files are exchanged through `phone-files/5800-xm` |
 
-Not working on the 5800 yet: video clips have no sound, and the radio is silent; some things take
+On the 5800 some things take
 seconds, the dialler most of all.
 
 ## Nokia N73
@@ -163,7 +194,7 @@ this older phone needs to start at all (engine patch 0019) and the one its app i
 | Keys | soft keys, Menu, navigation and Select, Call, End, the digits, * and #, C and Multimedia (opens the music player) all act on the phone. Power (F4) opens the phone's list (*Switch off!*, *Lock keypad* and the profiles). The pencil key (F1 or E) is sent; what it does in a text box was not checked. The volume keys were not checked |
 | SIM card | with the SIM in, the phone starts in its normal profile (engine patch 0021). The app tells the phone a full signal, so the bars show, and the operator's name stands on the home screen (engine patch 0046) |
 | Calls | an incoming call rings with the caller's number, Call answers it, End ends it; an unanswered one is listed as missed. Dialling a number and Call starts an outgoing call, which connects when the other side answers. The other side's voice was not checked on this phone |
-| Text messages | an incoming text shows *1 new message* and opens with its sender and text (engine patch 0021); a text written on the phone is sent (it asks for a message centre number the first time) |
+| Text messages | an incoming text shows *1 new message* and opens with its sender and text (engine patch 0021); a text written on the phone is sent |
 | Clock | *Set the phone's clock to the PC's* works: the home screen showed the PC's date |
 | Sound | with sound on, the phone opens its sound output to the PC and played its ring tone into it. Nobody listened to it |
 | Files | a file put in `phone-files/n73/to-phone` was in the phone's memory card (*File manager → Other*) after the next start and opened there |
@@ -172,7 +203,7 @@ this older phone needs to start at all (engine patch 0019) and the one its app i
 | Battery | the bars follow the slider (1 bar at 15 %, full at 100 %) and run while the charger is in. The phone ignored the modem's battery message until it carried a count of its parts, which newer phones do not read (engine patch 0035) |
 | Camera | works since engine patch 0043. The N73 has a sliding lens cover: right-click – Slide – *Lens cover open* starts the Camera with the main camera (viewfinder on its side, photos 2048×1536); closing the cover ends it. With the cover closed, *Camera* from the menu uses the front camera (since 22 December 2026 the picture shown after the photo is whole; before, only its top left part was). **Video clips are not possible**: this firmware leaves the encoding to a chip the engine does not have ("Hardware failure") |
 | Bluetooth | *Tools – Bluetooth*: switches on, finds and pairs with *My PC* (any passcode), files both ways |
-| FM radio | *Applications – Radio* (region *Other*): the search finds the stations of the stations file and saves them. No sound. Infrared was not tried |
+| FM radio | *Applications – Radio* (region *Other*): the search finds the stations of the stations file and saves them. Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*). Infrared was not tried |
 | Typing | letters and punctuation typed on the PC go into the open text box, as on the N95 (engine patch 0022; see *Typing*). Checked in a new contact's name: small letters, capitals, space, `. , - ; = / ' ? @` and a held digit. Pasting and Enter were not checked on this phone. The pencil key is F1 or Ctrl+E, Multimedia Ctrl+M |
 | GPS, WLAN | the N73 has neither |
 
@@ -200,7 +231,7 @@ Its firmware is added to an installed engine with `bash engine/setup-n82.sh /mnt
 | GPS | GPS data – Position shows the position set in Controls |
 | WLAN | WLAN wizard lists the networks of the PC side; the browser loaded a page over the open one |
 | Bluetooth | switches on, finds and pairs with *My PC*; a file sent from the PC is offered and lands in the Inbox. Sending from the phone was not tried |
-| FM radio | *Music – Radio* (region *Other*): the search finds the stations of the stations file. No sound, as on the others |
+| FM radio | *Music – Radio* (region *Other*): the search finds the stations of the stations file. Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, asked its questions and finished with "Installation complete"; it is in Applications. A Symbian app put on the memory card at the next start installed from *File mgr. – memory card – Installs* and is listed in App. manager (phone date set back for its old certificate). A Java app installs that way too |
 | Typing | letters typed on the PC go into the open text box |
 | 3D graphics | the 3D chip is stood in for as on the N95 8GB: the Multimedia menu turns at about 17 pictures a second |
@@ -236,12 +267,12 @@ test engine on 21 Dec 2026.
 | Typing | letters, capitals, digits and `. , ' @ ; - # ! " + * ? % ( ) = :` typed on the PC go into the open text box (see *Typing*); checked in a text message, also through the app window |
 | Battery | the bars beside the battery sign follow the slider (1 bar at 15 %, 4 at 55 %, 7 at 100 %; checked with the engine of patch 0035) and run while *Charger connected* is on |
 | Clock, sound, files, phone state | not checked on this phone |
-| Camera | the Camera app shows the viewfinder with the test picture and takes a photo, which is saved on the memory card (*Images*). Video clips are recorded and play on the phone, without sound (engine patch 0043). The front camera was not tried on this phone (engine patch 0027) |
+| Camera | the Camera app shows the viewfinder with the test picture and takes a photo, which is saved on the memory card (*Images*). Video clips are recorded and play on the phone (engine patch 0043), with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047). The front camera was not tried on this phone (engine patch 0027) |
 | GPS | *GPS data – Position* shows the latitude and longitude set in Controls, with accuracy and altitude. Maps starts and stops at Nokia's service terms, which are yours to accept |
 | WLAN | the phone finds the two test networks; the open one connects and the browser loaded a web page over it. The network with a key (WPA2) connects too, and a page loaded over it |
 | Bluetooth | switches on (the phone asks for its name the first time), finds *My PC* and pairs with it with a passcode; a file dropped for the phone arrives in Messaging – Inbox, and a picture sent from Gallery arrives on the PC side. The Bluetooth driver needed two changes for this phone (patch 0027) |
 | Installing apps | a Java app sent over Bluetooth opened the installer from the Inbox, installed to the phone memory, is listed in *Installations* and starts. A Symbian app put on the memory card at the next start installed from *Office – File mgr. – memory card – Installs*, after *Software installation* was set to *All* (see *Installing apps*) |
-| FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). No sound, as on the other phones (engine patch 0029) |
+| FM radio | *Media → Radio* opens, asks for the region once (choose *Other*), and the search buttons find the stations of the list (87.50 → 88.50 → 91.30 MHz in the check). (engine patch 0029). Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 
 ## Nokia 6124 classic
 
@@ -264,9 +295,9 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6124.s
 | SIM card | with the SIM in, *3G* and the signal bars are shown |
 | Calls | an incoming call rings with the caller's number, Call answers, End hangs up; its number among the open phones is 0722006124 |
 | Text messages | an incoming text arrives in the Inbox with the sender's number; a text written on the phone is sent (*New SMS* on the home screen) |
-| Camera | the Camera (right soft key on the home screen) shows the viewfinder and takes a photo; with the PC's webcam switched on in Controls it shows the live picture (tried with a moving test pattern, not a real webcam). The Camera turns the picture on its side, as on the real phone: choose *Turned on its side* for the window. Video clips are recorded and play on the phone, without sound (engine patch 0043) |
+| Camera | the Camera (right soft key on the home screen) shows the viewfinder and takes a photo; with the PC's webcam switched on in Controls it shows the live picture (tried with a moving test pattern, not a real webcam). The Camera turns the picture on its side, as on the real phone: choose *Turned on its side* for the window. Video clips are recorded and play on the phone (engine patch 0043), with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047) |
 | Bluetooth | switches on; a file put in `bluetooth-send` is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox |
-| FM radio | *Media – Radio* opens, the tuner seeks and finds the stations of the stations file (88.5 MHz found). No sound |
+| FM radio | *Media – Radio* opens, the tuner seeks and finds the stations of the stations file (88.5 MHz found). Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Install apps | a Java app sent over Bluetooth installs from the Inbox and appears in *Applications – My own*. A Symbian `.sis` and the next-start route were not tried |
 | Battery | the level set in Controls shows in the battery bars |
 | Not there | no GPS and no WLAN (the real phone has neither). Sound was not checked |
@@ -294,9 +325,9 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-6210.s
 | Text messages | an incoming text arrives (envelope on the home screen). Sending one was not tried |
 | GPS | *Applications – GPS data – Position* shows the position set in Controls (latitude, longitude, altitude, accuracy). Maps starts and stops at Nokia's service terms, which are yours to accept. The compass chip has a stand-in (engine patch 0043) that Maps switches on; no heading was seen on the screen yet |
 | Bluetooth | switches on; a file put in `bluetooth-send` is offered ("Receive message via Bluetooth from My PC?") and lands in the Inbox, and a picture sent from the phone arrives on the PC. A sender refused with "block all future requests" is on the phone's own *Blocked devices* list |
-| FM radio | *Applications – Radio* opens, the tuner seeks and finds the stations of the stations file. No sound |
+| FM radio | *Applications – Radio* opens, the tuner seeks and finds the stations of the stations file. Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Battery | the level set in Controls shows in the battery bars |
-| Camera | the Camera app (*Applications – Camera*): live viewfinder and photos (3.2 megapixels, 2048×1536). It turns the picture on its side, as on the real phone: right-click – *Turned on its side*. Needed engine patch 0041 (the app's second camera handle has to be confirmed before the first one is switched on). *Video mode* records clips (640×480, without sound), and they play from the Gallery |
+| Camera | the Camera app (*Applications – Camera*): live viewfinder and photos (3.2 megapixels, 2048×1536). It turns the picture on its side, as on the real phone: right-click – *Turned on its side*. Needed engine patch 0041 (the app's second camera handle has to be confirmed before the first one is switched on). *Video mode* records clips (640×480, with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047)), and they play from the Gallery |
 | Install apps | a Java app queued in *Install apps* (next start) is on the memory card under *Office – File mgr. – Memory card – Installed files*; opening it installs it and it starts ("Hello Emulator"). The card is 1900 MB: with an empty 1 GB card the phone's installer crashed (its firmware cannot show 1000–1023 MB free). An older 1 GB card is moved into a larger one at the next start. A file sent over Bluetooth right after switching Bluetooth on was refused twice before 22 December 2026 (the PC now offers it again until the phone is ready); .sis files were not tried |
 | Turning the phone | right-click – *Turned on its side* tells the phone's accelerometer, and the screen turns with it after a few seconds, arrow keys included (*Sensors* is on from the start, since 22 December 2026) |
 | Not tried | sound |
@@ -321,17 +352,17 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-n79.sh
 | Start | the first-start questions (region, time, date), then the home screen, one to two minutes after switching on |
 | Keys | every key on the picture, and on the PC keyboard; Power F4, Volume F11/F12, Camera Ctrl+C, Multimedia Ctrl+M |
 | Lens cover | right-click – *Lens cover open* starts the Camera, closing it ends it. The camera key opens the cover first |
-| Calls and text messages | in and out, with the caller's number; a sent text asks for a message centre number the first time |
+| Calls and text messages | in and out, with the caller's number |
 | SIM card, battery | in or out; *3G* and the bars; the battery bars follow Controls. The operator's name shows on the home screen (engine patch 0046) |
-| Camera | viewfinder and photos (2592×1944) with the main camera, 320×240 with the front camera (take those with Select, not the camera key), the live webcam picture, and video clips (640×480, without sound), which play in *Photos* |
+| Camera | viewfinder and photos (2592×1944) with the main camera, 320×240 with the front camera (take those with Select, not the camera key), the live webcam picture, and video clips (640×480, with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047)), which play in *Photos* |
 | GPS | *Tools – Connectivity – GPS data* shows the position set in Controls. Maps starts and stops at Nokia's service terms, which are yours to accept |
 | WLAN | *Tools – WLAN wiz.* finds both virtual networks, joins the open one and the WPA2 one, and the browser loads pages |
 | Bluetooth | files both ways with *My PC* |
-| FM radio | *Music – Radio*: tunes and seeks through the stations file. No sound |
+| FM radio | *Music – Radio*: tunes and seeks through the stations file. Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Installing apps | Java and Symbian apps, over Bluetooth and from the memory card |
 | Typing | letters and punctuation typed on the PC go into the open text box |
 | Turning the phone | right-click – *Turned on its side* tells the phone's accelerometer, and the whole screen turns with it after a few seconds, arrow keys included (*Sensors* is on from the start). As on the real phone it stays upright while the keypad is locked; in the first minute after the start it does not turn yet |
-| Not there | the touch ring round the navigation key (no model of its sensor); sound of the radio and in clips |
+| Not there | the touch ring round the navigation key (no model of its sensor) |
 
 ## Nokia N86 8MP
 
@@ -352,17 +383,17 @@ wsl -d Ubuntu -u root -- bash "/mnt/c/path/to/Nokia Emulator/engine/setup-n86.sh
 | Slide | right-click – Slide: closed, keypad open (the number keys can then be clicked), landscape with the music keys out, and *Turned on its side* for the Camera, which always draws its picture sideways. The phone hears each slide and asks *Lock keypad?* when one closes |
 | Keys | every key on the picture, and on the PC keyboard; Power F4, Volume F11/F12, Camera Ctrl+C, and the music keys: play Ctrl+P, stop Ctrl+O, previous and next Page Up and Page Down |
 | Lens cover | right-click – *Lens cover open* starts the Camera, closing it ends it. The camera key opens the cover first; press it again to take the photo |
-| Calls and text messages | in and out, with the caller's number; a sent text asks for a message centre number the first time |
+| Calls and text messages | in and out, with the caller's number |
 | SIM card, battery | in or out; *3G* and the bars; the battery bars follow Controls. The operator's name shows on the home screen (engine patch 0046) |
-| Camera | viewfinder and 8 megapixel photos (3264×2448), the front camera (320×240, taken with Select), and video clips (640×480, without sound), which play in the phone's player |
+| Camera | viewfinder and 8 megapixel photos (3264×2448), the front camera (320×240, taken with Select), and video clips (640×480, with sound (voice recorder and clips hear the PC's microphone when it is switched on, see *Microphone*; engine patch 0047)), which play in the phone's player |
 | Music player | plays, and the music keys work |
 | GPS | *Applications – GPS data* shows the position set in Controls. Maps starts and stops at Nokia's service terms, which are yours to accept |
 | WLAN | finds both virtual networks, joins them, and the browser loads pages |
 | Bluetooth | files both ways with *My PC* |
-| FM radio | *Music – FM radio*: tunes and seeks through the stations file. No sound |
+| FM radio | *Music – FM radio*: tunes and seeks through the stations file. Stations play the sound files you give them (engine patch 0047, see *Sound for the radio*) |
 | Installing apps | a Java app from the memory card (*Applications – Office – File mgr.*) installs and starts. .sis files were not tried |
 | Typing | letters and punctuation typed on the PC go into the open text box |
-| Not there | sound of the radio and in clips; the Ovi Store application (its service is gone) |
+| Not there | the Ovi Store application (its service is gone) |
 
 ## Nokia E61
 
@@ -413,8 +444,9 @@ N73 0722000073, N79 0722000079, N82 0722000082, N86 8MP 0722000086, E61 07220000
   so the Call key answers the call and does not open the message.
 - **Text messages.** A text sent to another open phone's number arrives in that phone's Inbox from the
   sender's number, with the text as written (long texts in parts and special characters included). The
-  sending phone shows it in *Sent*. A text to any other number is sent into nothing. The first time a
-  phone sends a text it asks for a *message centre number*: type any number, for example 0722004000.
+  sending phone shows it in *Sent*. A text to any other number is sent into nothing.
+  The SIM card brings a *message centre number* since engine patch 0047, so the phone does not ask for one. A
+  phone used before gets it at its next start, with nothing else on it changed; a number you typed yourself stays in use.
 
 Checked between the N95 8GB and the 5800, in both directions, on test engines driven by the same
 exchange code as the app (calls: ring, answer, hang up from either side; texts: "Ho" and a reply). The
