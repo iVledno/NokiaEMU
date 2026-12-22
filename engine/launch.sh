@@ -396,6 +396,8 @@ PY
 [ -f "$DRIVES/nvmemory.img" ] && home_city
 
 AUDIO=none
+# the 3D chip (N95 8GB, N82): host = the engine draws for it, off = the phone draws in software (much slower)
+GL="${NOKIAEMU_GL:-host}"; [ "$GL" = host ] || GL=off
 if [ -n "$SOUND" ]; then
   if [ -S /mnt/wslg/PulseServer ]; then
     AUDIO=pa,server=unix:/mnt/wslg/PulseServer
@@ -444,5 +446,5 @@ exec scripts/run-modern.sh --name nokiaemu \
   --serial-log "$HOME_DIR/serial.log" --dtb "$ROMDIR/syborg-device.dtb" "$ROMDIR/hybrid.img" \
   -vnc "127.0.0.1:$VNC" -qmp "tcp:127.0.0.1:$QMP,server=on,wait=off" \
   -audiodev "$AUDIO,id=snd0" -machine audiodev=snd0 \
-  -global syborg-gl.backend=off "${BT[@]}" \
+  -global "syborg-gl.backend=$GL" "${BT[@]}" \
   -global "syborg-rtc.offset-file=$DRIVES/rtc-offset" < /dev/null

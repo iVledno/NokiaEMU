@@ -1,13 +1,13 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 10:39",
-  now: "22 Dec, morning: calls and texts to a phone that is still starting now wait for it, the operator name shows on all ten phones, and phones play their own clips. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC. Drive C: ran full at 9:00 and stopped all test phones; repaired, nothing of yours was lost, but C: has only about 1 GB free.",
+  updated: "22 Dec 2026, 10:55",
+  now: "22 Dec, morning: the graphics chip of the N95 8GB and N82 is emulated (3D five times faster). The video call that was drawn over the screen is gone. Being fixed: clips with sound on the N95 8GB and N82, the video picture when a phone is turned, a home screen lost on a busy PC. Drive C: is nearly full (about 1.2 GB): room there helps everything.",
   projects: [
     {
       name: "Graphics chip",
-      about: "Asked 22 Dec: emulate the graphics chip, unless it is too hard. Of the ten phones the N95 8GB and N82 have a separate 3D chip (PowerVR MBX).",
+      about: "Asked 22 Dec: emulate the graphics chip, unless it is too hard. Done 22 Dec for the two phones that have one, the N95 8GB and N82 (PowerVR MBX): their 3D is now drawn by the emulator on the PC instead of by the phone's slow processor. The Multimedia menu went from about 3.5 to 17 pictures a second; Maps' globe draws too. No such chip was found in the software of the other eight phones.",
       tasks: [
-        { t: "Draw 3D on the PC's graphics card (N95 8GB, N82)", s: "doing", n: "the engine has a stand-in chip that was switched off in our app; being tried" }
+        { t: "Draw on the PC's graphics card itself", s: "blocked", n: "the chip draws on the PC's processor: WSL's driver for the graphics card does not start for drawing without a window. It would not be faster anyway in the menu: the phone's own processor is the limit there" }
       ]
     },
     {
