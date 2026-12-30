@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "22 Dec 2026, 23:33",
-  now: "22 Dec, 23:40: the new build is finished and tested on all ten phones. The phones can be opened again. What is left needs you: a second PC, Maps terms, the real microphone.",
+  updated: "30 Dec 2026, 17:28",
+  now: "30 Dec: version 1.0 is on GitHub (without the phones' firmware and photos, which are not ours to publish). A complete package with everything is being put together on this PC.",
   projects: [
     {
       name: "Finished 22 Dec: the new build of all ten phones",

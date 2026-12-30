@@ -1,5 +1,7 @@
 # Nokia Emulator
 
+**Version 1.0** (30 December 2026)
+
 Runs the **real firmware** of a Nokia phone on a Windows 11 PC, inside a window that is a picture of the
 phone with keys you can click. Ten phones are in the list:
 

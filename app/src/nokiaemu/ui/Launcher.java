@@ -98,8 +98,8 @@ public final class Launcher extends JFrame {
         scroll.getVerticalScrollBar().setUnitIncrement(40);
         page.add(scroll, BorderLayout.CENTER);
 
-        String foot = problems.isEmpty() ? "Phones are folders in " + root.resolve("phones")
-                : "Skipped: " + String.join("; ", problems);
+        String foot = "Version " + nokiaemu.Main.VERSION + "  ·  " + (problems.isEmpty() ? "Phones are folders in " + root.resolve("phones")
+                : "Skipped: " + String.join("; ", problems));
         JLabel footLabel = Theme.muted(foot);
         if (!problems.isEmpty()) footLabel.setForeground(Theme.WARN);
         page.add(footLabel, BorderLayout.SOUTH);

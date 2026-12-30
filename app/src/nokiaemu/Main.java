@@ -25,6 +25,9 @@ import nokiaemu.ui.PhoneFrame;
  * --selfcheck DIR key,key,... (see ui.SelfCheck), --snapshot-launcher FILE, --snapshot-lobby FILE.
  */
 public final class Main {
+    /** The version of the whole program, shown at the foot of the phone list. The git tag is "v" + this. */
+    public static final String VERSION = "1.0";
+
     private static FileLock instanceLock;          // held for the life of the process
 
     public static void main(String[] args) {
