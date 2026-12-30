@@ -1,6 +1,6 @@
 # Nokia Emulator
 
-**Version 1.0** (30 December 2026)
+**Version 1.1** (30 December 2026)
 
 Runs the **real firmware** of a Nokia phone on a Windows 11 PC, inside a window that is a picture of the
 phone with keys you can click. Ten phones are in the list:
@@ -20,15 +20,14 @@ phone with keys you can click. Ten phones are in the list:
 
 More phones can be added as folders under `phones/`.
 
-**Not in this repository, and needed to use it:** the phones' firmware (your own files, see *Requirements*)
-and the photographs the phone windows are made from (your own pictures, see *Phones and skins*). Without a
-picture a phone has no window; without its firmware it cannot start.
+All ten are in the list from the start. **Before a phone can be switched on it needs its firmware**, which is not in this
+repository or in the download: drop your own files into the folder `roms` and press **Import firmware** at the phone (see
+*Import firmware*). The photographs of the phones are not here either: without one, a phone
+is only its screen in a plain window, and you press its keys on the PC keyboard (see *Phones and skins*).
 
 The emulation itself is done by the open-source engine [qembian](https://github.com/emgfc/qembian)
 (QEMU with a Symbian board), which runs in WSL2. This project is the Windows front end: the phone
 window, the keys, the controls and the scripts that install and start the engine.
-
-No firmware is included. You need your own firmware files for the phone.
 
 ## What works
 
@@ -610,23 +609,43 @@ The access point is kept with the phone's state.
   `wsl --manage Ubuntu --move D:\WSL\Ubuntu`; the phones and their saved state go with it.
 - Java 21 or newer (JDK) on the PATH.
 - For the live webcam picture only: ffmpeg on the PATH (`winget install Gyan.FFmpeg`).
-- The phone's firmware files (for the N95 8GB: the `RM-320` files of version 35.0.001, unpacked; for the N73: the `RM-133` files of version 4.0839.42.2.1; for the E71: the `RM-346` files of version 200.21.118; for the N82: the `RM-313` files of version 31.0.016; for the 6124 classic: the `RM-308` files of version 05.11; for the E61: the `RM-89` files of version 3.0633.09.04; for the 6210 Navigator: the `RM-367` files of version 05.501; for the N79: the `RM-348` files of version 30.019; for the N86 8MP: the `RM-484` files of version 20.115).
+- The phone's firmware files, of the version in the table of *Import firmware*.
 - Only for rebuilding the pictures: Node.js, and for the photo skin the upscaler that `engine/setup-upscaler.sh` installs in WSL (PyTorch and the Real-ESRGAN model, about 1 GB).
 
-## Install the engine (once)
+## Import firmware
 
-From a WSL shell, as root, in this folder:
+1. Start the program (`run.bat`) and press **Open roms folder**. The folder `roms` lies beside `run.bat`; the program makes it.
+2. Drop your firmware in: loose files, whole folders, or `.zip`, `.rar` and `.7z` archives, for one phone or for all of them, in any
+   order. The program looks into the folder every few seconds and sees by itself which phone each file is for.
+3. At a phone whose files are complete the button **Import firmware** turns blue. Press it. **Show progress** shows what is being
+   done; several phones wait for each other. When it is finished the button says **Switch on**.
 
-```bash
-bash engine/setup.sh /mnt/c/path/to/unpacked/firmware
-```
+The first import also builds the engine, once for all phones: it downloads about 4 GB of free
+software and then works for about half an hour on a fast PC, an hour or more on a slower one. It needs about 16 GB of disk.
+Every further phone takes a few minutes. You can stop an import or close the program; the next import goes on after the last finished step. Your own files in `roms` are only read. After an import they are
+not needed any more, but keep them: a later version of the engine may want to build the phone again.
 
-It installs the needed packages, downloads qembian at a pinned version into `~/qembian`, applies the
-patches in `engine/patches/`, builds QEMU and builds the phone image from your firmware.
-It can be run again; finished steps are skipped. This takes a long time (an hour or more).
+A phone takes exactly this version. Another one is named in the list but not used; other language variants of the same
+version are not recognised either.
 
-Note: the script was assembled from the steps that were carried out by hand for the first install
-and has not yet been run from start to finish on a clean machine.
+| Phone | Type | Version | Files |
+|---|---|---|---|
+| Nokia N95 8GB | RM-320 | 35.0.001 | `RM-320_35.0.001_PR.C0R`<br>`RM-320_35.0.001_PR.v05`<br>`RM320_31.0.002_025_xxx_U01_uda.fpsx` (if you have it) |
+| Nokia 5800 XpressMusic | RM-356 | 31.0.101 | `RM-356_31.0.101_prd.core.C00`<br>`RM-356_31.0.101_prd.rofs2.V05`<br>`RM-356_31.0.101_C01_prd.rofs3.fpsx`<br>`RM356_31.0.008_020_xxx_U01.uda.fpsx` (if you have it) |
+| Nokia N82 | RM-313 | 31.0.016 | `RM-313_31.0.016_PR.C0R`<br>`RM-313_31.0.016_PR.v05` |
+| Nokia 6124 classic | RM-308 | 05.11 | `rm308_05.11_prd_core.fpsx`<br>`rm308_05.11_prd_v04_01_baltian.fpsx` |
+| Nokia 6210 Navigator | RM-367 | 05.501 | `rm367_05.501_prd_core.fpsx`<br>`rm367_05.501_prd_v02_01_euro2.fpsx`<br>`rm367_05.501_prd_vc00_01_Navigator.fpsx`<br>`rm367_05.501_prd_uda.fpsx` (if you have it) |
+| Nokia N79 | RM-348 | 30.019 | `RM-348_30.019_prd.core.fpsx`<br>`RM-348_30.019_005_prd.language.fpsx`<br>`RM-348_30.019_53.1_prd.customer.fpsx`<br>`RM-348_30.019_001_U001.uda.fpsx` (if you have it) |
+| Nokia N86 8MP | RM-484 | 20.115 | `RM-484_20.115_prd.core.fpsx`<br>`RM-484_20.115_005_prd.language.fpsx`<br>`RM-484_20.115_55.1_prd.customer.fpsx`<br>`RM-484_20.115_003_U001.uda.fpsx` (if you have it) |
+| Nokia E71 | RM-346 | 200.21.118 | `rm346_200.21.118_prd.c00`<br>`rm346_200.21.118_prd.v14`<br>`rm346_200.21.118.01U` (if you have it) |
+| Nokia N73 | RM-133 | 4.0839.42.2.1 | `N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx`<br>`N73_rofx_4.0839.42.2.1_PRD.V05` |
+| Nokia E61 | RM-89 | 3.0633.09.04 | `rm89_m128_h20_ks_prod_306330904_c00_combined.bin`<br>`rm89_m128_h20_ks_prod_306330904_v05_variant.bin` |
+
+Installers (`.exe`) are not opened: unpack them yourself. If an import fails, the phone says why, and
+`out/import/<type>.log` has every line.
+
+By hand, from a WSL shell as root, the same is done by `engine/setup.sh` (the engine) and then the phone's own
+`engine/setup-….sh` with the folder of its unpacked files.
 
 ## Run
 
@@ -634,7 +653,7 @@ and has not yet been run from start to finish on a clean machine.
 run.bat
 ```
 
-opens the phone list. Choose a phone and press **Switch on**. The first start takes a few minutes and asks for your region, the
+opens the phone list. Choose a phone and press **Switch on** (a new phone needs its firmware first, see above). The first start takes a few minutes and asks for your region, the
 date and the time. You can just confirm them: from the second start on, the phone shows the PC's date and time
 (unless you chose a city yourself).
 `run.bat n95-8gb-photo` (a folder name under `phones/`) starts that phone at once.
@@ -693,8 +712,9 @@ by typing in the app window. The engine side is patch 0020.
 Each folder under `phones/` is one skin of a phone: a `phone.json` (name, engine device, screen
 position, slide states, key areas and PC keys) and the pictures it names.
 
-Every phone is shown as a photograph of the real phone. The photographs are not part of this
-repository, so a phone appears in the phone list once its pictures have been built:
+A phone is shown as a photograph of the real phone when you have one. Without one, the window shows only
+the phone's screen, and its keys are on the PC keyboard (right-click for the list).
+The photographs are not part of this repository. To build the pictures from your own:
 
 - `phones/5800-xm-photo` — the 5800 cut from a photo of the phone. **The photo is not part of this
   repository.** Put your own photo (the phone upright on white, 469×1000) at

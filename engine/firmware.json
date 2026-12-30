@@ -1,0 +1,45 @@
+{
+ "note": "What each phone's firmware is called: the app looks for these files in the roms folder. name = the file the phone was checked with; match = other names that will do as well (a regular expression, upper and lower case are the same).",
+ "phones": [
+  { "device": "nokia-n95-8gb-rm320@35.0.001-v05", "name": "Nokia N95 8GB", "type": "RM-320", "version": "35.0.001", "setup": "setup-n95.sh", "files": [
+   { "role": "core", "name": "RM-320_35.0.001_PR.C0R" },
+   { "role": "language", "name": "RM-320_35.0.001_PR.v05" },
+   { "role": "user area", "name": "RM320_31.0.002_025_xxx_U01_uda.fpsx", "optional": true } ] },
+  { "device": "nokia-5800-rm356", "name": "Nokia 5800 XpressMusic", "type": "RM-356", "version": "31.0.101", "setup": "setup-5800.sh", "files": [
+   { "role": "core", "name": "RM-356_31.0.101_prd.core.C00" },
+   { "role": "language", "name": "RM-356_31.0.101_prd.rofs2.V05" },
+   { "role": "customer", "name": "RM-356_31.0.101_C01_prd.rofs3.fpsx" },
+   { "role": "user area", "name": "RM356_31.0.008_020_xxx_U01.uda.fpsx", "optional": true } ] },
+  { "device": "nokia-n82-rm313", "name": "Nokia N82", "type": "RM-313", "version": "31.0.016", "setup": "setup-n82.sh", "files": [
+   { "role": "core", "name": "RM-313_31.0.016_PR.C0R" },
+   { "role": "language", "name": "RM-313_31.0.016_PR.v05" } ] },
+  { "device": "nokia-6121c-rm308", "name": "Nokia 6124 classic", "type": "RM-308", "version": "05.11", "setup": "setup-6124.sh", "files": [
+   { "role": "core", "name": "rm308_05.11_prd_core.fpsx" },
+   { "role": "language", "name": "rm308_05.11_prd_v04_01_baltian.fpsx" } ] },
+  { "device": "nokia-6210n-rm367", "name": "Nokia 6210 Navigator", "type": "RM-367", "version": "05.501", "setup": "setup-6210.sh", "files": [
+   { "role": "core", "name": "rm367_05.501_prd_core.fpsx" },
+   { "role": "language", "name": "rm367_05.501_prd_v02_01_euro2.fpsx" },
+   { "role": "customer", "name": "rm367_05.501_prd_vc00_01_Navigator.fpsx" },
+   { "role": "user area", "name": "rm367_05.501_prd_uda.fpsx", "optional": true } ] },
+  { "device": "nokia-n79-rm348", "name": "Nokia N79", "type": "RM-348", "version": "30.019", "setup": "setup-n79.sh", "files": [
+   { "role": "core", "name": "RM-348_30.019_prd.core.fpsx" },
+   { "role": "language", "name": "RM-348_30.019_005_prd.language.fpsx", "match": "RM-348_30\\.019_[0-9.]+_prd\\.language\\.fpsx" },
+   { "role": "customer", "name": "RM-348_30.019_53.1_prd.customer.fpsx", "match": "RM-348_30\\.019_[0-9.]+_prd\\.customer\\.fpsx" },
+   { "role": "user area", "name": "RM-348_30.019_001_U001.uda.fpsx", "match": "RM-348_30\\.019_[0-9.]+_U001\\.uda\\.fpsx", "optional": true } ] },
+  { "device": "nokia-n86-rm484", "name": "Nokia N86 8MP", "type": "RM-484", "version": "20.115", "setup": "setup-n86.sh", "files": [
+   { "role": "core", "name": "RM-484_20.115_prd.core.fpsx" },
+   { "role": "language", "name": "RM-484_20.115_005_prd.language.fpsx" },
+   { "role": "customer", "name": "RM-484_20.115_55.1_prd.customer.fpsx" },
+   { "role": "user area", "name": "RM-484_20.115_003_U001.uda.fpsx", "optional": true } ] },
+  { "device": "nokia-e71-rm346@200.21.118", "name": "Nokia E71", "type": "RM-346", "version": "200.21.118", "setup": "setup-e71.sh", "files": [
+   { "role": "core", "name": "rm346_200.21.118_prd.c00" },
+   { "role": "language", "name": "rm346_200.21.118_prd.v14" },
+   { "role": "user area", "name": "rm346_200.21.118.01U", "optional": true } ] },
+  { "device": "nokia-n73-rm133", "name": "Nokia N73", "type": "RM-133", "version": "4.0839.42.2.1", "setup": "setup-n73.sh", "files": [
+   { "role": "core", "name": "N73_4.0839.42.2.1_western_C00_PRD_cc.fpsx" },
+   { "role": "language", "name": "N73_rofx_4.0839.42.2.1_PRD.V05" } ] },
+  { "device": "nokia-e61-rm89", "name": "Nokia E61", "type": "RM-89", "version": "3.0633.09.04", "setup": "setup-e61.sh", "files": [
+   { "role": "core", "name": "rm89_m128_h20_ks_prod_306330904_c00_combined.bin" },
+   { "role": "language", "name": "rm89_m128_h20_ks_prod_306330904_v05_variant.bin" } ] }
+ ]
+}

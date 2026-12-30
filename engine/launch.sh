@@ -44,7 +44,7 @@ done
 ENGINE="${NOKIAEMU_ENGINE:-$HOME/qembian}"
 fail() { echo "NOKIAEMU-ERROR: $*"; exit 3; }
 
-[ -x "$ENGINE/scripts/run-modern.sh" ] || fail "the engine is not installed in WSL ($ENGINE is missing). Run engine/setup.sh first (see README)."
+[ -x "$ENGINE/scripts/run-modern.sh" ] || fail "the engine is not installed in WSL ($ENGINE is missing). Import a phone's firmware in the phone list first."
 cd "$ENGINE" || fail "cannot enter $ENGINE"
 export SYBORG_DEVICE="$DEVICE"
 # WSL's own disk is one growing file on the Windows drive. When that drive is full, Linux puts the disk in read-only
@@ -63,8 +63,8 @@ case "$FREE_MB" in
 esac
 
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" 2>/dev/null | awk '$1=="rom_dir"{print $2}')"
-[ -n "$ROMDIR" ] && [ -f "$ROMDIR/hybrid.img" ] || fail "no built phone image for $DEVICE. Run engine/setup.sh with your firmware folder (see README)."
-[ -f "$ROMDIR/syborg-device.dtb" ] || fail "the phone image for $DEVICE is incomplete (no device tree). Re-run engine/setup.sh."
+[ -n "$ROMDIR" ] && [ -f "$ROMDIR/hybrid.img" ] || fail "no built phone image for $DEVICE. Import its firmware in the phone list first."
+[ -f "$ROMDIR/syborg-device.dtb" ] || fail "the phone image for $DEVICE is incomplete (no device tree). Import its firmware again (see README)."
 
 HOME_DIR="$ENGINE/build/nokiaemu/$DEVICE"   # inside the engine tree: the QEMU container only sees that
 # a further copy of the same phone (--copy 2..9) keeps its own memory, card and settings beside the first one's

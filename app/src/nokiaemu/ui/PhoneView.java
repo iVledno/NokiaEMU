@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 
@@ -61,6 +60,8 @@ public final class PhoneView extends JComponent {
     private double sizedFor;
     private final Set<String> pressed = new LinkedHashSet<>();
     private PhoneProfile.State state;
+    /** False: no photograph of this phone here, so only its screen is shown and its keys are on the PC keyboard. */
+    private final boolean photo;
     private double zoom = 1.5;
     private Supplier<BufferedImage> frameSource = () -> null;
     private KeySink sink;
@@ -73,16 +74,9 @@ public final class PhoneView extends JComponent {
 
     public PhoneView(PhoneProfile profile) throws IOException {
         this.profile = profile;
-        for (PhoneProfile.State s : profile.states) {
-            BufferedImage img;
-            try {
-                img = ImageIO.read(s.image().toFile());
-            } catch (IOException e) {
-                throw new IOException("cannot read the phone artwork " + s.image() + ": " + e.getMessage());
-            }
-            if (img == null) throw new IOException("the phone artwork " + s.image() + " is not an image");
-            art.put(s.name(), img);
-        }
+        photo = PhonePhoto.there(profile);
+        BufferedImage plain = photo ? null : PhonePhoto.plain(profile);
+        for (PhoneProfile.State s : profile.states) art.put(s.name(), photo ? PhonePhoto.load(profile, s) : plain);
         state = profile.states.get(0);
         setOpaque(false);
         MouseAdapter m = new MouseAdapter() {
@@ -213,14 +207,16 @@ public final class PhoneView extends JComponent {
 
     @Override
     public Dimension getPreferredSize() {
-        Rectangle v = state.view();
+        Rectangle v = shown();
         int w = (int) Math.ceil(v.width * zoom), h = (int) Math.ceil(v.height * zoom);
         return state.rotation() == 0 ? new Dimension(w, h) : new Dimension(h, w);
     }
 
+    private Rectangle shown() { return photo ? state.view() : PhonePhoto.screenOnly(profile); }
+
     /** Component pixels -> art units for the current state, zoom and rotation. */
     AffineTransform artToComponent() {
-        Rectangle v = state.view();
+        Rectangle v = shown();
         AffineTransform t = new AffineTransform();
         if (state.rotation() == 90) {
             t.translate(v.height * zoom, 0);
@@ -245,7 +241,7 @@ public final class PhoneView extends JComponent {
     public KeyDef keyAt(Point p) {
         try {
             Point2D a = artToComponent().inverseTransform(p, null);
-            return profile.keyAt(state.name(), a.getX(), a.getY());
+            return photo ? profile.keyAt(state.name(), a.getX(), a.getY()) : null;
         } catch (java.awt.geom.NoninvertibleTransformException e) {
             return null;
         }
@@ -309,7 +305,7 @@ public final class PhoneView extends JComponent {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.transform(artToComponent());
 
-            Rectangle v = state.view();
+            Rectangle v = shown();
             g.clip(v);
             g.drawImage(sizedArt(), 0, 0, profile.artWidth, profile.artHeight, null);
 
@@ -340,7 +336,7 @@ public final class PhoneView extends JComponent {
             g.fillRect(sc.x, sc.y, sc.width, sc.height);
 
             for (KeyDef k : profile.keys) {
-                if (pressed.contains(k.name()) && k.drawn() && k.visibleIn(state.name())) paintPressed(g, k);
+                if (photo && pressed.contains(k.name()) && k.drawn() && k.visibleIn(state.name())) paintPressed(g, k);
             }
         } finally {
             g.dispose();

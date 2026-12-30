@@ -77,7 +77,7 @@ public final class EngineProcess {
             log.clear();
         }
         installScript();
-        List<String> cmd = new ArrayList<>(List.of("wsl.exe", "-d", profile.wslDistro, "-u", "root", "--",
+        List<String> cmd = new ArrayList<>(List.of("wsl.exe", "-d", profile.wslDistro, "-u", "root", "--exec",   // no shell: folder names may hold $ and the like
                 WSL_SCRIPT, profile.engineDevice, String.valueOf(profile.vncDisplay), String.valueOf(profile.qmpPort)));
         if (profile.copy > 1) {                       // a further copy of this phone: its own memory inside the engine
             cmd.add("--copy");
@@ -145,7 +145,7 @@ public final class EngineProcess {
         try {
             p = pb.start();
         } catch (IOException e) {
-            throw new IOException("Windows Subsystem for Linux (wsl.exe) was not found. Install WSL 2 and the engine first (see README).");
+            throw new IOException("Windows Subsystem for Linux (wsl.exe) was not found. Install it first: wsl --install -d Ubuntu");
         }
         String out;
         try (OutputStream os = p.getOutputStream()) {
@@ -165,12 +165,12 @@ public final class EngineProcess {
         }
         if (p.exitValue() != 0) {
             throw new IOException("WSL distribution \"" + profile.wslDistro + "\" is not usable"
-                    + (out.isEmpty() ? "." : ": " + out) + " Install it and run engine/setup.sh (see README).");
+                    + (out.isEmpty() ? "." : ": " + out) + " Install it (wsl --install -d Ubuntu), then import the phone's firmware in the phone list.");
         }
     }
 
     /** wsl.exe's own messages are UTF-16; everything from inside Linux is UTF-8. */
-    private static String decode(byte[] b) {
+    static String decode(byte[] b) {
         int zeros = 0;
         for (int i = 1; i < b.length; i += 2) if (b[i] == 0) zeros++;
         boolean utf16 = b.length >= 4 && zeros > b.length / 4;

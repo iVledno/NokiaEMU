@@ -1,8 +1,20 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "30 Dec 2026, 17:28",
-  now: "30 Dec: version 1.0 is on GitHub (without the phones' firmware and photos, which are not ours to publish). A complete package with everything is being put together on this PC.",
+  updated: "30 Dec 2026, 18:23",
+  now: "30 Dec: version 1.1 is being finished: all ten phones are in the list from the start, and an Import firmware button makes them out of the files you drop into the roms folder.",
   projects: [
+    {
+      name: "Version 1.1: import firmware",
+      about: "Asked 30 Dec: the phones show up without firmware, a roms folder to drop it into, and the program sees which phone it is for.",
+      tasks: [
+        { t: "All ten phones in the list without photos or firmware", s: "done", n: "a phone without a photo shows only its screen, with the keys on the PC keyboard; your photos stay in use here" },
+        { t: "roms folder that recognises firmware", s: "done", n: "loose files, folders, zip, rar, 7z; all 26 files from your own archives came out identical" },
+        { t: "Import firmware button", s: "done", n: "progress, stop, try again, and a list of the files still missing" },
+        { t: "Engine builds on a clean PC without firmware", s: "doing", n: "works from nothing in about 25 minutes; three missing steps were found on the way and added" },
+        { t: "Import every phone on that clean engine", s: "doing" },
+        { t: "Publish release 1.1 on GitHub", s: "todo", n: "without firmware and photos" }
+      ]
+    },
     {
       name: "Finished 22 Dec: the new build of all ten phones",
       about: "Engine patch 0047, built into all ten phones and tested on each",
