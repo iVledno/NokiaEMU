@@ -1,7 +1,7 @@
 // The work board's content (board.html reads this file every few seconds). s: done | doing | todo | blocked
 window.BOARD = {
-  updated: "30 Dec 2026, 19:08",
-  now: "Version 1.1 is being published on GitHub.",
+  updated: "30 Dec 2026, 19:10",
+  now: "Nothing is being worked on. Version 1.1 is on GitHub.",
   projects: [
     {
       name: "Version 1.1: import firmware",
@@ -12,7 +12,7 @@ window.BOARD = {
         { t: "Import firmware button", s: "done", n: "progress, stop, try again, and a list of the files still missing" },
         { t: "Engine builds on a clean PC without firmware", s: "done", n: "works from nothing in about 25 minutes plus the download; the missing steps found on the way were added" },
         { t: "Import every phone on that clean engine", s: "done", n: "all ten, through the program itself; each one then started and reached its first question" },
-        { t: "Publish release 1.1 on GitHub", s: "doing", n: "without firmware and photos" }
+        { t: "Publish release 1.1 on GitHub", s: "done", n: "published 30 Dec, without firmware and photos; the download was fetched back and is identical" }
       ]
     },
     {
