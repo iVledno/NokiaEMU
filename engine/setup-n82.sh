@@ -31,7 +31,8 @@ if ! ls -d roms/RM-313/*31.0.016*/ > /dev/null 2>&1; then
     say "taking the firmware into the engine's store"
     python3 tools/fw/store.py import "$FW" < /dev/null || die "tools/fw/store.py import failed"
 fi
-python3 tools/device.py check "$DEVICE" < /dev/null > /dev/null || die "the engine does not accept $DEVICE (was the firmware taken in as RM-313 31.0.016?)"
+# on a new engine camera-patches.txt is not there yet: the camera build below writes it
+CHECK="$(python3 tools/device.py check "$DEVICE" < /dev/null 2>&1)" || ! grep 'error: ' <<< "$CHECK" | grep -qv 'camera-patches.txt missing' || die "the engine does not accept $DEVICE (was the firmware taken in as RM-313 31.0.016?)"
 say "building the phone image"
 # The image holds a library of ours that is linked against the firmware's own files: the camera, the GPS
 # receiver and the FM tuner. WLAN and Bluetooth are drivers in the engine and need nothing here. On a new

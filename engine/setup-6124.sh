@@ -30,7 +30,8 @@ if ! ls -d roms/RM-308/05.11/ > /dev/null 2>&1; then
     say "taking the firmware into the engine's store"
     python3 tools/fw/store.py import "$FW" < /dev/null || die "tools/fw/store.py import failed"
 fi
-python3 tools/device.py check "$DEVICE" < /dev/null > /dev/null || die "the engine does not accept $DEVICE (was the firmware taken in as RM-308 05.11?)"
+# on a new engine camera-patches.txt is not there yet: the camera build below writes it
+CHECK="$(python3 tools/device.py check "$DEVICE" < /dev/null 2>&1)" || ! grep 'error: ' <<< "$CHECK" | grep -qv 'camera-patches.txt missing' || die "the engine does not accept $DEVICE (was the firmware taken in as RM-308 05.11?)"
 ROMDIR="$(python3 tools/device.py paths "$DEVICE" | awk '$1=="rom_dir"{print $2}')"
 if [ ! -f "$ROMDIR/core-flat.img" ]; then
     say "taking the firmware apart"
